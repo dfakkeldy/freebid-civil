@@ -10,6 +10,12 @@ The fictional example shows why seven trucks matter, why a $125 cost change can 
 
 For the correction workflow see pages 3, 14 and 15. Pages 17–18 show how a corrected schedule invalidates an offer, how the desk catches a new assignment and what would justify changing the pricing engine. The proposed starting point is React and TypeScript with a shared pricing library. Rust remains a candidate under the [measurement and adoption rules](Language.md#when-to-change-course).
 
+## Engineering design
+
+[22-page illustrated design](Design.pdf) · [Offline HTML](Design.html) · [Detailed engineering reference](Engineering.md)
+
+Follow one supplier reply through two editors, review, protected export and recovery on sheets 5–9 and 16. Sheet 17 separates release gates from the later model, simulation and workflow replacement. Keep Design.pdf beside the downloaded HTML for printing. This separate design leaves the proposal review open. No implementation or measured results.
+
 ## What we want to build
 
 - Let anyone try a complete example without signing in, uploading a file or booking a demonstration.
