@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeBid Civil · Open heavy civil estimating • A plan for the first release</title>
+<style>
+@page{size:letter;margin:0}
+*{box-sizing:border-box}html{--ink:#123443;--sea:#006756;--rust:#8e350c;--line:#b2c5c6;--wash:#e4f2ef;--sand:#fff0da}
+body{margin:0;color:var(--ink);background:#e1e9e8;font:15.5px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:816px}section{background:white;padding:42px 47px 36px;margin:20px auto;min-height:1055px;display:flex;flex-direction:column}
+section>*{flex:none}header,footer,nav,.row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+header,footer,.cap,nav,small{font:bold 12px/1.45 'Courier New',monospace;letter-spacing:1px;text-transform:uppercase}
+header{border-top:3px solid var(--ink);padding:10px 0 20px}footer{margin-top:auto;padding-top:10px;border-top:1px solid var(--ink)}
+nav{padding:15px;position:sticky;top:0;background:#fff;z-index:2;flex-wrap:wrap}a{color:#005f63;text-underline-offset:3px}
+h1,h2,h3,p,figure,dl,dd,ol,ul{margin:0}h1,h2,.big,.price{font-family:Georgia,serif;letter-spacing:-.033em;line-height:1.06}
+h1{font-size:50px}h2{font-size:34px;margin-bottom:12px}h3{font-size:18px;margin:17px 0 5px;line-height:1.25}
+p{margin-bottom:10px}.intro{font:19px/1.33 Georgia,serif;margin:5px 0 15px}.big{font-size:28px;font-weight:bold}.price{font-size:33px;font-weight:bold}
+.muted,figcaption{color:#415d69;font-size:14px}figcaption{margin-top:5px}.cap{display:block;margin-bottom:7px;color:var(--sea)}
+.pair,.third,.path{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:10px 0 14px}.third{grid-template-columns:repeat(3,minmax(0,1fr))}
+.path{grid-template-columns:1fr 1fr 1fr;gap:0;border-block:1px solid var(--line)}.path div{padding:14px 12px}.path div+div{border-left:1px dashed #70858e}
+.box,.warning,.ink{padding:16px}.box{background:var(--wash);border-top:3px solid var(--sea)}.warning{background:var(--sand);border-top:3px solid #b65320;color:#71300c}.warning .cap,.rust{color:var(--rust)}
+.ink{background:var(--ink);color:#fff;margin:8px 0 12px}.ink .cap{color:#a0e5cf}.ink b{color:#fff}.pair p:last-child,.box p:last-child,.warning p:last-child,.ink p:last-child{margin-bottom:0}
+hr{width:100%;border:0;border-top:1px solid var(--line);margin:13px 0}.rule{border-left:4px solid var(--sea);padding-left:14px;margin:12px 0}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14.5px;margin:8px 0 13px}th,td{padding:8px 7px;vertical-align:top;border-bottom:1px solid var(--line)}th{background:var(--ink);color:white;font-size:13px}
+td:first-child{font-weight:bold}td.num,th.num{text-align:right;white-space:nowrap}tr.total{background:var(--wash);font-weight:bold}tr.held{background:var(--sand);color:#78330d}
+svg{width:100%;height:auto;display:block}svg text{font-family:Arial,sans-serif;fill:var(--ink)}.sea{color:var(--sea)}.note{font-size:14px}
+li{padding:0 0 6px}ol,ul{padding-left:20px}.tight td,.tight th{padding:7px 6px}.compact{font-size:15px}
+@media screen and (max-width:690px){section{min-height:0;padding:23px 17px;margin:10px 0}h1{font-size:37px}h2{font-size:30px}.pair,.third,.path{grid-template-columns:1fr}.path div+div{border:0;border-top:1px dashed #70858e}nav{position:static}footer{margin-top:15px}.scroll{overflow-x:auto}table{min-width:550px}header,footer,nav{font-size:11px}section{overflow-wrap:anywhere}.price{font-size:29px}}
+@media print{html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}nav{display:none}section{margin:0;min-height:1054px;break-after:page}section:last-child{break-after:auto}h2,h3,table,figure,.pair,.path,tr{break-inside:avoid}a{color:inherit}}
+</style></head>
+<body><main>
+<nav aria-label="Contents"><a href="#start">Example</a><a href="#desk">Desk</a><a href="#agents">MCP</a><a href="#price">Price</a><a href="#team">Team</a><a href="#design">Design</a><a href="#tests">Tests</a><a href="#road">Roadmap</a><a href="Plan.pdf">Print / PDF</a></nav>
+<section id="start"><header><span>FreeBid Civil &nbsp; / &nbsp; Open heavy civil estimating</span><span>Proposal &nbsp; / &nbsp; 01</span></header>
+<span class="cap">Brook Crossing &nbsp; / &nbsp; A fictional job in Canadian dollars</span>
+<h1>Same quantity.<br>Would you keep the price?</h1>
+<p class="intro">The first schedule says to stockpile the soil. The addendum says to truck it off site. Two people are already pricing the job.</p>
+<figure>
+<svg role="img" aria-label="Cutaway of a culvert. The old route ends at the stockpile. The new route runs past the site boundary to disposal." viewBox="0 0 720 218">
+<defs><pattern id="soil" width="14" height="12" patternUnits="userSpaceOnUse"><path d="M0 11L11 0M10 15L17 8" stroke="#a9c6bb" stroke-width="1"/></pattern><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#a44615"/></marker></defs>
+<rect width="720" height="218" fill="#f2f7f6"/>
+<path d="M0 138L65 122L117 146L162 153L230 119L300 119L360 115L413 97L455 80L516 112L580 111L720 112V218H0Z" fill="url(#soil)" stroke="#608784" stroke-width="2"/>
+<path d="M0 158L110 153L143 159L178 154L245 167L287 218H0Z" fill="#b6dbdf"/>
+<path d="M26 149L65 104H254L302 156M60 104H256" fill="#d4e4dd" stroke="#123443" stroke-width="3"/>
+<circle cx="161" cy="147" r="32" fill="#f2f7f6" stroke="#123443" stroke-width="6"/><path d="M130 151Q145 145 161 151T192 151L185 163Q162 189 137 164Z" fill="#70b6bf"/>
+<path d="M154 90Q275 8 446 70" fill="none" stroke="#006756" stroke-width="2.5" stroke-dasharray="6 5"/><circle cx="446" cy="70" r="5" fill="#006756"/>
+<path d="M174 92Q337 -19 684 75" fill="none" stroke="#a44615" stroke-width="3.5" marker-end="url(#arrow)"/>
+<path d="M548 41V194" stroke="#123443" stroke-dasharray="4 4"/>
+<g font-size="15" font-weight="bold"><text x="21" y="24">1,200 m³ in place</text><text x="286" y="85" style="fill:#006756">14 · Pile here</text><text x="511" y="21" style="fill:#8e350c">17 · Haul to disposal</text><text x="561" y="184">Site limit</text><text x="25" y="198">Culvert</text></g>
+</svg><figcaption>Original 14 → revised 17. The earth volume stayed the same. The destination changed.</figcaption></figure>
+<div class="path"><div><span class="cap">14 &nbsp; Before</span><span class="price">$4,344</span><br>Old line excluded</div><div><span class="cap rust">17 &nbsp; Revised</span><span class="price rust">Held</span><br>Price the haul first</div><div><span class="cap">17 &nbsp; Repriced</span><span class="price">$20,952</span><br>See the math on p. 4</div></div>
+<p class="intro">A copied rate would miss <b>$16,608</b> on this line. That is the difference between two extended prices, before tax.</p>
+<div class="ink"><span class="cap">The proposal</span>Make FreeBid Civil the daily bid desk. Price alone or work on one job together. Trace every dollar. Grant agents specific tasks through MCP, up to internal closeout. See pages 13–16. Try the example without a login, upload or sales call.</div>
+<p class="muted">These are paper designs and invented rates. No product, verified import or trial result exists yet.</p>
+<footer><span>Decision guide &nbsp; / &nbsp; Start with the changed work</span><span>01 &nbsp;—&nbsp; 16</span></footer></section>
+
+<section><header><span>Two fictional desks &nbsp; / &nbsp; One estimate</span><span>Scope &nbsp; / &nbsp; 02</span></header>
+<h2>Who comes back tomorrow?</h2>
+<p class="intro">A contractor needs two people to close one bid. A solo preparer needs to switch clients without carrying their prices across.</p>
+<div class="pair"><div class="box"><span class="cap">Small contractor &nbsp; / &nbsp; Two people</span><p class="big">“Can I keep pricing while you check the change?”</p><p>Start a shared job. Map spreadsheet columns. One estimator builds the haul while a colleague checks the pipe, imports a quote and reviews the addendum.</p><b>Finish</b> · Freeze one checked revision and export the owner’s schedule.</div>
+<div class="box"><span class="cap">Solo preparer &nbsp; / &nbsp; Client boundary</span><p class="big">“Can I explain this figure next month?”</p><p>Open a local job. Build crews, link source pages and record assumptions. Close it, clear the browser and restore from a saved project file.</p><b>Finish</b> · Send a price-only sheet without internal rates or another client’s data.</div></div>
+<h3>Three workflows on one bid desk</h3>
+<div class="scroll"><table><thead><tr><th>Commitment</th><th>Minimum useful depth</th><th>Excluded from v1</th></tr></thead><tbody>
+<tr><td>Estimate</td><td>Pay items, activities, crew libraries, production, quotes, indirects, markup, overrides and closeout.</td><td>Payroll, accounting, tax engine, bonding advice and submission.</td></tr>
+<tr><td>Bring work in</td><td>CSV and XLSX schedules, rates and one validated HeavyBid component export profile. Preserve all gaps.</td><td>Native backups, database access, invented crew detail and universal parity.</td></tr>
+<tr><td>Work together</td><td>Two live editors, source links, review, recovery, handoff and MCP closeout controls.</td><td>Offline team merges, public job links and self-granted powers.</td></tr></tbody></table></div>
+<div class="ink" style="margin:0 0 7px;padding:11px 14px"><div class="row"><b>Local &nbsp; / &nbsp; Brook Co. &nbsp; / &nbsp; Crossing 01</b><small>Saved · File 03</small></div><div class="row" style="margin-top:6px"><span>02 &nbsp; Pipe &nbsp; · &nbsp; 20 m × $80.00 &nbsp; · &nbsp; Rate P2</span><b>$1,600.00</b></div><div class="row" style="margin-top:6px"><span>Self-checked &nbsp; · &nbsp; No holds</span><b>Preview price-only XLSX →</b></div></div>
+<p class="muted">Close this file before switching clients. Clear the grid, recent rates and previews. For documents, link the changed clause to the price. Defer broad contract analysis and drawing takeoff.</p>
+<footer><span>Scope &nbsp; / &nbsp; Both journeys must pass</span><span>02 &nbsp;—&nbsp; 16</span></footer></section>
+
+<section><header><span>Working view &nbsp; / &nbsp; Addendum 01</span><span>Front end &nbsp; / &nbsp; 03</span></header>
+<h2>Which price needs another look?</h2>
+<p class="intro">A sees a missing price. B needs proof that East Pit accepts this soil.</p>
+<div class="pair"><div class="box"><span class="cap">S1 &nbsp; p. 1 &nbsp; · &nbsp; Original 14</span><p class="big">Stockpile on site</p>1,200 m³ × $3.62<br><b>$4,344.00 · Excluded</b></div><div class="warning"><span class="cap">A1 &nbsp; p. 2 &nbsp; · &nbsp; Revised 17</span><p class="big">Haul off site</p>1,200 m³ × unknown<br><b>Unpriced · Rate held</b></div></div>
+<div class="row"><b>Brook Crossing &nbsp; / &nbsp; Shared v14</b><small>A’s view · Read only</small></div>
+<div class="scroll"><table class="tight" style="margin:4px 0 8px"><thead><tr><th>Line</th><th>Pay item</th><th>Quantity</th><th class="num">Rate</th><th class="num">Extension</th></tr></thead><tbody>
+<tr><td>02</td><td>Pipe · S1 p. 1</td><td>20 m</td><td class="num">$80.00</td><td class="num">$1,600.00</td></tr>
+<tr><td>14</td><td>Replaced by 17</td><td>History</td><td class="num">Excluded</td><td class="num">—</td></tr>
+<tr class="held"><td>17</td><td>Haul · A1 p. 2</td><td>1,200 m³</td><td class="num">Held</td><td class="num">Unpriced</td></tr></tbody></table></div>
+<div class="warning" style="padding:10px 14px"><div class="row"><b>17 &nbsp; / &nbsp; Two issues on the saved job</b><small>$1,600 subtotal · Bid total blocked</small></div>
+<div class="row" style="margin-top:5px"><span>1 &nbsp; Compare destination →</span><span>2 &nbsp; View missing Q3 tip fee →</span></div></div>
+<div style="margin-top:9px;border:1px solid #006756">
+<div class="row" style="padding:9px 13px;background:#006756;color:white"><b>B only &nbsp; / &nbsp; Enter Q3 tip fee in CAD/load</b><small>Unsent · 17 · v14</small></div>
+<div style="padding:7px 12px">
+<div class="row" style="align-items:center"><b>Enter Q3 tip fee in CAD/load</b><b style="border:2px solid #006756;padding:4px 16px">$38.50</b></div>
+<div class="row" style="align-items:center"><b class="rust">1 hold · Compare destination</b><svg style="width:192px" viewBox="0 0 192 34" role="img" aria-label="Item 14 stays on site. Item 17 crosses the site limit."><path d="M2 29H65L80 18L95 29H190" stroke="#123443" fill="none"/><path d="M20 24Q48 4 80 16" fill="none" stroke="#006756" stroke-width="2" stroke-dasharray="4 2"/><circle cx="80" cy="16" r="3" fill="#006756"/><path d="M20 24Q98 -11 177 19L169 12M177 19L167 21" stroke="#8e350c" stroke-width="2" fill="none"/><path d="M116 1V34" stroke="#123443" stroke-dasharray="3 2"/><text x="88" y="21" font-size="13">14</text><text x="143" y="25" font-size="13">17</text></svg></div>
+<div class="row" style="margin:4px 0 9px"><span>v12 · On site · $3.62/m³</span><b>v13 · Off site · A1 p. 2, ¶4</b></div>
+<div class="row" style="padding-top:7px;border-top:1px solid #b2c5c6"><b>Use A1 off-site scope</b><b>Verify Q2 route →</b><b>Verify Q3 fee →</b></div>
+<div class="row" style="margin-top:5px"><b class="rust">Still missing · East Pit soil acceptance →</b><span>Attach record →</span></div></div>
+<div class="row" style="padding:6px 12px;background:#e4f2ef"><b>Only after all three checks</b><b>Save scope and fee → Return to 17</b></div></div>
+<div class="row" style="margin:10px 0 6px;border-top:2px solid #123443;padding-top:7px"><b>Later · Receipt v15 &nbsp; / &nbsp; 17 · 1,200 m³ × $17.46</b><b>$20,952 · A reviews price</b></div>
+<p class="muted">Enter opens math. Tab moves. Escape cancels. Announce holds. Keep item and unit visible on phones. Never transfer rates automatically.</p>
+<footer><span>Paper wireframe &nbsp; / &nbsp; No live controls</span><span>03 &nbsp;—&nbsp; 16</span></footer></section>
+
+<section id="price"><header><span>Rate build-up &nbsp; / &nbsp; Item 17</span><span>Estimate &nbsp; / &nbsp; 04</span></header>
+<h2>Follow the $17.46 back to the crew.</h2>
+<p class="intro">The loader moves 80 bank cubic metres an hour. Each 12 m³ load of loose soil takes 7.2 minutes to load. The last return matters.</p>
+<div class="path"><div><span class="cap">1 &nbsp; / &nbsp; Crew time</span><b class="big">15 hours</b><br>1,200 bank m³ ÷ 80 bank m³/h</div><div><span class="cap">2 &nbsp; / &nbsp; Loads</span><b class="big">125 loads</b><br>1,200 × 1.25 swell ÷ 12 loose m³ per load</div><div><span class="cap">3 &nbsp; / &nbsp; Fleet</span><b class="big">7 trucks</b><br>125 × 48 min ÷ 60 ÷ 15 h = 6⅔, round up</div></div>
+<figure><svg role="img" aria-label="Direct costs are 21 percent excavation, 56 percent trucking and 23 percent disposal, approximately." viewBox="0 0 720 72">
+<rect width="149" height="48" fill="#006756"/><rect x="151" width="403" height="48" fill="#123443"/><rect x="556" width="164" height="48" fill="#8e350c"/>
+<g font-size="15" font-weight="bold"><text x="13" y="30" style="fill:white">Crew · 21%</text><text x="170" y="30" style="fill:white">Trucks · 56% of direct cost</text><text x="570" y="30" style="fill:white">Tip fees · 23%</text></g></svg></figure>
+<div class="scroll"><table><thead><tr><th>Cost</th><th>Calculation · invented source</th><th class="num">CAD</th></tr></thead><tbody>
+<tr><td>Excavation</td><td>15 h × $289.35/h · crew sheet C1</td><td class="num">4,340.25</td></tr>
+<tr><td>Trucks</td><td>7 × 15 billed hours × $112.35/h · Q2</td><td class="num">11,796.75</td></tr>
+<tr><td>Disposal</td><td>125 loads × $38.50/load · quote Q3</td><td class="num">4,812.50</td></tr>
+<tr class="total"><td>Direct</td><td>No indirects or markup in this example</td><td class="num">20,949.50</td></tr>
+<tr><td>Owner’s line</td><td>$20,949.50 ÷ 1,200 → $17.46 × 1,200</td><td class="num">20,952.00</td></tr>
+<tr class="total"><td>Bid total</td><td>Haul + $1,600.00 pipe, before tax</td><td class="num">22,552.00</td></tr></tbody></table></div>
+<div class="box"><span class="cap">The extra $2.50 is rounding</span>Round the unit rate first. The old bid was $5,944.00. The new bid is $16,608.00 higher. A person signs the +$2.50 variance against the exact price before closing.</div>
+<p class="note" style="margin:10px 0 0"><b>Q2 · East Pit.</b> The 48-minute cycle includes loading. The last run spans minutes 892.8–940.8. The fixed charge covers returns through minute 960. A different facility reopens Q2 and Q3.</p><h3 style="margin-top:9px">Now change one field</h3>
+<p>Add $1.00 per load. Cost rises $125.00. At $17.56/m³, the line loses <b>$2.50</b> to rounding ($21,072.00 − $21,074.50). The bid rises $120 to $22,672.00. A person must accept the loss and renew review.</p>
+<footer><span>Check &nbsp; / &nbsp; 15 hours loading &nbsp; · &nbsp; 40.8 minutes to last return</span><span>04 &nbsp;—&nbsp; 16</span></footer></section>
+<section id="team"><header><span>Shared editing &nbsp; / &nbsp; One job</span><span>Release gate &nbsp; / &nbsp; 05</span></header>
+<h2>Two estimators. One price at close.</h2>
+<p class="intro">The pipe and excavation can move together. A quote against the old haul scope needs a decision. The service must know the difference.</p>
+<figure>
+<svg role="img" aria-label="Two people read revision 12. One commits a scope change. A stale quote to that item is held as a conflict. A reviewer resolves the two and approves the new revision." viewBox="0 0 720 313">
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#123443"/></marker></defs>
+<rect x="224" width="272" height="310" fill="#e4f2ef"/><g font-size="16" font-weight="bold" text-anchor="middle"><text x="105" y="25">A · Scope</text><text x="360" y="25">Shared job</text><text x="615" y="25">B · Pricing</text></g>
+<g stroke="#728991" stroke-dasharray="4 4"><path d="M105 40V300M360 40V300M615 40V300"/></g>
+<g stroke="#123443" stroke-width="2" marker-end="url(#a)"><path d="M355 57H106"/><path d="M365 57H614"/><path d="M105 114H359"/><path d="M615 163H362"/><path d="M360 208H614"/><path d="M615 254H362"/></g>
+<g font-size="15" text-anchor="middle"><text x="230" y="50">Read v12</text><text x="490" y="50">Read v12</text>
+<text x="230" y="103">Change disposal site</text><text x="543" y="152">Old quote</text><text x="558" y="199" style="fill:#8e350c;font-weight:bold">17 held · quote saved</text><text x="495" y="244">Enter Q3 and resolve</text></g>
+<g font-size="14" font-weight="bold" text-anchor="middle"><rect x="264" y="120" width="192" height="26" fill="white"/><text x="360" y="138">v13 · Scope changed</text><rect x="247" y="168" width="226" height="24" fill="#ffe8cb"/><text x="360" y="185">v14 · Conflict saved</text><rect x="249" y="264" width="222" height="32" fill="#123443"/><text x="360" y="285" style="fill:#fff">v15 · Review required</text></g></svg>
+<figcaption>A can take the task at v14. B saves Q3 and the resolution together. The receipt says v15 in this example. A checks B’s price and B checks A’s scope against that same version.</figcaption></figure>
+<div class="ink" style="margin-top:14px"><span class="cap">Two staff &nbsp; / &nbsp; One unreachable</span><b>Without an authorized backup, wait for reconnection.</b> That may cost the deadline. Never switch to solo approval to bypass the hold.</div>
+<div class="pair"><div class="box"><span class="cap">Different items</span>Permit both changes when their read sets still match. Recompute the job total after each commit. Show who changed what. A shared rate change counts as an overlap.</div><div class="warning"><span class="cap">Same dependency</span>Show base, current and proposed values with units and source pages. Keep current, reapply or enter a replacement. Require a reason and a fresh calculation.</div></div>
+<p><b>When the connection drops,</b> mark the draft unsent. Keep it recoverable. Require a fresh server check to approve, freeze or export. Lock the close while a registered editor has unresolved work.</p>
+<p class="muted">Before bidding, name a backup. A closer and another authorized person must jointly isolate the absent session. Then repeat the review.</p>
+<footer><span>Pass &nbsp; / &nbsp; No silent overwrite or stale approval</span><span>05 &nbsp;—&nbsp; 16</span></footer></section>
+<section><header><span>Migration &nbsp; / &nbsp; A measured claim</span><span>Import &nbsp; / &nbsp; 06</span></header>
+<h2>Bring the estimate. Preserve the gaps.</h2>
+<p class="intro">A component export can carry distributed markup. Treat those amounts as the original priced record. Never invent the crew that made it.</p>
+<div class="path"><div><span class="cap">01 &nbsp; Stage</span><b>Keep the raw values</b><br>File digest, sheet, row, column, type and value.</div><div><span class="cap">02 &nbsp; Reconcile</span><b>Prove every cent</b><br>Account for each parent, group, exclusion and total.</div><div><span class="cap">03 &nbsp; Commit</span><b>Keep the baseline</b><br>Save one revision. Price changes as explicit deltas.</div></div>
+<h3>A one-cent trap &nbsp; / &nbsp; Fictional import independent of Brook Crossing</h3>
+<div class="scroll"><table><thead><tr><th>Original record</th><th>Value</th><th>Decision</th></tr></thead><tbody>
+<tr><td>Parent 203</td><td>$4,200 + $3,300 + $2,500</td><td>Three buckets. Keep their labels.</td></tr>
+<tr><td>Bid Pricing</td><td>$10,000.00</td><td>Required control for this job.</td></tr>
+<tr><td>Joined schedule</td><td>351 yd³ from a separate row</td><td>Confirm the mapping and units.</td></tr>
+<tr class="held"><td>Extension</td><td>351 × $28.49 = $9,999.99</td><td>Flag a $0.01 shortfall. No plug.</td></tr></tbody></table></div>
+<div class="warning"><span class="cap">Separate the two decisions</span>The imported $10,000.00 can reconcile exactly. A unit-price export still fails to reproduce it. Preserve the import. Require the owner’s pricing rule and a new reviewed price before exporting a changed bid.</div>
+<h3>What would justify a compatibility claim?</h3>
+<p>Start with spreadsheet column mapping. For HeavyBid, validate a named component workbook layout against an authorized, redacted file and an independent Bid Pricing control. Require exact totals and source row coverage. An unavailable file leaves this gate open.</p>
+<p>Investigate deeper activity and resource migration through a separately authorized API pilot. Test pagination, missing records and totals. Keep credentials out of the browser. No direct database reader or write-back.</p>
+<p class="muted">HCSS distinguishes <a href="https://help.hcss.com/s/article/How-to-Export-Component-Pricing-to-Excel">Bid Pricing from Summary</a>. Its <a href="https://developer.hcssapps.com/hcss/docs/querying-estimates-biditems-activities-and-resources">API guide</a> describes access prerequisites. Neither establishes access to a contractor’s data.</p>
+<footer><span>Proof &nbsp; / &nbsp; A synthetic pass leaves compatibility unverified</span><span>06 &nbsp;—&nbsp; 16</span></footer></section>
+<section><header><span>Document desk &nbsp; / &nbsp; Evidence</span><span>Review &nbsp; / &nbsp; 07</span></header>
+<h2>What changed the price?</h2>
+<p class="intro">A1 requires off-site removal. The estimator proposes East Pit and must verify that it will accept the soil.</p>
+<div class="pair"><div class="box"><span class="cap">A1 · Page 2 · Paragraph 4</span><p class="big">“Remove excavated material from site.”</p>17 · Haul off site replaces S1 item 14.</div><div class="warning"><span class="cap">Q-07 &nbsp; / &nbsp; Needs decision</span><p class="big">Which facility can accept the soil?</p>Hold 17 and final export.</div></div>
+<svg viewBox="0 0 720 82" role="img" aria-label="Item 17 crosses the site limit. Q2 covers a 48-minute cycle to East Pit. Q3 sets the fee there."><rect width="720" height="82" fill="#f2f7f6"/><path d="M0 60H30L48 31H143L168 60H218L247 45L283 60H527L550 75H659L683 60H720" stroke="#345761" stroke-width="2" fill="#d6e8de"/><circle cx="96" cy="54" r="18" stroke="#123443" stroke-width="4" fill="#95cbce"/><path d="M208 6V78" stroke="#123443" stroke-dasharray="4 3"/><path d="M118 28Q299 -11 610 43L601 34M610 43L597 47" fill="none" stroke="#a44615" stroke-width="3"/><g font-weight="bold" font-size="16"><text x="15" y="20">17 · Load</text><text x="218" y="77">Site limit</text><text x="270" y="43">Q2 · 48 min cycle</text><text x="511" y="20">East Pit · Q3 per load</text></g></svg><h3 style="margin-top:10px">Record and replay the decision</h3>
+<div class="scroll"><table class="tight"><thead><tr><th>Event</th><th>What the reviewer sees</th><th>What remains blocked</th></tr></thead><tbody>
+<tr><td>Link</td><td>Open A1 at the stored page and region. Compare the old source alongside it.</td><td>Unverified links and missing pages.</td></tr>
+<tr><td>Resolve</td><td>Record the facility assumption, evidence, owner, date and affected lines. Verify both East Pit quotes, Q2 for the cycle and Q3 for the fee. A new destination reopens both.</td><td>Recalculation and fresh review.</td></tr>
+<tr><td>Replace A1</td><td>Preserve both files. Mark links to the changed version stale, including decisions downstream.</td><td>Closeout until all affected lines are checked again.</td></tr></tbody></table></div>
+<div class="ink"><span class="cap">Failure drill &nbsp; / &nbsp; Same item number, unit and section</span>Row 6 changes from supplying a new fitting to reinstalling an old one. Row 7 previously covered reinstallation. Do not map 6 to 6. Require confirmation of 7 → 6 and disposition of the old 6.</div>
+<p>Accept manual entry from scans with a second check against the page. Flag unreadable material. A blank extraction never means “no change”. Leave AI suggestions outside the closing calculation.</p>
+<p class="muted"><a href="https://help.documentcrunch.com/articles/9685056778-version-comparison">Document Crunch version comparison</a> is a useful reference. The narrower aim here is a traceable decision on the affected price.</p>
+<footer><span>Evidence &nbsp; / &nbsp; Source → question → decision → price</span><span>07 &nbsp;—&nbsp; 16</span></footer></section>
+
+<section id="design"><header><span>System map &nbsp; / &nbsp; A deliberate boundary</span><span>Architecture &nbsp; / &nbsp; 08</span></header>
+<h2>Choose where the job lives.</h2>
+<p class="intro">One browser interface and one set of pricing rules. Local jobs use a file. A team job has one authoritative service.</p>
+<figure><svg viewBox="0 0 720 314" role="img" aria-label="The browser runs local jobs on device. Team commits require the operator’s database, private documents and an independent recovery store.">
+<rect width="720" height="62" fill="#123443"/><g text-anchor="middle"><text x="360" y="26" style="fill:white;font-size:18px;font-weight:bold">Schedule    /    Build-up    /    Sources    /    Close</text><text x="360" y="47" style="fill:#ccede4;font-size:14px">React + TypeScript · desktop grid and phone detail</text>
+<path d="M171 63V93M548 63V93M171 174V219M548 174V219" stroke="#006756" stroke-width="3"/><path d="M360 79V305" stroke="#8e350c" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect y="93" width="341" height="81" fill="#e4f2ef"/><rect x="379" y="93" width="341" height="81" fill="#fff0da"/><rect y="219" width="341" height="81" fill="#e4f2ef"/><rect x="379" y="219" width="341" height="81" fill="#fff0da"/>
+<g font-size="17" font-weight="bold"><text x="171" y="119">Local · browser worker</text><text x="549" y="119">Team · HTTPS service</text><text x="171" y="245">Project file + recovery cache</text><text x="549" y="245">PostgreSQL + private objects</text></g>
+<g font-size="15"><text x="171" y="142">Validate and price on device</text><text x="171" y="161">No account or job traffic</text><text x="549" y="142">Check access and revisions</text><text x="549" y="161">Reprice and commit on server</text><text x="171" y="268">Reopen a versioned package</text><text x="171" y="287">Keep an independent backup</text><text x="549" y="268">Job state + protected evidence</text><text x="549" y="287">↳ Independent recovery store</text></g>
+<rect x="67" y="184" width="209" height="23" fill="white"/><rect x="445" y="184" width="210" height="23" fill="white"/><g font-size="14" font-weight="bold"><text x="171" y="201">Explicit save / restore</text><text x="549" y="201">One transaction per edit</text></g></g></svg>
+<figcaption>Moving from local to team creates a new job after a destination and attachment preview. The old file remains a detached copy. No background sync.</figcaption></figure>
+<h3>One deployable team service</h3>
+<p>Use a TypeScript domain library for exact arithmetic, units, validation and snapshots. Run it in a worker and in a Node service. Use an HTTP command interface and a revision event stream. Parse untrusted files in isolation. Keep database and object access behind the service.</p>
+<div class="pair"><div class="box"><span class="cap">Why keep local?</span>It removes the sign-up barrier. A preparer can work on one client’s files without giving a host access. Prove restore after <a href="https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria">browser storage eviction</a>.</div><div class="warning"><span class="cap">Why add a server?</span>Two writers need a single decision on what was approved. A shared workbook is cheaper but cannot enforce the revision checks. A hosted-only design would lose local use.</div></div>
+<p class="muted"><b>Self-hosting cost.</b> The operator supplies identity, primary storage and a second failure domain for encrypted replay. If the second store fails, show “Save pending”, block close and retry the same operation. Never show “Saved” early.</p>
+<footer><span>Trust boundary &nbsp; / &nbsp; A server must earn access to a job</span><span>08 &nbsp;—&nbsp; 16</span></footer></section>
+<section><header><span>Information flow &nbsp; / &nbsp; Permissions</span><span>Data &nbsp; / &nbsp; 09</span></header>
+<h2>Keep a reviewer’s trail intact.</h2>
+<p class="intro">A unit price needs a stable identity, a revision and the exact inputs that produced it. An item number alone identifies none of those.</p>
+<div class="path"><div><span class="cap">Source &nbsp; →</span><b>Document revision</b><br>Bytes, digest, locator, question, resolution</div><div><span class="cap">Work &nbsp; →</span><b>Pay item</b><br>Quantity, unit, activity, crew, quote, rate version</div><div><span class="cap">Decision</span><b>Frozen revision</b><br>Rules, inputs, result, sign-off, export digest</div></div>
+<h3>Three different files leave the desk</h3>
+<div class="scroll"><table><thead><tr><th>File</th><th>Allowed contents</th><th>Default restriction</th></tr></thead><tbody>
+<tr><td>Owner XLSX</td><td>Approved headings, line numbers, work, quantities, units, prices and total. Values only.</td><td>No internal rates, comments, links, hidden sheets or document metadata.</td></tr>
+<tr><td>Review copy</td><td>Selected calculations, holds, page references, version and decisions. Mark incomplete on every sheet when blocked.</td><td>Preview sensitive details. No embedded sources. Never label as final.</td></tr>
+<tr><td>Project file</td><td>Complete local job, rates, evidence, rules and history. Manifest with checksums.</td><td>Confidential. Save to a protected location. No team tokens or transferred approvals.</td></tr></tbody></table></div>
+<div class="ink"><span class="cap">Client separation test</span>Give clients A and B an item called 17 and a document called Q3. As B, try A’s search, download, stream, export and restore identifiers. Require zero data, including names, counts and cached previews.</div>
+<h3>Failure is a visible state</h3>
+<p>Check permission on every read and write. A revoked editor cannot reconnect or export. A missing attachment, broken checksum, changed pricing rule or unknown schema blocks a checked export. Preserve the last readable version.</p>
+<p class="muted">Local work relies on the device owner’s file protections. Team administrators can operate the server and storage. Do not promise end-to-end encryption or deletion of someone else’s downloaded file.</p>
+<footer><span>Privacy &nbsp; / &nbsp; Publish only synthetic test evidence</span><span>09 &nbsp;—&nbsp; 16</span></footer></section>
+<section id="tests"><header><span>Acceptance &nbsp; / &nbsp; Test before trusting</span><span>Proof &nbsp; / &nbsp; 10</span></header>
+<h2>Try to make the wrong bid pass.</h2>
+<p class="intro">Each row is a proposed release test. A single silent price change, lost edit or client leak stops release.</p>
+<div class="scroll"><table class="tight"><thead><tr><th>Test</th><th>Deliberate failure</th><th>Evidence required to pass</th></tr></thead><tbody>
+<tr><td>P · Price</td><td>Use loose volume for the crew, round trucks down or double a burden.</td><td>Independent hand sheet matches all cents on p. 4 and the indirect case. Each fault fails a test.</td></tr>
+<tr><td>M · Migrate</td><td>Drop a parent, substitute Summary, duplicate a key or lose one cent.</td><td>All source rows accounted for. Zero unexplained cents. No partial commit. Real profile evidence required.</td></tr>
+<tr><td>D · Documents</td><td>Reuse a number, split a line, replace a file, insert an unreadable page.</td><td>Zero automatic transfers. Each affected decision is held until explicitly resolved.</td></tr>
+<tr><td>C · Concurrency</td><td>Race edits, approval and export. Repeat a timed-out write. Disconnect an editor.</td><td>Two real sessions, 100 ordered race runs per case. No lost edits, double writes or stale snapshots.</td></tr>
+<tr><td>I · Isolation</td><td>Cross clients, revoke access, submit a malicious workbook, inspect export internals.</td><td>No disclosure or execution. Local app produces zero network requests after load. Denial report and network capture.</td></tr>
+<tr><td>R · Recovery</td><td>Clear local storage. Lose the team service. Corrupt a document.</td><td>Restore to a clean environment. Match approved snapshots and digests. Any missing work blocks close.</td></tr>
+<tr><td>U · Usability</td><td>Use keyboard only, screen reader, phone width and 200% zoom on a conflict.</td><td>Both journeys complete. Focus returns, amounts and holds are announced, every action is reachable.</td></tr></tbody></table></div>
+<div class="box"><span class="cap">Last test &nbsp; / &nbsp; Independent replay</span>A second estimator chooses a different, permitted closed job. Keep expected results hidden from implementers. Reconcile the original under its own rules. Record every difference, who resolved it and why. A demonstration fixture alone cannot pass.</div>
+<p class="muted" style="margin-top:12px">Retain the test version, input fingerprint, expected and actual result, reviewer and rerun instructions. Publish synthetic reproductions only. See the companion acceptance contract for exact cases.</p>
+<footer><span>Also required &nbsp; / &nbsp; Desk and agent gates on p. 16</span><span>10 &nbsp;—&nbsp; 16</span></footer></section>
+<section id="road"><header><span>Sequence &nbsp; / &nbsp; One reviewable change at a time</span><span>Roadmap &nbsp; / &nbsp; 11</span></header>
+<h2>Prove the hardest parts early.</h2>
+<p class="intro">Test a real import, a two-person close and a revoked agent grant before expanding the desk. Prove each boundary separately, then join them.</p>
+<figure><svg viewBox="0 0 720 151" role="img" aria-label="After planning, prove the common pricing core, then progress migration and team editing in parallel. Join them for independent trials before v1.">
+<path d="M114 75H154M282 75H301V34H328M301 75V117H328M465 34H485V117H465M485 75H512M619 75H653" fill="none" stroke="#006756" stroke-width="3"/>
+<g fill="#e4f2ef"><rect y="48" width="114" height="54"/><rect x="154" y="48" width="128" height="54"/><rect x="328" y="7" width="137" height="54"/><rect x="328" y="90" width="137" height="54"/><rect x="512" y="48" width="107" height="54"/></g><rect x="653" y="48" width="67" height="54" fill="#123443"/>
+<g text-anchor="middle" font-weight="bold" font-size="16"><text x="57" y="81">0 · Plan</text><text x="218" y="81">1 · Price</text><text x="397" y="40">2 · Import</text><text x="397" y="123">3 · Share</text><text x="566" y="81">4 · Trial</text><text x="686" y="81" style="fill:white">v1</text></g></svg></figure>
+<div class="scroll"><table class="tight"><thead><tr><th>Stage and lead</th><th>First small change after authorization</th><th>Exit or stop</th></tr></thead><tbody>
+<tr><td>0 · Maintainer</td><td>Review the plan and progress record. Seek evidence access separately.</td><td>Scope, release gates and independent reviews recorded. No implementation here.</td></tr>
+<tr><td>1 · Pricing</td><td>Blind paper task, local desk, prices and restore. Test the first read-only MCP call.</td><td>Pass the paper task and local P, U and R. Rerun both paths at 4.</td></tr>
+<tr><td>2 · Migration</td><td>One spreadsheet profile, then one authorized HeavyBid profile. Add evidence links.</td><td>M and D. Quarantine unsupported layouts. Keep the original.</td></tr>
+<tr><td>3 · Team</td><td>Race two edits. Add review, freeze and recovery. Add agent grants, drafts and automated close as separate changes.</td><td>C, I, team R and agent tests on p. 16. Disable closing on failure.</td></tr>
+<tr><td>4 · Integration</td><td>Bring the changed schedule through migration, concurrent edits and both exports.</td><td>All gates including desk and MCP, both paths, trial and replay. Hold v1 on a miss.</td></tr></tbody></table></div>
+<p class="rule"><b>Each pull request has a receipt.</b> The author updates the public tracker. A maintainer checks the head, review, test evidence and outcome. Reverts, documentation, setup and closed work count too. A merge proves no release.</p>
+<p class="muted">Use standard Linux runners for public checks after authorization. Use synthetic files, read-only tokens, pinned actions and no secrets on pull requests. No CI or distribution is active in this plan.</p>
+<footer><span>Order &nbsp; / &nbsp; Evidence determines when work can advance</span><span>11 &nbsp;—&nbsp; 16</span></footer></section>
+<section><header><span>Field trial &nbsp; / &nbsp; From first look to second use</span><span>Adoption &nbsp; / &nbsp; 12</span></header>
+<h2>Can they catch it without a hint?</h2>
+<p class="intro">Use a fresh paper case before showing this guide. Ask “Keep or change this price?” Show no warning, answer or worked example until they decide.</p>
+<div class="path"><div><span class="cap">0–20 seconds</span><b class="big">See it</b><br>Show two schedule extracts with different destinations.</div><div><span class="cap">20–60 seconds</span><b class="big">Check it</b><br>Record the decision and the disposal basis without hints.</div><div><span class="cap">60–90 seconds</span><b class="big">Test it</b><br>Change an unseen fee. Ask what happens to the total.</div></div>
+<h3>Run a consented trial after separate authorization</h3>
+<p>Invite ten spreadsheet users. Include a contractor pair, two independent solo preparers and one HeavyBid user. Test on paper in stage 1. Reserve the joined software trial for stage 4.</p>
+<div class="scroll"><table><thead><tr><th>Question</th><th>Proposed signal</th><th>If it fails</th></tr></thead><tbody>
+<tr><td>Did they look?</td><td>From ten delivered invitations, five people voluntarily start a session within 14 days.</td><td>Change the invitation or route to estimators. Avoid inferring demand from page views.</td></tr>
+<tr><td>Did it help?</td><td>Four of five hold the rate and explain the fee effect in 90 seconds. Zero unsafe transfers.</td><td>Observe the missed cue. Repair and retest on a new set.</td></tr>
+<tr><td>Did it travel?</td><td>After interruption, both roles find the buried hold and finish unaided. The pair closes. Both solos restore safely.</td><td>Hold the affected workflow. Capture the last safe revision.</td></tr>
+<tr><td>Did they return?</td><td>Within 30 days of the software trial, the firm and a separate solo each close, export and reconcile a second permitted job.</td><td>Ask what they used instead. Revisit the workflow before expanding it.</td></tr></tbody></table></div>
+<div class="ink"><span class="cap">Decision rule</span>With consent, observe the work. Count repeat use by firm. Test a real migration with the HeavyBid user. Track reach separately from accuracy. No tracking pixels, login or upload for the public example.</div>
+<p class="muted">These thresholds are proposals. No invitations, user tests, deployments or product releases have occurred as part of this plan.</p>
+<footer><span>Return to the decision &nbsp; / &nbsp; Would you keep the price?</span><span>12 &nbsp;—&nbsp; 16</span></footer></section>
+
+<section id="desk"><header><span>FreeBid Civil &nbsp; / &nbsp; Bid desk</span><span>Home &nbsp; / &nbsp; 13</span></header>
+<h2>You’re back. What still needs you?</h2>
+<p class="intro">Three separate views of the desk. Each person sees one client and their own drafts. The shared job shows only saved changes.</p>
+<div style="border:1px solid #123443">
+<div class="ink" style="margin:0;padding:12px 14px"><div class="row"><span class="cap">A &nbsp; / &nbsp; Shared job · v14 · Brook Co.</span><small>11:42 · Atlantic</small></div><div class="row"><b class="big">Brook Crossing</b><b>Tender due 14:00 · 2 h 18 min left</b></div></div>
+<div class="path" style="margin:0;border:none"><div class="warning"><span class="cap">Now &nbsp; / &nbsp; B owns</span><b style="font-size:20px">17 · Haul unpriced</b><br>A1 · Remove off site.<br>Compare destination →</div><div><span class="cap">12:30 &nbsp; / &nbsp; Due</span><b style="font-size:20px">Check the quote</b><br>B owns it until A accepts.<br><b>Accept task or return →</b></div><div><span class="cap">14:00 &nbsp; / &nbsp; Tender</span><b style="font-size:20px">Close held</b><br>Draft agent only.<br>No automatic close.</div></div>
+<div style="padding:9px 13px;border-top:1px solid #b2c5c6">
+<div class="row"><b>Q3 · Waiting for B to save</b><span>$1,600 priced · Pipe only</span></div>
+<p class="muted" style="margin:5px 0 0">A can accept now. The check opens from B’s save receipt. Recheck if the scope changes.</p><div class="row" style="padding-top:7px;border-top:1px solid #b2c5c6;margin-top:8px"><span>Agent history · v12 offer excluded</span><b>Why v14 blocked it →</b></div></div></div>
+<div style="border:1px solid #006756;margin:17px 0">
+<div class="row" style="padding:10px 12px;background:#006756;color:white"><b>B only &nbsp; / &nbsp; Unsent fee · Scope still open</b><small>Trial excerpt · 100 rows</small></div>
+<div class="scroll"><table class="tight" style="font-size:14px;margin:0"><tr><th>Row</th><th>Item</th><th>Work</th><th>Fee / load</th><th>Next</th></tr>
+<tr><td>54</td><td>17A</td><td>Haul · borrow</td><td>$31.00</td><td>Checked</td></tr>
+<tr><td>55</td><td>71</td><td>Haul · rock</td><td>$42.00</td><td>Check Q8</td></tr>
+<tr class="held"><td>56</td><td>17</td><td>Haul · A1</td><td>Q3 · $38.50</td><td>Compare destination →</td></tr>
+<tr><td>57</td><td>117</td><td>Haul · gravel</td><td>$38.00</td><td>Checked</td></tr></table></div>
+<div class="muted" style="padding:8px 12px">A cannot see this draft. Run the trial without the highlight. Return to item 17, not row 17.</div></div>
+<div class="box"><span class="cap">Solo desk &nbsp; / &nbsp; Saved locally · No team connection</span><div class="row"><b>Brook Co. &nbsp; · &nbsp; File 03</b><b>Resume at item 17 →</b></div>Open A1, page 2. Check the East Pit route against Q2 before accepting the fee.</div>
+<footer><span>Home &nbsp; / &nbsp; Today → Job → Evidence → Next action</span><span>13 &nbsp;—&nbsp; 16</span></footer></section>
+<section id="agents"><header><span>FreeBid Civil &nbsp; / &nbsp; Agent desk</span><span>MCP &nbsp; / &nbsp; 14</span></header>
+<h2>Give an agent the work you choose.</h2>
+<p class="intro">The Model Context Protocol server starts with no grants. A person and an agent use the same rules. Each can see only the work assigned.</p>
+<figure><svg viewBox="0 0 720 201" role="img" aria-label="A person uses the bid desk and an agent uses the MCP server. Both use the same command checks before pricing, storage and receipts.">
+<rect x="0" width="195" height="75" fill="#e4f2ef"/><rect y="116" width="195" height="75" fill="#fff0da"/><rect x="242" y="116" width="175" height="75" fill="#fff0da"/><rect x="475" width="245" height="191" fill="#123443"/>
+<path d="M195 37H473M195 153H240M417 153H473" fill="none" stroke="#006756" stroke-width="3"/><path d="M464 30L475 37L464 44M230 146L241 153L230 160M464 146L475 153L464 160" stroke="#006756" fill="none" stroke-width="3"/>
+<g text-anchor="middle" font-size="16"><text x="97" y="30" font-weight="bold">Person</text><text x="97" y="54">Bid desk</text><text x="97" y="146" font-weight="bold">Agent client</text><text x="97" y="170">Scoped request</text><text x="330" y="146" font-weight="bold">MCP server</text><text x="330" y="170">Tools + resources</text><text x="334" y="27">Interactive edit</text>
+<g style="font-size:16px"><text x="598" y="28" style="fill:#a0e5cf;font-weight:bold">One job authority</text><text x="598" y="62" style="fill:white">Identity + current grant</text><text x="598" y="93" style="fill:white">Revision + pricing rules</text><text x="598" y="124" style="fill:white">Review + close barrier</text><text x="598" y="155" style="fill:white">Commit + receipt</text></g></g></svg>
+<figcaption>Use the team service for a shared job. For a solo agent session, a local companion takes exclusive write ownership of the selected package. Browser-only jobs stay offline.</figcaption></figure>
+<h3>One request, seen from the desk</h3>
+<div class="box"><span class="cap">B’s agent &nbsp; / &nbsp; Draft only</span>“Compare A1 with S1. Use Q3 to price the haul. Show the change.”</div>
+<p style="margin:8px 0"><b>Preview +$16,608</b> if Q2 and Q3 hold. Only a separate closing agent can act on grant 08.</p>
+<div class="row"><b>Owner &nbsp; / &nbsp; Authorize a different agent</b><small>Off until confirmed</small></div>
+<div class="scroll"><table class="tight"><tr><th>Setting</th><th>Proposed authority</th><th>Action</th></tr>
+<tr><td>Agent</td><td>Close desk 01 · freeze and export once</td><td>Change agent →</td></tr>
+<tr><td>Bid</td><td>Brook Crossing · v15 · approved figures</td><td>Change bid →</td></tr>
+<tr><td>Limit</td><td>CAD $23,000 · until 13:30 Atlantic today</td><td>Change limits →</td></tr>
+<tr><td>Model</td><td>Operator’s local model · receipt ID, status and total only</td><td>Change disclosure →</td></tr>
+<tr><td>Destination</td><td>Owner XLSX · protected job vault only</td><td>Change output →</td></tr></table></div>
+<div class="ink row" style="margin-top:0;padding:10px 14px"><b>Grant 08 &nbsp; / &nbsp; One use</b><b>Cancel &nbsp; &nbsp; Confirm grant →</b></div>
+<p class="muted">A remote model can receive each permitted field. Check the model and the response fields before authorizing any disclosure.</p>
+<footer><span>MCP &nbsp; / &nbsp; No direct access to tables or arbitrary files</span><span>14 &nbsp;—&nbsp; 16</span></footer></section>
+<section><header><span>FreeBid Civil &nbsp; / &nbsp; Permissions</span><span>Closeout &nbsp; / &nbsp; 15</span></header>
+<h2>When can the agent close on its own?</h2>
+<p class="intro">Grant 08 permits one internal close without another prompt. The checked price and every condition must still match.</p>
+<div class="ink"><div class="row"><span class="cap">Illustrative policy &nbsp; / &nbsp; Brook Crossing only</span><small>Grant 08 · Active</small></div>
+<div class="row"><b class="big">Close and export</b><b>Up to CAD $23,000</b></div><p style="margin:10px 0 0">Close desk 01 · v15 only · today until 13:30 Atlantic<br>Require independent review · Owner XLSX to protected job files only</p></div>
+<div class="scroll"><table class="tight"><thead><tr><th>Authority</th><th>Allowed when granted</th><th>Still forbidden</th></tr></thead><tbody>
+<tr><td>Inspect</td><td>Read a chosen job, sources and holds.</td><td>Another client’s jobs or rates.</td></tr>
+<tr><td>Draft</td><td>Map, calculate, assign a task, save scoped changes.</td><td>Erase history or clear a dispute by guessing.</td></tr>
+<tr><td>Review</td><td>Apply an owner-defined check to eligible, independent work.</td><td>Approve the agent’s own work or act as a second identity for its sponsor.</td></tr>
+<tr><td>Close</td><td>Request the edit barrier and freeze the approved digest.</td><td>Fence people, ignore a hold or reopen a frozen bid.</td></tr>
+<tr><td>Export</td><td>Generate one allowed format in the designated job vault.</td><td>Mail, submit, sign a tender, spend or change permissions.</td></tr></tbody></table></div>
+<svg viewBox="0 0 720 82" role="img" aria-label="Item 17 crosses the site limit. Q2 covers a 48-minute cycle to East Pit. Q3 sets the fee there."><rect width="720" height="82" fill="#f2f7f6"/><path d="M0 60H30L48 31H143L168 60H218L247 45L283 60H527L550 75H659L683 60H720" stroke="#345761" stroke-width="2" fill="#d6e8de"/><circle cx="96" cy="54" r="18" stroke="#123443" stroke-width="4" fill="#95cbce"/><path d="M208 6V78" stroke="#123443" stroke-dasharray="4 3"/><path d="M118 28Q299 -11 610 43L601 34M610 43L597 47" fill="none" stroke="#a44615" stroke-width="3"/><g font-weight="bold" font-size="16"><text x="15" y="20">17 · Load</text><text x="218" y="77">Site limit</text><text x="270" y="43">Q2 · 48 min cycle</text><text x="511" y="20">East Pit · Q3 per load</text></g></svg><div class="pair"><div class="box"><span class="cap">13:10 &nbsp; / &nbsp; Allowed</span><p class="big">$22,552.00</p><b>v15 · Human signed +$2.50</b><br>Checks passed. Freeze and save the owner sheet. Record one receipt.</div><div class="warning"><span class="cap">13:10 &nbsp; / &nbsp; Refused</span><p class="big">$22,672.00</p><b>Q3 · $38.50 → $39.50/load</b><br><b>v16 · Review 17 →</b> A person must accept the <b style="white-space:nowrap">−$2.50</b> loss. Recheck and issue a new grant.</div></div>
+<p class="muted">Recheck rights at every step. The internal file is no proof of delivery.</p>
+<footer><span>Owner controls &nbsp; / &nbsp; View grants · Revoke · Inspect receipts</span><span>15 &nbsp;—&nbsp; 16</span></footer></section>
+<section><header><span>FreeBid Civil &nbsp; / &nbsp; Release tests</span><span>Limits &nbsp; / &nbsp; 16</span></header>
+<h2>Can the team run its bidding day here?</h2>
+<p class="intro">A useful desk remembers the next decision, lets someone else pick it up, and shows exactly what an agent did while you were away.</p>
+<div class="scroll"><table><thead><tr><th>Additional v1 gate</th><th>Test</th><th>Pass or hold</th></tr></thead><tbody>
+<tr><td>Desk · Return</td><td>Interrupt each participant five times during the software exercise.</td><td>Each returns here first at least four times. No newer working price lives elsewhere.</td></tr>
+<tr><td>Desk · Transfer</td><td>Send Q3 to a colleague. Do not call to explain. Switch clients on the solo desk.</td><td>Correct owner before and after acceptance. Colleague resumes the right row. No cross-client detail.</td></tr>
+<tr><td>MCP · Success</td><td>Use a real compatible client to inspect, price, amend, check and close within explicit grants.</td><td>Match the manual result in both modes. Verify exact revision, evidence and one receipt per effect.</td></tr>
+<tr><td>MCP · Refusal</td><td>Replay a stale call, revoke mid-flight, exceed the cap and put a false instruction in a document.</td><td>No unauthorized action or data. Return a clear reason. No file appears on failed authorization.</td></tr>
+<tr><td>MCP · Recovery</td><td>Drop the connection after commit. Retry. Restore behind the latest receipt.</td><td>One effect. Preserve the winning state, detect gaps and recover it exactly before another close.</td></tr></tbody></table></div>
+<div class="pair"><div class="box"><span class="cap">V1 &nbsp; / &nbsp; Bid desk</span><b>From open invitation to checked file.</b> Bring in a tender, price it, assign work, settle questions, inspect agent actions, close internally and record an external receipt if supplied.</div><div class="warning"><span class="cap">Longer term &nbsp; / &nbsp; Active jobs</span><b>Start from the awarded estimate.</b> Later consider budgets versus actuals, daily logs, equipment and change orders. Preserve the accepted bid as history. No field system in v1.</div></div>
+<p>Supplier calls, drawing measurement, formal signatures and portal submission stay outside. Record evidence on return. A prepared workbook never marks a bid sent, received or awarded.</p>
+<p class="muted">All gates remain unrun. See the acceptance contract for permissions, failure cases and the independent review policy.</p>
+<footer><span>FreeBid Civil &nbsp; / &nbsp; Open heavy civil estimating</span><span>16 &nbsp;—&nbsp; 16</span></footer></section>
+</main></body></html>
