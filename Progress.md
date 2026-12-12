@@ -6,8 +6,8 @@
 
 | Stage | Owner | State | Evidence or next proof |
 | --- | --- | --- | --- |
-| 0 · Proposal | Maintainer | Written | [Sixteen pages](Plan.pdf) and [acceptance contract](Contract.md) |
-| 1 · Local pricing | Pricing lead | Awaiting authorization | Local P vectors, U and R only with independent totals |
+| 0 · Proposal | Maintainer | Written | [18-page guide](Plan.pdf), [acceptance contract](Contract.md) and [language decision](Language.md) |
+| 1 · Local pricing | Pricing lead | Awaiting authorization | Local P vectors and U/R. Measure the language baseline before any switch. |
 | 2 · Imports and source links | Migration lead | Awaiting evidence | M and D with an approved layout and zero unexplained cents |
 | 3 · Team job | Service lead | Awaiting authorization | C, I and team R on two real sessions |
 | 3b · Desk and MCP | Service and interface leads | Awaiting authorization | [Desk and agent gates](Desk.md) on the actual transports, including revoked closeout |

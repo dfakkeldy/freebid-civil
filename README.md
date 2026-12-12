@@ -4,9 +4,11 @@
 
 A culvert job still calls for 1,200 m³ of excavation. An addendum changes where the soil goes. The old price is $4,344. Would you keep it?
 
-[**Read the illustrated plan**](Plan.pdf) · [Acceptance tests and architecture](Contract.md) · [Live progress](https://github.com/dfakkeldy/freebid-civil/issues/1)
+[**Read the illustrated plan**](Plan.pdf) · [Acceptance tests and architecture](Contract.md) · [Rust evaluation](Language.md) · [Live progress](https://github.com/dfakkeldy/freebid-civil/issues/1)
 
 The fictional example shows why seven trucks matter, why a $125 cost change can add $120 to a bid, and what happens when a second estimator submits an old quote. All figures are illustrative.
+
+For the correction workflow see pages 3, 14 and 15. Pages 17–18 show how a corrected schedule invalidates an offer, how the desk catches a new assignment and what would justify changing the pricing engine. The proposed starting point is React and TypeScript with a shared pricing library. Rust remains a candidate under the [measurement and adoption rules](Language.md#when-to-change-course).
 
 ## What we want to build
 
