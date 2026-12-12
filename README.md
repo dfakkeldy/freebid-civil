@@ -28,3 +28,13 @@ This repository contains the plan and the criteria for testing it. There is no a
 Feedback on the example is welcome. Please use invented quantities and prices in public discussions. Keep real tender files, quotes and contact details private.
 
 [MIT licence](LICENSE) · The licence covers this project’s own material.
+
+## Where to start
+
+FreeBid Civil aims to offer small Maritime spreadsheet teams and solo preparers a wider alternative to HeavyBid. The first release centres on the bid desk. Active project operations come later.
+
+For a blind exercise give the estimator **only page 32 or 33** before showing this guide. Keep page 34 for the observer. In the [print guide](Plan.pdf), see history and supplier replies on pp. 19–21, estimating priorities on p. 22, traffic costs and close on pp. 23–24, then the shared model, yard alternatives and optional traffic plugin on pp. 25–28. The [revision map](Progress.md) ties each workflow to its proof.
+
+## Beyond the bid desk
+
+The longer-term goal is to replace the entire tender workflow, from source coverage to outcome, with reproducible decisions in FreeBid. Pages 29–31 show the proposed transition. Existing tools can remain as connectors. [Replacement checks](Contract.md#shadow-replacement) govern any later decision. There is no parity claim or cutover.
