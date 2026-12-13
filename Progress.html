@@ -144,7 +144,7 @@ function registerFromIssue(issue) {
     requireValue(fields.length === 5);
     const change = fields[dated ? 2 : 0];
     requireValue(change);
-    const link = change.match(/^(?:[^\[\]|]*?\s+)?\[(?:PR )?#(\d+)(?:\s*[·–—-]\s*(.*))?\]\(([^)]+)\)$/);
+    const link = change.match(/^(?:[^\[\]|]*?\s+(?=\[[^\]]*\]\([^)]*\/pull\/))?\[(?:PR )?#(\d+)(?:\s*[·–—-]\s*(.*))?\]\(([^)]+)\)$/);
     const plain = change.match(/^(?:PR )?#(\d+)\b/);
     const number = link || plain ? Number((link || plain)[1]) : null;
     if (link) requireValue(link[3] === site + "/pull/" + number);
