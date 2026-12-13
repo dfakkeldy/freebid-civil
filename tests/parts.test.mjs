@@ -574,6 +574,10 @@ test('applying the change again to a room in use, stopped anywhere, loses nothin
   }
   const { results } = await db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name').all();
   assert.deepEqual(results, layout);
+  // Another number means a layout this Worker does not know.
+  await db.prepare('DROP VIEW schema_number').run();
+  await db.prepare('CREATE VIEW schema_number (number) AS SELECT 1').run();
+  assert.equal((await call(state, look)).status, 503);
 });
 
 test('a failed local upgrade leaves the room as it was, and a second one changes nothing', async t => {
