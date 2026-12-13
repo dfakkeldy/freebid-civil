@@ -714,27 +714,42 @@ def _signoffs(lines):
     return rows
 
 
+def _cost_facts(resources, work):
+    """Return what each resource could match in another place: alone, with its like, and as part of the whole.
+
+    Its like is the goods, or the hours, at the same rate, whatever the burden or waste on top."""
+    amounts = {r["id"]: _component(r, work) for r in resources}
+    facts, like = {key: set() for key in amounts}, {}
+    # A free resource costs nothing twice, so it is part of nothing here.
+    charged = [r for r in resources if amounts[r["id"]] and any(amounts[r["id"]])]
+    for r in charged:
+        facts[r["id"]].add(("dollars", amounts[r["id"]]))
+        if r["kind"] == "hourly":
+            like.setdefault(("hours", r["rate"]), {})[r["id"]] = tuple(
+                n * h for n, h in zip(r["count"], work["hours"]))
+        elif r["kind"] in ("unit_cost", "material"):
+            like.setdefault(("goods", r["rate"]), {})[r["id"]] = (
+                r["quantity"] if r["kind"] == "unit_cost" else work["quantity"])
+    for sort, parts in like.items():
+        for key, part in parts.items():
+            facts[key] |= {(*sort, part), (*sort, _sum(parts.values()))}
+    if None not in amounts.values():
+        for r in charged:
+            facts[r["id"]].add(("dollars", _sum(amounts.values())))
+    return facts
+
+
 def _same_cost_twice(shared, items):
     """Find one cost typed both in an item and in a shared cost, also when covered_by was forgotten.
 
-    The same dollars in all three columns match, however they are split. So do the same
-    hours or goods at the same rate, whatever the burden or waste on top."""
-    def facts(r, work):
-        amount = _component(r, work)
-        if amount is None or not any(amount):
-            return set()
-        found = {("dollars", amount)}
-        if r["kind"] == "hourly":
-            found.add(("hours", tuple(n * h for n, h in zip(r["count"], work["hours"])), r["rate"]))
-        elif r["kind"] in ("unit_cost", "material"):
-            found.add(("goods", r["quantity"] if r["kind"] == "unit_cost" else work["quantity"], r["rate"]))
-        return found
-
-    return [dict(reason="same_cost_twice", item=key, resource=own["id"], shared_cost=name, shared_resource=r["id"])
+    Every resource that takes part is named. A cost split between two items, or into
+    parts at other rates beside other costs, is not found."""
+    active = {key: _cost_facts(item["resources"], item["work"]) for key, item in items.items() if item["included"]}
+    return [dict(reason="same_cost_twice", item=key, resource=own, shared_cost=name, shared_resource=r["id"])
             for name, cost in shared.items() if cost["covered_by"] is None
-            for r in cost["resources"] if r["kind"] and not r["separate"]
-            for key, item in items.items() if item["included"] for own in item["resources"]
-            if facts(own, item["work"]) & facts(r, cost["work"])]
+            for there in [_cost_facts(cost["resources"], cost["work"])]
+            for r in cost["resources"] if not r["separate"]
+            for key, here in active.items() for own in here if here[own] & there[r["id"]]]
 
 
 def _tonnes_differ(items):

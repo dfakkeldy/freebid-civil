@@ -276,7 +276,7 @@ class RulesBetweenTheCases(unittest.TestCase):
             "/shared_costs/foreman/days": "2.5"}),
             [("5", "am", "foreman", "foreman"), ("5", "pm", "foreman", "foreman")])
         # The whole of one side in dollars, at other rates.
-        other = [goods("rope", "1", ["15.00", "60.50", "18.00"]), goods("pegs", "2", ["100.00", "100.00", "150.00"])]
+        other = [goods("rope", "1", ["15.00", "60.50", "118.00"]), goods("pegs", "2", "100.00")]
         self.assertEqual(self.twice({own: posts + other}), [])
         self.assertCountEqual(self.twice({own: other}), [
             ("5", "rope", "hand-tools", "gear-pack"), ("5", "pegs", "hand-tools", "gear-pack")])

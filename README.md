@@ -114,9 +114,18 @@ price moves. Only the order of rows and the spelling of a decimal, such as 40 an
 price comes back. Each line in `signoffs` still needs a person's signature.
 
 The same cost typed in an item and in a shared cost keeps its price, but the job
-is not final. It is found by its dollars, hours or goods, however it was split. `not_final` says `same_cost_twice` and
-`warnings` names both places. Take one out. If they really are two costs, add
-`same_cost_reason` and `"same_cost_reviewed": true` to the shared cost's resource.
+is not final. `not_final` says `same_cost_twice` and `warnings` names both places.
+Take one out. If they really are two costs, add `same_cost_reason` and
+`"same_cost_reviewed": true` to each resource of the shared cost that is named.
+
+An item and a shared cost match when one of these is equal on both sides:
+
+- the dollars of one resource, or of the whole item or shared cost
+- the goods at one rate, for one resource or added together
+- the hours at one rate, for one resource or added together
+
+Nothing else is found. A cost split between two items gives no warning, and
+neither does one split into parts at different rates beside other costs.
 
 One question stays open. When we measure a different quantity from the buyer in
 the same unit, the line shows its cost and holds its rate.
