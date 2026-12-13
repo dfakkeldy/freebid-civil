@@ -117,12 +117,22 @@ const labels = {merged:"Merged", closed_unmerged:"Closed unmerged", draft:"Draft
 function requireValue(ok) {
   if (!ok) throw new Error("incomplete");
 }
+function cells(line) {
+  const text = line?.trim() || "";
+  if (!text.startsWith("|") || !text.endsWith("|")) return [];
+  return text.slice(1,-1).split(/(?<!\\)\|/).map(part => part.replaceAll("\\|","|").trim());
+}
+
 function registerFromIssue(issue) {
   requireValue(issue?.number === 1 && typeof issue.body === "string" && !issue.pull_request);
   const lines = issue.body.split(/\r?\n/);
-  const header = lines.findIndex(line => /^\| UTC date \| Stage and owner \| Change \| Evidence \| Next \|$/.test(line.trim()));
-  requireValue(header >= 0 && /^\|(?:-+\|){5}$/.test(lines[header+1]?.trim()));
-  const items = [];
+  const headers = ["UTC date|Stage and owner|Change|Evidence|Next",
+                   "PR or event|Stage and owner|Status|Evidence|Next"];
+  const header = lines.findIndex(line => headers.includes(cells(line).join("|")));
+  const separator = cells(lines[header+1]);
+  requireValue(header >= 0 && separator.length === 5 && separator.every(s => /^:?-+:?$/.test(s)));
+  const dated = cells(lines[header])[0] === "UTC date";
+  const items = new Map();
   let afterTable = false;
   for (const line of lines.slice(header+2)) {
     if (!line.trim()) { afterTable = true; continue; }
@@ -130,15 +140,24 @@ function registerFromIssue(issue) {
       requireValue(!line.trim().startsWith("|"));
       break;
     }
-    const fields = line.split("|").map(s => s.trim());
-    requireValue(fields.length === 7 && fields[0] === "" && fields[6] === "");
-    const link = fields[3].match(/^\[#(\d+) · (.+)\]\(([^)]+)\)$/);
-    requireValue(link && link[3] === site + "/pull/" + link[1]);
-    const number = Number(link[1]);
-    items.push({key:link[1], title:link[2], marked_done:fields[5].includes("[Merged "),
-                pull_requests:[number]});
+    const fields = cells(line);
+    requireValue(fields.length === 5);
+    const change = fields[dated ? 2 : 0];
+    requireValue(change);
+    const link = change.match(/^\[(?:PR )?#(\d+)(?:\s*[·–—-]\s*(.*))?\]\(([^)]+)\)$/);
+    const plain = change.match(/^(?:PR )?#(\d+)\b/);
+    const number = link || plain ? Number((link || plain)[1]) : null;
+    if (link) requireValue(link[3] === site + "/pull/" + number);
+    else requireValue(!change.includes("/pull/") && !change.startsWith("[#"));
+    const title = link?.[2] || change.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1");
+    const key = number === null ? "event-" + items.size : String(number);
+    const disposition = fields[dated ? 4 : 2];
+    const marked_done = /^\[?(?:merged|done|completed)\b/i.test(disposition);
+    // A later dated note supersedes the earlier state of the same change.
+    if (dated && items.has(key) && fields[0] < items.get(key).date) continue;
+    items.set(key,{key,title,marked_done,date:fields[0],pull_requests:number === null ? [] : [number]});
   }
-  return {number:1,items};
+  return {number:1,items:[...items.values()]};
 }
 
 function workSnapshot(register) {
@@ -202,7 +221,7 @@ function combine(work, evidence) {
     for (const number of item.pull_requests.length ? item.pull_requests : [null]) {
       const key = number ?? "item-" + item.key;
       if (!rows.has(key)) rows.set(key,{number,title:item.title || item.key,registered:[],
-        state:!number ? "missing" : evidence.rows ? "not_found" : "unknown"});
+        state:!number ? "missing" : evidence.status === "current" ? "not_found" : "unknown"});
       rows.get(key).registered.push(item);
     }
   }
@@ -268,8 +287,9 @@ function render(work, evidence, filter) {
     const status = element("td");
     status.append(element("span",labels[row.state],"state " + row.state));
     const entries = row.registered.map(item => item.marked_done ? "Done" : "Pending");
-    const register = element("td",entries.length ? entries.join(", ") : work.rows ? "Unlisted" : "Unknown");
-    if (row.registered.some(item => row.state !== "unknown" && item.marked_done !== (row.state === "merged"))) {
+    const register = element("td",entries.length ? entries.join(", ") : work.status === "current" ? "Unlisted" : "Unknown");
+    if (work.status === "current" && evidence.status === "current" && row.state !== "missing" &&
+        row.registered.some(item => item.marked_done !== (row.state === "merged"))) {
       register.className = "warn";
     }
     tr.append(name,status,register,element("td",row.updated_at ? stamp.format(Date.parse(row.updated_at)) : "—"));
