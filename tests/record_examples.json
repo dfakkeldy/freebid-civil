@@ -1,0 +1,161 @@
+{
+  "about": {
+    "title": "FreeBid Civil expected answers for job records: legacy import, version chain, source binding",
+    "data": "Synthetic. Every job, item, quantity, rate, amount, source and date is invented.",
+    "basis": "Written before any implementation existed."
+  },
+  "conventions": [
+    "Reason and status labels are names used by this file. Test the behaviour, not the spelling.",
+    "Expected amounts are decimal strings. Compare them by decimal value, never as binary floats.",
+    "Every three-value array is [low, likely, high].",
+    "null is a kept value. It never means 0, false, an empty string or an absent key.",
+    "Each rejected chain has one planted defect. or_reason names a second true reason that is equally correct. Where its trusted_head is its own last entry, the head check passes and another check must catch it."
+  ],
+
+  "legacy_job": {
+    "input": {
+      "items": {
+        "2": {"name": "Façade test strip — côté A", "low": 180, "likely": 240, "high": 380, "x_colour": null},
+        "10": {"name": "Ω marker posts", "low": 220, "likely": 260, "high": 320}
+      },
+      "lines": [
+        {"item": 2, "name": "Blue tape", "low": 100, "likely": 130, "high": 160, "rate": "Blue tape, per m", "basis": "40 m × 2.50 / 3.25 / 4.00", "x_tags": ["é", null, ""]},
+        {"item": 10, "name": "Set posts", "low": 220, "likely": 260, "high": 320, "rate": "Post setter, per h", "basis": "20 h × 11 / 13 / 16"},
+        {"item": 2, "name": "Cleanup", "low": 80, "likely": 110, "high": 220, "rate": "allowance, no rate record", "basis": "Invented lump allowance"}
+      ],
+      "rates": [
+        {"id": "r-tape", "name": "Blue tape", "unit": "m", "lo": 2.5, "li": 3.25, "hi": 4, "src": "Invented card A", "date": "2031-02-03", "label": "Blue tape, per m", "x_review": {"by": null, "ok": false}},
+        {"id": "r-post", "name": "Post setter", "unit": "h", "lo": 11, "li": 13, "hi": 16, "src": "Invented card B", "date": "2031-02-04", "label": "Post setter, per h"}
+      ],
+      "direct": [400, 500, 700],
+      "op": [0.125, 0.25, 0.5],
+      "op_amt": [50, 125, 350],
+      "ecp": [450, 625, 1050],
+      "hst": [40, 60, 100],
+      "tap": [490, 685, 1150],
+      "security": [50, 70, 100],
+      "in_estimate": "Tape, posts and cleanup — tout inclus.",
+      "left_out": "Night work; café breaks.",
+      "x_future": {"note": "à garder", "empty": null, "deep": {"z": [1, null, {"b": 0, "a": "Ω"}], "a": false}}
+    },
+    "expected": {
+      "counts": {"items": 2, "lines": 3, "rates": 2},
+      "item_ranges": {"2": ["180", "240", "380"], "10": ["220", "260", "320"]},
+      "line_ranges": [
+        {"item": 2, "name": "Blue tape", "range": ["100", "130", "160"]},
+        {"item": 10, "name": "Set posts", "range": ["220", "260", "320"]},
+        {"item": 2, "name": "Cleanup", "range": ["80", "110", "220"]}
+      ],
+      "rate_ranges": {"r-tape": ["2.5", "3.25", "4"], "r-post": ["11", "13", "16"]},
+      "totals": {
+        "direct": ["400", "500", "700"],
+        "op": ["0.125", "0.25", "0.5"],
+        "op_amt": ["50", "125", "350"],
+        "ecp": ["450", "625", "1050"],
+        "hst": ["40", "60", "100"],
+        "tap": ["490", "685", "1150"],
+        "security": ["50", "70", "100"]
+      },
+      "text": {"in_estimate": "Tape, posts and cleanup — tout inclus.", "left_out": "Night work; café breaks."},
+      "line_rate_text_without_a_matching_label": ["/lines/2/rate"],
+      "kept_unknown_fields": ["/items/2/x_colour", "/lines/0/x_tags", "/rates/0/x_review", "/x_future"]
+    },
+    "invariants": [
+      "Import then export gives the same JSON value as input: every key, null, empty string, false, zero, array order and Unicode character. Object key order is free.",
+      "The integer in line.item joins to the item whose string key is its decimal form.",
+      "line.rate and line.basis are free text. Keep them verbatim. Unmatched rate text is kept and creates no rate record.",
+      "ecp = direct + op_amt and tap = ecp + hst, position by position.",
+      "security is illustrative. Keep it and derive nothing from it."
+    ],
+    "true_here_but_not_an_import_rule": [
+      "op_amt = direct × op.",
+      "Each item range is the sum of its line ranges, and direct is the sum of the item ranges."
+    ]
+  },
+
+  "chain": {
+    "scope": "Framing only. The data values are arbitrary and are not job records.",
+    "rules": [
+      "An entry has exactly five fields: job, version, previous, data, digest.",
+      "version is an integer that starts at 1 and rises by 1. previous is null at version 1, then the prior entry's digest.",
+      "digest = lowercase hex SHA-256 of {job, version, previous, data} as UTF-8 JSON: keys sorted at every depth, separators , and : with no spaces, non-ASCII written directly, no trailing newline, no floats."
+    ],
+    "entries": {
+      "a1": {"job": "demo-job-a", "version": 1, "previous": null, "data": {"note": "début Ω", "count": 3, "box": {"z": [2, 1], "a": null}}, "digest": "f6819f5b50357199a5b6fc7593278f2857a4bdadf62ff6fe9a4ba4ba4ed6f87c"},
+      "a2": {"job": "demo-job-a", "version": 2, "previous": "f6819f5b50357199a5b6fc7593278f2857a4bdadf62ff6fe9a4ba4ba4ed6f87c", "data": {"note": "second", "amount": "0.10", "ok": true}, "digest": "aacb09f39999c030f0cdbdf62c232ae72e34e0c0a3a81f0dbc72e699d88d81e8"},
+      "a1_edited": {"job": "demo-job-a", "version": 1, "previous": null, "data": {"note": "début Ω", "count": 4, "box": {"z": [2, 1], "a": null}}, "digest": "f6819f5b50357199a5b6fc7593278f2857a4bdadf62ff6fe9a4ba4ba4ed6f87c"},
+      "a1_rehashed": {"job": "demo-job-a", "version": 1, "previous": null, "data": {"note": "début Ω", "count": 4, "box": {"z": [2, 1], "a": null}}, "digest": "ae8c14612884849f5c669c80cecb385f803e4a4868aee06267066448ca1d7bad"},
+      "a2_relinked": {"job": "demo-job-a", "version": 2, "previous": "ae8c14612884849f5c669c80cecb385f803e4a4868aee06267066448ca1d7bad", "data": {"note": "second", "amount": "0.10", "ok": true}, "digest": "d9737e714aea8d69a4b2a1e8119a698965898397dd91ba64f79321df4396f3ad"},
+      "a2_as_v3": {"job": "demo-job-a", "version": 3, "previous": "f6819f5b50357199a5b6fc7593278f2857a4bdadf62ff6fe9a4ba4ba4ed6f87c", "data": {"note": "second", "amount": "0.10", "ok": true}, "digest": "60ba74f50de912b02b3bb78ab3dcdf6672900af019ce64c203406eac5a21d264"},
+      "b1": {"job": "demo-job-b", "version": 1, "previous": null, "data": {"note": "other job"}, "digest": "a350084920b37444de6100b11fec289fd2353ba1955ed4057d0481056ea6d7f7"},
+      "b2_on_a1": {"job": "demo-job-b", "version": 2, "previous": "f6819f5b50357199a5b6fc7593278f2857a4bdadf62ff6fe9a4ba4ba4ed6f87c", "data": {"note": "second", "amount": "0.10", "ok": true}, "digest": "674275c63b826dc675704f962c70058a1d9c9bf7ad448cb7cf19d836a86af96c"},
+      "a1_unsealed": {"job": "demo-job-a", "version": 1, "previous": null, "data": {"note": "début Ω", "count": 3, "box": {"z": [2, 1], "a": null}}, "digest": "f6819f5b50357199a5b6fc7593278f2857a4bdadf62ff6fe9a4ba4ba4ed6f87c", "approved": true},
+      "a1_float": {"job": "demo-job-a", "version": 1, "previous": null, "data": {"count": 1.5}, "digest": "a684332193911df380a487ddc5883f43384cb24d9b13f7d4a5e78f89918c06f0"}
+    },
+    "hashed_text": {
+      "a1": "{\"data\":{\"box\":{\"a\":null,\"z\":[2,1]},\"count\":3,\"note\":\"début Ω\"},\"job\":\"demo-job-a\",\"previous\":null,\"version\":1}",
+      "a2": "{\"data\":{\"amount\":\"0.10\",\"note\":\"second\",\"ok\":true},\"job\":\"demo-job-a\",\"previous\":\"f6819f5b50357199a5b6fc7593278f2857a4bdadf62ff6fe9a4ba4ba4ed6f87c\",\"version\":2}"
+    },
+    "case_guide": "Load entries in the order given as job demo-job-a. trusted_head names the entry whose version and digest were kept separately.",
+    "cases": [
+      {"id": "chain.intact", "entries": ["a1", "a2"], "trusted_head": "a2", "expect": "accept"},
+      {"id": "chain.single", "entries": ["a1"], "trusted_head": "a1", "expect": "accept"},
+      {"id": "chain.past_edit", "entries": ["a1_edited", "a2"], "trusted_head": "a2", "expect": "reject", "reason": "digest_mismatch"},
+      {"id": "chain.past_edit_rehashed", "entries": ["a1_rehashed", "a2"], "trusted_head": "a2", "expect": "reject", "reason": "broken_link"},
+      {"id": "chain.rewritten", "entries": ["a1_rehashed", "a2_relinked"], "trusted_head": "a2", "expect": "reject", "reason": "head_mismatch"},
+      {"id": "chain.rewritten_own_head", "entries": ["a1_rehashed", "a2_relinked"], "trusted_head": "a2_relinked", "expect": "accept", "note": "Control. The same rewrite is internally sound, so only a separately kept head exposes it."},
+      {"id": "chain.truncated", "entries": ["a1"], "trusted_head": "a2", "expect": "reject", "reason": "head_mismatch"},
+      {"id": "chain.start_missing", "entries": ["a2"], "trusted_head": "a2", "expect": "reject", "reason": "version_sequence", "or_reason": "broken_link"},
+      {"id": "chain.renumbered", "entries": ["a1", "a2_as_v3"], "trusted_head": "a2_as_v3", "expect": "reject", "reason": "version_sequence"},
+      {"id": "chain.cross_job_splice", "entries": ["a1", "b2_on_a1"], "trusted_head": "b2_on_a1", "expect": "reject", "reason": "wrong_job"},
+      {"id": "chain.other_job", "entries": ["b1"], "trusted_head": "b1", "expect": "reject", "reason": "wrong_job"},
+      {"id": "chain.unsealed_field", "entries": ["a1_unsealed"], "trusted_head": "a1", "expect": "reject", "reason": "entry_shape"},
+      {"id": "chain.float", "entries": ["a1_float"], "trusted_head": "a1_float", "expect": "reject", "reason": "float"}
+    ]
+  },
+
+  "duplicate_keys": {
+    "guide": "Raw JSON text. Reject while parsing, before last-value-wins can hide the repeat.",
+    "cases": [
+      {"id": "json.legacy_item_twice", "text": "{\"items\":{\"2\":{\"name\":\"first\"},\"2\":{\"name\":\"second\"}}}", "expect": "reject", "reason": "duplicate_key"},
+      {"id": "json.entry_version_twice", "text": "{\"job\":\"demo-job-b\",\"version\":1,\"version\":1,\"previous\":null,\"data\":{\"note\":\"other job\"},\"digest\":\"a350084920b37444de6100b11fec289fd2353ba1955ed4057d0481056ea6d7f7\"}", "expect": "reject", "reason": "duplicate_key"}
+    ]
+  },
+
+  "binding": {
+    "guide": "A derivation was made from base. Apply each set (JSON Pointer to new value) to a fresh copy of base, then ask whether that derivation is still current. Each source sha256 is over its text as UTF-8.",
+    "outcomes": {
+      "current": "The inputs are unchanged and the derivation may be used.",
+      "stale": "The new inputs are valid. The old derivation stays in history and must not be used as current.",
+      "reject": "The inputs are not valid, so nothing can be derived or reused."
+    },
+    "base": {
+      "job": "demo-job-a",
+      "scope_revision": "S1",
+      "pay_item": {"id": "2", "quantity": "40", "unit": "m", "description": "Blue tape — côté A", "source": {"id": "src-1", "revision": "r1"}},
+      "sources": [{"id": "src-1", "revision": "r1", "text": "Invented sheet: item 2, blue tape, 40 m.", "sha256": "f00c9283fa94941cc7417ebfecc013b1050804390a4187fc035e21882ea6267b"}]
+    },
+    "derivation": {"id": "der-1", "job": "demo-job-a", "item": "2", "working": "40 m × 3.25", "result": "130.00"},
+    "cases": [
+      {"id": "bind.unchanged", "set": {}, "expect": "current"},
+      {"id": "bind.quantity", "set": {"/pay_item/quantity": "45"}, "expect": "stale"},
+      {"id": "bind.unit", "set": {"/pay_item/unit": "yd"}, "expect": "stale"},
+      {"id": "bind.description", "set": {"/pay_item/description": "Blue tape — côté B"}, "expect": "stale"},
+      {"id": "bind.source_revision", "set": {"/pay_item/source/revision": "r2", "/sources/0": {"id": "src-1", "revision": "r2", "text": "Invented sheet, reissued: item 2, blue tape, 40 m.", "sha256": "2d88b0ed0724b8bf2bd58e847c7ddf4f82c9938665a23811f3b6385725757328"}}, "expect": "stale"},
+      {"id": "bind.source_same_label", "set": {"/sources/0": {"id": "src-1", "revision": "r1", "text": "Invented sheet, reissued: item 2, blue tape, 40 m.", "sha256": "2d88b0ed0724b8bf2bd58e847c7ddf4f82c9938665a23811f3b6385725757328"}}, "expect": "stale", "note": "The revision label did not move but the content did."},
+      {"id": "bind.scope_revision", "set": {"/scope_revision": "S2"}, "expect": "stale"},
+      {"id": "bind.source_missing", "set": {"/sources": []}, "expect": "reject", "reason": "missing_source"},
+      {"id": "bind.source_twice", "set": {"/sources": [{"id": "src-1", "revision": "r1", "text": "Invented sheet: item 2, blue tape, 40 m.", "sha256": "f00c9283fa94941cc7417ebfecc013b1050804390a4187fc035e21882ea6267b"}, {"id": "src-1", "revision": "r1", "text": "Invented sheet, reissued: item 2, blue tape, 40 m.", "sha256": "2d88b0ed0724b8bf2bd58e847c7ddf4f82c9938665a23811f3b6385725757328"}]}, "expect": "reject", "reason": "duplicate_source"},
+      {"id": "bind.source_tampered", "set": {"/sources/0/text": "Invented sheet: item 2, blue tape, 41 m."}, "expect": "reject", "reason": "source_digest_mismatch"},
+      {"id": "bind.other_job", "set": {"/job": "demo-job-b"}, "expect": "reject", "reason": "wrong_job"}
+    ]
+  },
+
+  "not_decided_here": [
+    "Whether a chain longer than the trusted head is a valid extension or needs a new head first.",
+    "What to report when no trusted head is available. It must not be reported as trusted.",
+    "Whether restoring the original inputs makes an old derivation current again.",
+    "Whether 40 and 40.0 count as the same pay quantity.",
+    "Whether a legacy rate with a blank src can be imported."
+  ]
+}
