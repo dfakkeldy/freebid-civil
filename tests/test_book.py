@@ -375,12 +375,22 @@ class CombinedPayroll(unittest.TestCase):
                        dict(covers=["payroll-a", "unknown"]), dict(covers=["payroll-a"] * 2),
                        dict(covers="payroll-a"), dict(covers=None),
                        dict(covers=["payroll-a", "payroll-b"], item="payroll-c"),
-                       dict(of=["base", "payroll-a"])):
+                       dict(of=["base", "payroll-a"]), dict(of=[])):
             with self.subTest(change=change), self.assertRaises(BookError):
                 make_book(self.rows | {"p": self.rows["p"] | change})
+        with self.assertRaisesRegex(BookError, "invalid_basis"):
+            make_book(self.rows | {"p": self.rows["p"] | dict(of=[])})
         self.rows["m"] = dict(DATA["rows"]["m01"], covers=["payroll-a", "payroll-b"])
         with self.assertRaises(BookError):
             make_book(self.rows)
+
+    def test_a_fixed_amount_cannot_cover_several_parts(self):
+        fixed = self.rows["p"]
+        del fixed["percent"], fixed["of"]
+        fixed["amount"] = "2.40"
+        self.assertEqual(self.refused("invalid_covers")["rows"], ["p"])
+        fixed["of"] = ["base"]
+        self.refused("invalid_covers")
 
     def test_one_item_keeps_the_same_coverage(self):
         self.rows["p"]["valid_until"] = "2031-06-30"
@@ -406,3 +416,67 @@ class CombinedPayroll(unittest.TestCase):
         self.rows["x"]["of"] = ["base"]
         self.assertEqual(make_book(self.rows).cost(**self.query)["added"],
                          {"all-in": Fraction("2.4"), "payroll-c": Fraction("1.2")})
+
+
+class CombinedPayrollInside(unittest.TestCase):
+    """A price that already holds a combined charge, or one of its parts, never pays it again."""
+
+    DUPLICATE = dict(status="refused", reason="duplicate_component", total=None)
+
+    def cost(self, case, rows=None, query=(), **must_state):
+        rows = {**deepcopy(COMBINED["rows"]), **(rows or {})}
+        book = make_book(rows, data=COMBINED, must_state={**COMBINED["must_state"], **must_state})
+        return book.cost(**(COMBINED["query_defaults"] | COMBINED["costs"][case]["input"] | dict(query)))
+
+    def machine(self, *inside, **changes):
+        row = deepcopy(COMBINED["rows"]["m10"])
+        return dict(row, includes=row["includes"] + list(inside), **changes)
+
+    def test_machine_that_names_the_combined_charge(self):
+        # One operator pays the combined charge. The other already holds some of its parts.
+        for case in ("combined.machine_with_nonunion_operator", "combined.machine_with_union_operator"):
+            self.assertIsNotNone(self.cost(case)["total"])
+            for name in ("bundle-all", "vacation"):
+                with self.subTest(case=case, name=name):
+                    result = self.cost(case, dict(m10=self.machine(name)), machine=["operator", name])
+                    self.assertEqual(result, self.DUPLICATE)
+
+    def test_either_branch_can_come_first(self):
+        helper = dict(COMBINED["rows"]["s04"], item="helper", kind="helper", includes=["bundle-all"],
+                      missing=[], amount="3.00")
+        helper = {key: value for key, value in helper.items() if key not in ("percent", "of")}
+        for order in (["operator", "helper"], ["helper", "operator"]):
+            for inside in (["bundle-all"], ["benefits"], []):
+                rows = dict(m10=self.machine(missing=order), h=dict(helper, includes=inside))
+                with self.subTest(order=order, inside=inside):
+                    result = self.cost("combined.machine_with_nonunion_operator", rows,
+                                       machine=["operator", "helper"], helper=inside)
+                    if inside:
+                        self.assertEqual(result, self.DUPLICATE)
+                    else:
+                        self.assertEqual(result["status"], "priced")
+
+    def test_a_charge_under_another_name(self):
+        # The operator's last payroll part comes from a separate item with its own name.
+        operator = COMBINED["rows"]["k03"]
+        name = operator["supplied_by"]["payroll-c"]
+        machine = self.machine(supplied_by={"operator": operator["item"]})
+        case, query = "combined.beside_separate_pct_row", dict(item="M9")
+        self.assertEqual(self.cost(case, dict(m10=machine), query)["status"], "priced")
+        machine["includes"] = [name]
+        self.assertEqual(self.cost(case, dict(m10=machine), query, machine=["operator", name]), self.DUPLICATE)
+
+    def test_one_row_cannot_hold_the_charge_and_ask_for_a_part(self):
+        part = dict(COMBINED["rows"]["s04"], item="part", kind="payroll-a", amount="1.00")
+        part = {key: value for key, value in part.items() if key not in ("percent", "of")}
+        machine = self.machine("operator", "bundle-all", missing=["payroll-a"],
+                               supplied_by={"payroll-a": "part"})
+        result = self.cost("combined.machine_with_nonunion_operator", dict(m10=machine, x=part),
+                           machine=["operator", "bundle-all", "payroll-a"], **{"payroll-a": []})
+        self.assertEqual(result, self.DUPLICATE)
+
+    def test_a_missing_combined_rate_does_not_hide_the_repeat(self):
+        bundle = dict(COMBINED["rows"]["c01"], starts="2040-01-01", valid_until="2040-12-31")
+        result = self.cost("combined.machine_with_nonunion_operator",
+                           dict(m10=self.machine("bundle-all"), c01=bundle), machine=["operator", "bundle-all"])
+        self.assertEqual(result, self.DUPLICATE)

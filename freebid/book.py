@@ -4,9 +4,10 @@ The caller supplies place-to-parent and sector-to-clarity maps, firm evidence
 by trade and required components by kind. Each item identifies one kind, unit
 and trade. A known firm with no trade evidence has an empty mapping.
 
-A payroll row can cover several parts of a wage at one rate. It lists them in
-covers. The wage row names that item in supplied_by for exactly those parts.
-It is charged once and shown in added under its item name.
+A payroll row can cover several parts of a wage at one percentage. It lists
+them in covers. The wage row names that item in supplied_by for exactly those
+parts. It is charged once and shown in added under its item name. A row that
+includes that item already holds every part it covers.
 
 Use pick for the quoted row and cost for the full line. Exact amounts are
 Fractions and the rounded total is decimal text. Only a priced result is
@@ -108,7 +109,8 @@ def _validate_row(key, row, places, sectors, must_state):
         parts = must_state.get("wage", set())
         covers = _names(row["covers"])
         # A different part's name would hide one of two charges in the result.
-        require(kind == "payroll" and not required and len(covers) > 1 and covers <= parts
+        require(kind == "payroll" and "percent" in row and not required
+                and len(covers) > 1 and covers <= parts
                 and row["item"] not in (parts | {"base"}) - covers, "invalid_covers")
         fields.add("covers")
 
@@ -343,11 +345,15 @@ class Book:
             row = self._rows[key]
             # Each component is declared once, at the row that either includes
             # it or requests it. Two different suppliers can cover the same cost.
-            declared = set(row["includes"]) | set(row["missing"])
-            if not charges.isdisjoint(declared):
+            # A supplier's own name counts too, with every part it covers, even
+            # when its rate turns out to be missing or blocked.
+            supply = _supply(row)
+            inside, needed = self._charges(row["includes"]), self._charges(row["missing"])
+            declared = inside | needed | {name for name in supply if name not in supply[name]}
+            if not inside.isdisjoint(needed) or not charges.isdisjoint(declared):
                 return dict(status="refused", reason="duplicate_component", total=None)
             charges.update(declared)
-            for target, names in _supply(row).items():
+            for target, names in supply.items():
                 part = self.pick(target, **query)
                 child = part["row"]
                 if child is None:
@@ -403,6 +409,16 @@ class Book:
                       warnings=sorted(warnings))
         if provisional:
             result.update(status="needs_confirmation", reason="sector_unconfirmed")
+        return result
+
+    def _charges(self, names):
+        """Each name, with the parts behind the name of a combined charge."""
+        result = set(names)
+        for name in names:
+            covers = self._items[name][-1] if name in self._items else None
+            # An item can share the name of one part. Then the name means the part.
+            if covers and name not in covers:
+                result.update(covers)
         return result
 
     def _additions(self, row, children, prices):
