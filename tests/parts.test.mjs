@@ -197,7 +197,7 @@ test('the Worker reads only the views that the one rule guards', () => {
     'UPDATE records']);
   assert.doesNotMatch(code, /\b(?:staged_rows|part_rows\s+\w+ ON|part_versions|open_parts)\b/);
   const schema = readFileSync(file('002_parts.sql'), 'utf8');
-  assert.equal(schema.match(/state = 'ready' GROUP/g).length, 1);
+  assert.equal(schema.match(/WHERE p\.state = 'ready'/g).length, 1);
   for (const [, name, body] of schema.matchAll(/CREATE VIEW ((?:shown|held)_\w+)[^;]*? AS\s([^;]+);/g)) {
     assert.match(body, /\b(?:open_parts|shown_rows|shown_saves)\b/, name);
     assert.doesNotMatch(body, /\bstate\b|staged_rows/, name);
@@ -279,6 +279,88 @@ test('the store itself refuses to change or drop history', async t => {
     await assert.rejects(db.prepare(`DELETE FROM ${table}`).run(), /cannot be removed/);
   }
   assert.deepEqual(await dump(db), before);
+});
+
+// REPLACE removes the old row without running a delete trigger.
+test('the store refuses to write over history with REPLACE or an upsert', async t => {
+  const state = await setup(t);
+  const { STORE_A: db } = state.stores;
+  const before = await dump(db);
+  for (const [table, keep] of [['client_saves', ['seq']], ['client_saves', ['id']],
+    ['client_saves', ['actor', 'save_key']], ['part_versions', ['part', 'version']],
+    ['part_rows', ['part', 'version', 'id']]]) {
+    const old = before[table][0];
+    // A fresh row in every way except the one thing it shares with the old row.
+    const row = { ...old };
+    if (table === 'client_saves') Object.assign(row, { seq: 900, id: 'FRESH', save_key: 'KEY_FRESH', text: 'Other' });
+    else if (table === 'part_rows') row.text = 'Other';
+    else row.published_at = 'T_9999';
+    for (const name of keep) row[name] = old[name];
+    const names = Object.keys(row);
+    for (const [verb, end] of [['INSERT OR REPLACE', ''],
+      ['INSERT', ` ON CONFLICT DO UPDATE SET ${names.at(-1)} = 'T_9999'`]]) {
+      const save = db.prepare(`${verb} INTO ${table} (${names}) VALUES (${names.map(() => '?')})${end}`)
+        .bind(...Object.values(row)).run();
+      // Either it is refused or it does nothing. The old row is what counts.
+      await save.catch(error => assert.match(error.message, /cannot|already in use/));
+      assert.deepEqual(await dump(db), before, `${verb} ${table} ${keep}`);
+    }
+  }
+  // The guard must not get in the way of sending a save twice.
+  const first = await call(state, comment('Once', 'KEY_AGAIN'));
+  assert.equal(first.status, 200);
+  assert.deepEqual(await call(state, comment('Once', 'KEY_AGAIN')), first);
+});
+
+// Keep every query the Worker sends, with its values.
+function listening(db) {
+  const seen = [];
+  const wrap = (query, statement, values = []) => ({
+    query, statement, values,
+    bind: (...more) => wrap(query, statement.bind(...more), more),
+    all() { seen.push([{ query, values }]); return statement.all(); },
+    run() { seen.push([{ query, values }]); return statement.run(); },
+  });
+  return {
+    seen,
+    prepare: query => wrap(query, db.prepare(query)),
+    batch(list) {
+      seen.push(list.map(({ query, values }) => ({ query, values })));
+      return db.batch(list.map(item => item.statement));
+    },
+  };
+}
+
+// However much is hidden in a part, a read must find that it is hidden first.
+test('every read checks that a part is open before it looks at rows or saves in it', async t => {
+  const state = await setup(t);
+  const db = state.env.STORE_A = listening(state.stores.STORE_A);
+  const room = { principal: 'P_A1', room: 'ROOM_A' };
+  const part = 'conflicts';
+  const body = { version: 1, save_key: 'KEY_PLAN' };
+  for (const input of [{ action: 'list_parts' }, { action: 'read_part', part }, { action: 'list_comments', part },
+    { action: 'read_row', part, row_id: 'row_a_cfl_h1' }, { action: 'list_room_comments' }, { action: 'count' },
+    { action: 'read_records' }, { action: 'search', text: 'a' }, { action: 'mark_looks_right', part, body },
+    { action: 'take_back_mark', part, body },
+    { action: 'add_comment', part, body: { ...body, row_id: 'row_a_cfl_h1', text: 'Words' } }]) {
+    await call(state, { ...room, ...input });
+  }
+  const bad = [];
+  let looked = 0;
+  for (const { query, values } of db.seen.flat()) {
+    const { results } = await state.stores.STORE_A.prepare('EXPLAIN QUERY PLAN ' + query).bind(...values).all();
+    // SQLite runs the steps under one parent from first to last. Looking up one
+    // save by its own unique key costs the same however many there are.
+    for (const [at, step] of results.entries()) {
+      if (!/^(?:SCAN|SEARCH) (?:s|r|later|part_rows|client_saves)\b/.test(step.detail)) continue;
+      if (/autoindex_client_saves_\d \((?:id=\?|actor=\? AND save_key=\?)\)/.test(step.detail)) continue;
+      looked++;
+      const opened = results.slice(0, at).some(found => found.parent === step.parent && /^(?:SCAN|SEARCH) p\b/.test(found.detail));
+      if (!opened) bad.push(query.slice(0, 90) + '\n' + results.map(found => `  ${found.parent} ${found.detail}`).join('\n'));
+    }
+  }
+  assert.ok(looked > 10);
+  assert.deepEqual(bad, [], bad.join('\n\n'));
 });
 
 test('a refused publish changes nothing', async t => {
