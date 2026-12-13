@@ -90,6 +90,42 @@ The `differences` list records each saved amount minus its components without
 altering either. A historical date can be partial or unknown. Draft rate rows
 require a full calendar date and a separate paid-use decision.
 
+## Checking an earlier estimate against the calculator
+
+`freebid.saved.check(record)` prices an unchanged import with the build-up
+calculator. Each saved cost line becomes one direct cost of its pay item. The
+saved overhead and profit rate becomes the markup. The check then compares each
+cost line, each item, the direct cost, overhead and profit, and the price before
+tax in all three columns. It never changes a number to agree.
+
+The old file has no overhead or price for a single item. The check works both
+out at the saved rate and marks those rows `derived`. It does not rebuild tax,
+so `agrees` says nothing about tax. `import_differences` still lists every
+difference found at import, including one in the total after tax.
+
+The import has no unit or quantity, so each item is priced as one lump sum.
+`lump_sums` lists those items. A line with a zero in any column needs a reason
+from the caller, in words: `zero_reasons={"line-2": "Left out of this invented job"}`.
+`zero_lines` shows the reason given beside the old note, which is never used as
+the reason. Without one the item is held. Its other lines are still compared.
+
+Each row in `rows` has the saved amount minus the rebuilt amount, split by cause:
+
+| Cause | Meaning |
+| --- | --- |
+| `import/...` | Follows from that entry in the import’s own `differences`. Together these are the `known` part |
+| `overhead_not_at_saved_rate` | The saved amount is not the saved rate times the saved direct cost |
+| `rounding` | Each line and each item’s overhead rounds half up to a cent |
+| `unexplained` | None of the above. Treat it as a fault until someone finds the reason |
+
+`differences` lists every row with a cause that is not zero, even when its causes
+cancel, and every row the calculator held. `agrees` is true only when that list
+is empty.
+
+The check stops and names the first cost line, item, direct cost, overhead rate
+or amount, or price before tax with more than 15 whole digits or 12 decimals. It
+does not test the digits of tax, the total after tax, security or the rate list.
+
 ## Building a draft
 
 Start with `freebid.record.draft(job, scope_revision)`. The

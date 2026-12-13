@@ -724,8 +724,12 @@ class ReviewFaults(Compare):
                 done = accepted(job)
                 self.assertTrue(done["totals"]["final"])
                 self.assertEqual(done["warnings"], [])
-        # An item that is not on the list does not carry the shared cost.
+        # The item that pays for it is often off the list, with covered_by forgotten.
         job = change(fresh(), {"/items/1/resources/-": samples})
+        self.assertNotIn("1", job["shared_costs"]["testing"]["targets"])
+        self.not_final(accepted(job), "same_cost_twice")
+        # An item that is left out charges nothing.
+        job = change(fresh(), {"/optional_items/13/resources/-": samples})
         self.assertTrue(accepted(job)["totals"]["final"])
         self.refuse("invalid_fields_id", change(fresh(), {"/items/1/resources/0/same_cost_reason": "No"}))
 

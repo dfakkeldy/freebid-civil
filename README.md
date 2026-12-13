@@ -109,8 +109,8 @@ Change any input and `final` is false until someone accepts again, even if no
 price moves. Only the order of rows and the spelling of a decimal, such as 40 and
 40.0, may differ. Each line in `signoffs` still needs a person's signature.
 
-The same cost typed in an item and in a shared cost spread over that item keeps
-its price, but the job is not final. `not_final` says `same_cost_twice` and
+The same cost typed in an item and in a shared cost keeps its price, but the job
+is not final. `not_final` says `same_cost_twice` and
 `warnings` names both places. Take one out. If they really are two costs, add
 `same_cost_reason` and `"same_cost_reviewed": true` to the shared cost's resource.
 

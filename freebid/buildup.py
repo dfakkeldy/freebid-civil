@@ -683,7 +683,7 @@ def _signoffs(lines):
 
 
 def _same_cost_twice(shared, items):
-    """Find one cost typed both in an item and in a shared cost that lands on that item."""
+    """Find one cost typed both in an item and in a shared cost, also when covered_by was forgotten."""
     def facts(r, work):
         if r["gaps"] or r["kind"] not in _SHARED_KINDS:
             return None
@@ -694,7 +694,7 @@ def _same_cost_twice(shared, items):
     return [dict(reason="same_cost_twice", item=key, resource=own["id"], shared_cost=name, shared_resource=r["id"])
             for name, cost in shared.items() if cost["covered_by"] is None
             for r in cost["resources"] if facts(r, cost["work"]) and not r["separate"]
-            for key in _sharers(cost, items) for own in items[key]["resources"]
+            for key, item in items.items() if item["included"] for own in item["resources"]
             if facts(own, items[key]["work"]) == facts(r, cost["work"])]
 
 
