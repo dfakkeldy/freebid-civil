@@ -12,7 +12,10 @@ ARCHIVED = {
     b"Plan.pdf": "3a975a0c1252ac35b30e95a9739c2537bc606c8382e14286a2123e5281fb03a2",
     b"Design.pdf": "80ab97df6b12a9b3f35fd72cb9b9e5ddc94e6307abeb6b6d3b508e22675029b3",
 }
-RECORD_EXAMPLE = "50f1fc1dc38409e8448f4894c63e1e2c2a562bb1ee572d7a35d8125b11f001e4"
+EXAMPLES = {
+    b"tests/record_examples.json": "50f1fc1dc38409e8448f4894c63e1e2c2a562bb1ee572d7a35d8125b11f001e4",
+    b"tests/progress_examples.json": "89e7f17656fa0e67ce910fe96fdd816336a5f56061a7b7a75fcd2b53c09f4faa",
+}
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
     r"\b[\w.-]+[ \t]+(?:ltd|inc|llc|corp|(?!(?-i:limited\s+to\b))limited|incorporated)\b"
@@ -57,12 +60,12 @@ def check(files):
             if digest != ARCHIVED[name]:
                 return False
             continue
-        if name == b"tests/record_examples.json":
-            if digest != RECORD_EXAMPLE:
+        if name in EXAMPLES:
+            if digest != EXAMPLES[name]:
                 return False
         elif not name.endswith(
             (b".py", b".md", b".html", b".yml", b".yaml", b".gitignore")
-        ) and name != b"tests/section_p.json":
+        ) and name not in (b"tests/section_p.json", b"tests/progress.mjs"):
             return False
         if b"\0" in data or MARKERS.search(data.decode("utf-8")) or MARKERS.search(name.decode()):
             return False

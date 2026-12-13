@@ -1,0 +1,245 @@
+{
+  "about": "Synthetic acceptance examples for a public progress page built from one GitHub register issue (#1) and the pull requests of the same public repository.",
+  "how_to_read": {
+    "reads": "Each case is a list of reads in time order. expect[n] is what the page shows after reads[n]. Nothing but a new read happens between them.",
+    "register": "A name from registers, or FAILED.",
+    "pulls": "The pages of the pull request list in order. A page is a list of names from pull_requests, FAILED (the request failed), NEVER_ARRIVED (the page before it said there was more), or NOT_A_LIST (an answer that is not a list).",
+    "as_of": "The number of the read, counting from 1, that the shown figures came from. null means there are no figures to show.",
+    "left_out": "A source left out of a case is not being tested in that case."
+  },
+  "rules": [
+    "Each pull request number has exactly one class. Check in this order: merged_at has a time, merged; state is closed, closed_unmerged; draft is true, draft; otherwise open.",
+    "The four class counts add up to total, and total is the number of different pull request numbers.",
+    "If one number appears twice in a read, count it once and use the copy with the later updated_at.",
+    "status is current after a complete read, incomplete or unavailable when there has never been a complete read, and stale when an older complete read is being shown.",
+    "A failed or incomplete read never shows zero as if it were a result. Only a complete read that finds nothing shows zero.",
+    "Work (what the register lists) and evidence (pull requests) have their own status and their own counts. Neither fills in for the other.",
+    "No percentage comes from typed text. A percentage, if shown at all, is calculated from current counts, and none is shown when there is nothing to divide by.",
+    "Only the one configured public repository is read."
+  ],
+  "registers": {
+    "REG_EMPTY": {"number": 1, "state": "open", "items": []},
+    "REG_TWO": {"number": 1, "state": "open", "items": [
+      {"key": "ITEM_A", "marked_done": true, "pull_requests": [5]},
+      {"key": "ITEM_B", "marked_done": false, "pull_requests": [2]}
+    ]},
+    "REG_THREE": {"number": 1, "state": "open", "items": [
+      {"key": "ITEM_A", "marked_done": true, "pull_requests": [5]},
+      {"key": "ITEM_B", "marked_done": false, "pull_requests": [2]},
+      {"key": "ITEM_C", "marked_done": false, "pull_requests": []}
+    ]},
+    "REG_MIXED": {"number": 1, "state": "open", "items": [
+      {"key": "ITEM_DONE_NO_EVIDENCE", "marked_done": true, "pull_requests": []},
+      {"key": "ITEM_DONE_STILL_OPEN", "marked_done": true, "pull_requests": [2]},
+      {"key": "ITEM_MERGED_NOT_MARKED", "marked_done": false, "pull_requests": [5]},
+      {"key": "ITEM_POINTS_NOWHERE", "marked_done": false, "pull_requests": [99]}
+    ]},
+    "REG_TYPED_PERCENT": {"number": 1, "state": "open", "note": "Progress: 80%", "percent": 80, "items": [
+      {"key": "ITEM_A", "marked_done": true, "pull_requests": [5]},
+      {"key": "ITEM_B", "marked_done": false, "pull_requests": [2]}
+    ]},
+    "REG_OTHER_REPOSITORY": {"number": 1, "state": "open", "items": [
+      {"key": "ITEM_A", "marked_done": false, "pull_requests": [], "other_references": ["OTHER_REPOSITORY_MARK"]}
+    ]}
+  },
+  "pull_requests": {
+    "OPEN": {"number": 2, "state": "open", "draft": false, "merged_at": null, "updated_at": "2030-01-01T12:00:00Z", "title": "Sample change two"},
+    "OPEN_NOW_MERGED": {"number": 2, "state": "closed", "draft": false, "merged_at": "2030-01-03T12:00:00Z", "updated_at": "2030-01-03T12:00:00Z", "title": "Sample change two"},
+    "DRAFT": {"number": 3, "state": "open", "draft": true, "merged_at": null, "updated_at": "2030-01-01T12:00:00Z", "title": "Sample change three"},
+    "DRAFT_NOW_READY": {"number": 3, "state": "open", "draft": false, "merged_at": null, "updated_at": "2030-01-02T12:00:00Z", "title": "Sample change three"},
+    "DRAFT_NOW_MERGED": {"number": 3, "state": "closed", "draft": false, "merged_at": "2030-01-03T12:00:00Z", "updated_at": "2030-01-03T12:00:00Z", "title": "Sample change three"},
+    "CLOSED": {"number": 4, "state": "closed", "draft": false, "merged_at": null, "updated_at": "2030-01-01T12:00:00Z", "title": "Sample change four"},
+    "CLOSED_NOW_REOPENED": {"number": 4, "state": "open", "draft": false, "merged_at": null, "updated_at": "2030-01-02T12:00:00Z", "title": "Sample change four"},
+    "MERGED": {"number": 5, "state": "closed", "draft": false, "merged_at": "2030-01-01T12:00:00Z", "updated_at": "2030-01-01T12:00:00Z", "title": "Sample change five"},
+    "MERGED_THEN_EDITED": {"number": 5, "state": "closed", "draft": false, "merged_at": "2030-01-01T12:00:00Z", "updated_at": "2030-01-04T12:00:00Z", "title": "Sample change five, new title"},
+    "CLOSED_WHILE_DRAFT": {"number": 6, "state": "closed", "draft": true, "merged_at": null, "updated_at": "2030-01-01T12:00:00Z", "title": "Sample change six"},
+    "MERGE_FIELD_ABSENT": {"number": 7, "state": "closed", "draft": false, "updated_at": "2030-01-01T12:00:00Z", "title": "Sample change seven"},
+    "REVERT_OPEN": {"number": 8, "state": "open", "draft": false, "merged_at": null, "updated_at": "2030-01-02T12:00:00Z", "title": "Undo sample change five"},
+    "REVERT_MERGED": {"number": 8, "state": "closed", "draft": false, "merged_at": "2030-01-03T12:00:00Z", "updated_at": "2030-01-03T12:00:00Z", "title": "Undo sample change five"},
+    "MARKUP_TITLE": {"number": 9, "state": "open", "draft": false, "merged_at": null, "updated_at": "2030-01-01T12:00:00Z", "title": "<b>Sample</b> change nine"}
+  },
+  "cases": [
+    {
+      "id": "one_of_each_class",
+      "reads": [{"pulls": [["OPEN", "DRAFT", "CLOSED", "MERGED", "CLOSED_WHILE_DRAFT"]]}],
+      "expect": [{"classes": {"2": "open", "3": "draft", "4": "closed_unmerged", "5": "merged", "6": "closed_unmerged"},
+        "evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 1, "closed_unmerged": 2, "merged": 1, "total": 5}}]
+    },
+    {
+      "id": "open_becomes_merged_by_itself",
+      "reads": [{"pulls": [["OPEN", "MERGED"]]}, {"pulls": [["OPEN_NOW_MERGED", "MERGED"]]}],
+      "expect": [
+        {"evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2}},
+        {"evidence": {"status": "current", "as_of": 2, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 2, "total": 2}}
+      ]
+    },
+    {
+      "id": "draft_becomes_ready_then_merged",
+      "reads": [{"pulls": [["DRAFT"]]}, {"pulls": [["DRAFT_NOW_READY"]]}, {"pulls": [["DRAFT_NOW_MERGED"]]}],
+      "expect": [
+        {"evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 1, "closed_unmerged": 0, "merged": 0, "total": 1}},
+        {"evidence": {"status": "current", "as_of": 2, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 0, "total": 1}},
+        {"evidence": {"status": "current", "as_of": 3, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 1}}
+      ]
+    },
+    {
+      "id": "closed_unmerged_can_reopen",
+      "reads": [{"pulls": [["CLOSED"]]}, {"pulls": [["CLOSED_NOW_REOPENED"]]}],
+      "expect": [
+        {"evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 0, "closed_unmerged": 1, "merged": 0, "total": 1}},
+        {"evidence": {"status": "current", "as_of": 2, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 0, "total": 1}}
+      ]
+    },
+    {
+      "id": "edited_after_merge_stays_merged_once",
+      "reads": [{"pulls": [["MERGED"]]}, {"pulls": [["MERGED_THEN_EDITED"]]}],
+      "expect": [
+        {"evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 1}},
+        {"evidence": {"status": "current", "as_of": 2, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 1}}
+      ]
+    },
+    {
+      "id": "undone_after_merge_is_a_second_pull_request",
+      "why": "Undoing a merge is a new pull request. The first one stays merged.",
+      "reads": [{"pulls": [["MERGED"]]}, {"pulls": [["REVERT_OPEN", "MERGED"]]}, {"pulls": [["REVERT_MERGED", "MERGED"]]}],
+      "expect": [
+        {"evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 1}},
+        {"evidence": {"status": "current", "as_of": 2, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2}},
+        {"evidence": {"status": "current", "as_of": 3, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 2, "total": 2}}
+      ]
+    },
+    {
+      "id": "same_pull_request_on_two_pages",
+      "reads": [{"pulls": [["DRAFT", "OPEN"], ["OPEN", "CLOSED"], ["MERGED"]]}],
+      "expect": [{"evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 1, "closed_unmerged": 1, "merged": 1, "total": 4}}]
+    },
+    {
+      "id": "two_copies_disagree_newer_is_first",
+      "reads": [{"pulls": [["OPEN_NOW_MERGED", "DRAFT"], ["OPEN", "MERGED"]]}],
+      "expect": [{"classes": {"2": "merged", "3": "draft", "5": "merged"},
+        "evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 1, "closed_unmerged": 0, "merged": 2, "total": 3}}]
+    },
+    {
+      "id": "two_copies_disagree_newer_is_last",
+      "reads": [{"pulls": [["OPEN", "DRAFT"], ["OPEN_NOW_MERGED", "MERGED"]]}],
+      "expect": [{"classes": {"2": "merged", "3": "draft", "5": "merged"},
+        "evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 1, "closed_unmerged": 0, "merged": 2, "total": 3}}]
+    },
+    {
+      "id": "complete_read_finds_nothing",
+      "reads": [{"register": "REG_EMPTY", "pulls": [[]]}],
+      "expect": [{"work": {"status": "current", "as_of": 1, "listed": 0, "marked_done": 0},
+        "evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 0, "total": 0},
+        "percentage_shown": false}]
+    },
+    {
+      "id": "first_read_fails",
+      "reads": [{"register": "FAILED", "pulls": ["FAILED"]}],
+      "expect": [{"work": {"status": "unavailable", "as_of": null, "listed": null, "marked_done": null},
+        "evidence": {"status": "unavailable", "as_of": null, "open": null, "draft": null, "closed_unmerged": null, "merged": null, "total": null},
+        "percentage_shown": false}]
+    },
+    {
+      "id": "first_read_is_not_a_list",
+      "reads": [{"pulls": ["NOT_A_LIST"]}],
+      "expect": [{"evidence": {"status": "unavailable", "as_of": null, "open": null, "draft": null, "closed_unmerged": null, "merged": null, "total": null}}]
+    },
+    {
+      "id": "first_read_loses_a_later_page",
+      "reads": [{"pulls": [["OPEN", "MERGED"], "FAILED"]}],
+      "expect": [{"evidence": {"status": "incomplete", "as_of": null, "open": null, "draft": null, "closed_unmerged": null, "merged": null, "total": null}}]
+    },
+    {
+      "id": "promised_page_never_arrives",
+      "reads": [{"pulls": [["OPEN", "MERGED"], "NEVER_ARRIVED"]}],
+      "expect": [{"evidence": {"status": "incomplete", "as_of": null, "open": null, "draft": null, "closed_unmerged": null, "merged": null, "total": null}}]
+    },
+    {
+      "id": "merge_cannot_be_told",
+      "why": "Without merged_at, closed could mean either. It is not guessed.",
+      "reads": [{"pulls": [["MERGED", "MERGE_FIELD_ABSENT"]]}],
+      "expect": [{"evidence": {"status": "incomplete", "as_of": null, "open": null, "draft": null, "closed_unmerged": null, "merged": null, "total": null}}]
+    },
+    {
+      "id": "failure_after_a_good_read_then_recovery",
+      "reads": [
+        {"register": "REG_TWO", "pulls": [["OPEN", "MERGED"]]},
+        {"register": "FAILED", "pulls": ["FAILED"]},
+        {"register": "REG_TWO", "pulls": [["OPEN_NOW_MERGED", "MERGED"]]}
+      ],
+      "expect": [
+        {"work": {"status": "current", "as_of": 1, "listed": 2, "marked_done": 1},
+          "evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2}},
+        {"work": {"status": "stale", "as_of": 1, "listed": 2, "marked_done": 1},
+          "evidence": {"status": "stale", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2}},
+        {"work": {"status": "current", "as_of": 3, "listed": 2, "marked_done": 1},
+          "evidence": {"status": "current", "as_of": 3, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 2, "total": 2}}
+      ]
+    },
+    {
+      "id": "partial_read_is_not_mixed_into_a_good_one",
+      "reads": [{"pulls": [["OPEN", "DRAFT"], ["MERGED"]]}, {"pulls": [["OPEN_NOW_MERGED", "DRAFT"], "FAILED"]}],
+      "expect": [
+        {"evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 1, "closed_unmerged": 0, "merged": 1, "total": 3}},
+        {"evidence": {"status": "stale", "as_of": 1, "open": 1, "draft": 1, "closed_unmerged": 0, "merged": 1, "total": 3}}
+      ]
+    },
+    {
+      "id": "only_pull_requests_fail",
+      "reads": [{"register": "REG_TWO", "pulls": ["FAILED"]}],
+      "expect": [{"work": {"status": "current", "as_of": 1, "listed": 2, "marked_done": 1},
+        "evidence": {"status": "unavailable", "as_of": null, "open": null, "draft": null, "closed_unmerged": null, "merged": null, "total": null}}]
+    },
+    {
+      "id": "only_register_fails",
+      "reads": [{"register": "FAILED", "pulls": [["OPEN", "MERGED"]]}],
+      "expect": [{"work": {"status": "unavailable", "as_of": null, "listed": null, "marked_done": null},
+        "evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2}}]
+    },
+    {
+      "id": "register_gains_an_item",
+      "reads": [{"register": "REG_TWO", "pulls": [["OPEN", "MERGED"]]}, {"register": "REG_THREE", "pulls": [["OPEN", "MERGED"]]}],
+      "expect": [
+        {"work": {"status": "current", "as_of": 1, "listed": 2, "marked_done": 1},
+          "evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2}},
+        {"work": {"status": "current", "as_of": 2, "listed": 3, "marked_done": 1},
+          "evidence": {"status": "current", "as_of": 2, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2}}
+      ]
+    },
+    {
+      "id": "work_and_evidence_disagree",
+      "why": "Both are shown as they are. A mark is not evidence, and a merge does not mark the work done.",
+      "reads": [{"register": "REG_MIXED", "pulls": [["OPEN", "MERGED"]]}],
+      "expect": [{"work": {"status": "current", "as_of": 1, "listed": 4, "marked_done": 2},
+        "evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2},
+        "items": {
+          "ITEM_DONE_NO_EVIDENCE": {"marked_done": true, "evidence": []},
+          "ITEM_DONE_STILL_OPEN": {"marked_done": true, "evidence": ["open"]},
+          "ITEM_MERGED_NOT_MARKED": {"marked_done": false, "evidence": ["merged"]},
+          "ITEM_POINTS_NOWHERE": {"marked_done": false, "evidence": ["not_found"]}
+        }}]
+    },
+    {
+      "id": "typed_percentage_is_ignored",
+      "reads": [{"register": "REG_TYPED_PERCENT", "pulls": [["OPEN", "MERGED"]]}],
+      "expect": [{"work": {"status": "current", "as_of": 1, "listed": 2, "marked_done": 1},
+        "evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 2},
+        "page_must_not_contain": ["80%", "Progress: 80"]}]
+    },
+    {
+      "id": "another_repository_is_not_followed",
+      "reads": [{"register": "REG_OTHER_REPOSITORY", "pulls": [["MERGED"]]}],
+      "expect": [{"work": {"status": "current", "as_of": 1, "listed": 1, "marked_done": 0},
+        "evidence": {"status": "current", "as_of": 1, "open": 0, "draft": 0, "closed_unmerged": 0, "merged": 1, "total": 1},
+        "other_repositories_read": 0,
+        "page_must_not_contain": ["OTHER_REPOSITORY_MARK"]}]
+    },
+    {
+      "id": "title_is_shown_as_plain_text",
+      "reads": [{"pulls": [["MARKUP_TITLE"]]}],
+      "expect": [{"evidence": {"status": "current", "as_of": 1, "open": 1, "draft": 0, "closed_unmerged": 0, "merged": 0, "total": 1},
+        "visible_title": "<b>Sample</b> change nine",
+        "elements_made_from_title": 0}]
+    }
+  ]
+}

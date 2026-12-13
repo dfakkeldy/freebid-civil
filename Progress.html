@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Build progress · FreeBid Civil</title>
+<style>
+:root{--ink:#123443;--sea:#006756;--rust:#8e350c;--line:#bccfcf;--wash:#e4f2ef;--muted:#46616b;--sand:#fff0da}
+*{box-sizing:border-box}
+body{margin:0;background:#e1e9e8;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1020px,100%);margin:36px auto;background:white;padding:38px clamp(22px,5vw,64px) 30px}
+header,footer,.row,.actions,.brand{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{border-top:5px solid var(--sea);padding-top:17px}
+.brand,header a,dt,.number,th{font:bold 12px/1.45 Menlo,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand{gap:10px;color:var(--sea);font-size:14px}
+a{color:#075b68;text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:var(--rust)}
+button,select{font:inherit;font-weight:600;font-size:14px;cursor:pointer;min-height:44px}
+button{display:inline-flex;align-items:center;gap:9px;padding:0 17px;background:var(--sea);color:white;border:1px solid var(--sea);border-radius:6px}
+button:hover{background:#064e44}
+button:disabled{cursor:progress;background:var(--muted)}
+:focus-visible{outline:3px solid #b64f10;outline-offset:4px}
+h1,h2,p,dl,dd{margin:0}
+h1,h2,dd{font-family:Georgia,serif;letter-spacing:-.035em;line-height:1.12}
+h1{font-size:clamp(38px,5vw,56px)}
+h2{font-size:30px}
+.intro{margin:44px 0 26px}
+.intro p{margin-top:10px;color:var(--muted);max-width:60ch}
+dl{display:grid;grid-template-columns:1fr 1fr;background:#f2f7f6;border-block:1px solid var(--line);padding:23px 0}
+dl div{padding:0 clamp(18px,3vw,34px)}
+dl div+div{border-left:1px solid var(--line)}
+dt{color:var(--sea)}
+dd{font-size:38px;font-weight:bold;margin:8px 0}
+dd span{font:500 16px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:0;color:var(--muted)}
+small,footer{color:var(--muted);font-size:13px}
+small[data-warn]{color:var(--rust);font-weight:650}
+.subhead{margin:36px 0 14px}
+select{background:white;border:1px solid #89a7ad;color:var(--ink);border-radius:5px;padding:4px 10px}
+table{border-collapse:collapse;width:100%;text-align:left}
+th{background:var(--ink);color:white;font-weight:600}
+td,th{padding:13px 14px}
+td{vertical-align:top;border-bottom:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+td:first-child{width:48%;font-weight:600}
+td:last-child{white-space:nowrap}
+.number{margin-right:9px;color:var(--muted)}
+.state{display:inline-block;white-space:nowrap;border-radius:4px;background:#e8eef2;color:var(--ink);font-size:13px;font-weight:650;padding:3px 9px}
+.merged{background:var(--wash);color:#005648}
+.warn{background:var(--sand);color:var(--rust)}
+#empty{padding:23px 14px;background:#f2f7f6}
+footer{border-top:1px solid var(--ink);margin-top:36px;padding-top:15px;align-items:baseline;flex-wrap:wrap}
+footer a{font-weight:600}
+@media(max-width:850px){
+ main{margin:0;min-height:100vh;padding:22px 18px}
+ .intro{margin:30px 0 20px;align-items:start;flex-direction:column}
+ header a{font-size:11px;letter-spacing:0}
+ .brand{font-size:12px}
+ dl{grid-template-columns:1fr;padding:0}
+ dl div{padding:16px 17px}
+ dl div+div{border-left:none;border-top:1px solid var(--line)}
+ dd{font-size:32px;margin:4px 0}
+ .subhead{margin:26px 0 12px}
+ h2{font-size:25px}
+ table,tbody{display:block}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ tr{display:grid;grid-template-columns:auto 1fr;gap:9px 13px;padding:16px 0;border-top:1px solid var(--line);align-items:baseline}
+ td,td:first-child{width:auto;padding:0;border:none}
+ td:first-child{grid-column:1/-1;font-size:16px}
+ td:nth-child(3)::before{content:"Register · "}
+ td:nth-child(3),td:last-child{font-size:13px;color:var(--muted)}
+ td:last-child{grid-column:1/-1}
+ footer{margin-top:15px;gap:10px}
+}
+@media(max-width:360px){.subhead{align-items:start;flex-direction:column}}
+@media print{body,main{background:white;margin:0;padding:0}button,select{display:none}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="brand"><svg width="31" height="24" viewBox="0 0 31 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M1 20 12 4l5 7 4-5 9 14M8 20l6-8 6 8M0 22h31"/></svg>FreeBid Civil</span>
+  <a href="https://github.com/dfakkeldy/freebid-civil">GitHub ↗</a>
+</header>
+<div class="row intro">
+  <div><h1>Build progress</h1><p>Follow changes from the work register to the merged code.</p></div>
+  <button type="button" id="refresh"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 9a7 7 0 1 0-1 5M17 3v6h-6"/></svg><span>Refresh</span></button>
+</div>
+<dl aria-live="polite">
+ <div><dt>Work register</dt><dd id="work">—</dd><small id="workStatus">Checking issue #1…</small></div>
+ <div><dt>Pull requests</dt><dd id="evidence">—</dd><small id="evidenceStatus">Checking GitHub…</small></div>
+</dl>
+<div class="row subhead">
+ <h2>Change log</h2>
+ <select id="filter" aria-label="Filter changes by pull request status">
+  <option value="all">All changes</option><option value="open">Open</option><option value="draft">Draft</option>
+  <option value="merged">Merged</option><option value="closed_unmerged">Closed unmerged</option><option value="missing">No linked PR</option>
+ </select>
+</div>
+<table aria-label="Work and pull request evidence">
+<thead><tr><th>Change</th><th>Pull request</th><th>Register</th><th>Updated</th></tr></thead>
+<tbody id="changes"></tbody>
+</table>
+<p id="empty" role="status">Loading changes…</p>
+<footer><span>Checks every five minutes while open. Times shown in Atlantic time.</span>
+ <a href="https://github.com/dfakkeldy/freebid-civil/issues/1">Register ↗</a>
+ <a href="https://github.com/dfakkeldy/freebid-civil/pulls?q=is%3Apr">All pull requests ↗</a></footer>
+</main>
+<script>
+"use strict";
+const repository = "dfakkeldy/freebid-civil";
+const api = "https://api.github.com/repos/" + repository;
+const site = "https://github.com/" + repository;
+const labels = {merged:"Merged", closed_unmerged:"Closed unmerged", draft:"Draft", open:"Open",
+                not_found:"Not found", unknown:"Unknown", missing:"No linked PR"};
+
+function requireValue(ok) {
+  if (!ok) throw new Error("incomplete");
+}
+function cells(line) {
+  const text = line?.trim() || "";
+  if (!text.startsWith("|") || !text.endsWith("|")) return [];
+  return text.slice(1,-1).split(/(?<!\\)\|/).map(part => part.replaceAll("\\|","|").trim());
+}
+
+function registerFromIssue(issue) {
+  requireValue(issue?.number === 1 && typeof issue.body === "string" && !issue.pull_request);
+  const lines = issue.body.split(/\r?\n/);
+  const headers = ["UTC date|Stage and owner|Change|Evidence|Next",
+                   "PR or event|Stage and owner|Status|Evidence|Next"];
+  const header = lines.findIndex(line => headers.includes(cells(line).join("|")));
+  const separator = cells(lines[header+1]);
+  requireValue(header >= 0 && separator.length === 5 && separator.every(s => /^:?-+:?$/.test(s)));
+  const dated = cells(lines[header])[0] === "UTC date";
+  const items = new Map();
+  let afterTable = false;
+  for (const line of lines.slice(header+2)) {
+    if (!line.trim()) { afterTable = true; continue; }
+    if (afterTable) {
+      requireValue(!line.trim().startsWith("|"));
+      break;
+    }
+    const fields = cells(line);
+    requireValue(fields.length === 5);
+    const change = fields[dated ? 2 : 0];
+    requireValue(change);
+    const link = change.match(/^(?:[^\[\]|]*?\s+(?=\[[^\]]*\]\([^)]*\/pull\/))?\[(?:PR )?#(\d+)(?:\s*[·–—-]\s*(.*))?\]\(([^)]+)\)$/);
+    const plain = change.match(/^(?:PR )?#(\d+)\b/);
+    const number = link || plain ? Number((link || plain)[1]) : null;
+    if (link) requireValue(link[3] === site + "/pull/" + number);
+    else requireValue(!change.includes("/pull/") && !change.startsWith("[#"));
+    const title = link?.[2] || change.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1");
+    const key = number === null ? "event-" + items.size : String(number);
+    const disposition = fields[dated ? 4 : 2];
+    const marked_done = /^\[?(?:merged|done|completed)\b/i.test(disposition);
+    // A later dated note supersedes the earlier state of the same change.
+    if (dated && items.has(key) && fields[0] < items.get(key).date) continue;
+    items.set(key,{key,title,marked_done,date:fields[0],pull_requests:number === null ? [] : [number]});
+  }
+  return {number:1,items:[...items.values()]};
+}
+
+function workSnapshot(register) {
+  requireValue(register?.number === 1 && Array.isArray(register.items));
+  const keys = new Set();
+  for (const item of register.items) {
+    requireValue(typeof item.key === "string" && item.key && !keys.has(item.key) &&
+      typeof item.marked_done === "boolean" && Array.isArray(item.pull_requests) &&
+      item.pull_requests.every(n => Number.isSafeInteger(n) && n > 0));
+    keys.add(item.key);
+  }
+  return {rows:register.items, counts:{listed:keys.size,marked_done:register.items.filter(x => x.marked_done).length}};
+}
+
+function classify(pr) {
+  requireValue(Number.isSafeInteger(pr.number) && pr.number > 0 &&
+    typeof pr.title === "string" && ["open","closed"].includes(pr.state) &&
+    typeof pr.draft === "boolean" && Number.isFinite(Date.parse(pr.updated_at)));
+  if (pr.merged_at !== null) {
+    requireValue(typeof pr.merged_at === "string" && Number.isFinite(Date.parse(pr.merged_at)));
+    return "merged";
+  }
+  return pr.state === "closed" ? "closed_unmerged" : pr.draft ? "draft" : "open";
+}
+
+async function pullSnapshot(loadPage) {
+  const rows = new Map();
+  for (let page=1; ; page++) {
+    let response;
+    try { response = await loadPage(page); }
+    catch (error) { throw new Error(page === 1 && error.message !== "incomplete" ? "unavailable" : "incomplete"); }
+    if (!Array.isArray(response?.list)) throw new Error(page === 1 ? "unavailable" : "incomplete");
+    for (const pr of response.list) {
+      const state = classify(pr);
+      const previous = rows.get(pr.number);
+      const delta = previous && Date.parse(pr.updated_at) - Date.parse(previous.updated_at);
+      if (!previous || delta > 0) rows.set(pr.number, {number:pr.number, title:pr.title, state, updated_at:pr.updated_at});
+      if (delta === 0) requireValue(previous.state === state && previous.title === pr.title);
+    }
+    requireValue(typeof response.more === "boolean");
+    if (!response.more) break;
+    requireValue(page < 100 && response.list.length > 0);
+  }
+  const counts = {total:rows.size,open:0,draft:0,merged:0,closed_unmerged:0};
+  for (const row of rows.values()) counts[row.state]++;
+  return {rows,counts};
+}
+
+async function snapshot(previous, read, time) {
+  try { return {...await read(), status:"current", as_of:time}; }
+  catch (error) {
+    if (previous?.rows) return {...previous, status:"stale"};
+    return {status:error.message === "incomplete" ? "incomplete" : "unavailable", as_of:null};
+  }
+}
+
+function combine(work, evidence) {
+  const rows = new Map();
+  for (const pr of evidence.rows?.values() ?? []) rows.set(pr.number, {...pr,registered:[]});
+  for (const item of work.rows ?? []) {
+    for (const number of item.pull_requests.length ? item.pull_requests : [null]) {
+      const key = number ?? "item-" + item.key;
+      if (!rows.has(key)) rows.set(key,{number,title:item.title || item.key,registered:[],
+        state:!number ? "missing" : evidence.status === "current" ? "not_found" : "unknown"});
+      rows.get(key).registered.push(item);
+    }
+  }
+  return Array.from(rows.values()).sort((a,b) => (b.number || 0) - (a.number || 0));
+}
+
+async function request(path) {
+  const response = await fetch(api + path, {credentials:"omit", cache:"no-store",
+    redirect:"error", signal:AbortSignal.timeout(15000)});
+  if (!response.ok) throw new Error("unavailable");
+  return response;
+}
+async function loadWork() {
+  return workSnapshot(registerFromIssue(await (await request("/issues/1")).json()));
+}
+async function loadPulls() {
+  return pullSnapshot(async page => {
+    const response = await request("/pulls?state=all&sort=created&direction=asc&per_page=100&page=" + page);
+    const list = await response.json();
+    const links = response.headers.get("link");
+    // Derive each URL from the fixed public repository, never a returned URL.
+    if (links && !/rel="(?:next|last|prev|first)"/.test(links)) throw new Error("incomplete");
+    return {list,more:links ? /rel="next"/.test(links) : list?.length === 100};
+  });
+}
+
+const stamp = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Halifax",month:"short",day:"numeric",
+  year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+function element(name,text,style) {
+  const node = document.createElement(name);
+  if (text !== undefined) node.textContent = text;
+  if (style) node.className = style;
+  return node;
+}
+function summary(id, source, count, total, verb) {
+  const value = document.getElementById(id);
+  const status = document.getElementById(id + "Status");
+  value.replaceChildren();
+  if (source.counts) {
+    value.append(String(source.counts[count]),element("span"," of " + source.counts[total] + " " + verb));
+  } else value.textContent = "—";
+  status.toggleAttribute("data-warn",source.status !== "current");
+  status.textContent = source.as_of
+    ? (source.status === "stale" ? "Stale · last success " : "Checked ") + stamp.format(source.as_of)
+    : source.status === "incomplete" ? "Incomplete read · refresh to retry" : "Unavailable · refresh to retry";
+}
+
+function render(work, evidence, filter) {
+  summary("work",work,"marked_done","listed","marked done");
+  summary("evidence",evidence,"merged","total","merged");
+  const body = document.getElementById("changes");
+  const empty = document.getElementById("empty");
+  body.replaceChildren();
+  for (const row of combine(work,evidence)) {
+    if (filter !== "all" && row.state !== filter &&
+        !(filter === "missing" && row.state === "not_found")) continue;
+    const tr = element("tr");
+    const name = element("td");
+    const link = element("a",row.title);
+    link.href = site + (row.number ? "/pull/" + row.number : "/issues/1");
+    if (row.number) name.append(element("span","#" + row.number + " ","number"));
+    name.append(link);
+    const status = element("td");
+    status.append(element("span",labels[row.state],"state " + row.state));
+    const entries = row.registered.map(item => item.marked_done ? "Done" : "Pending");
+    const register = element("td",entries.length ? entries.join(", ") : work.status === "current" ? "Unlisted" : "Unknown");
+    if (work.status === "current" && evidence.status === "current" && row.state !== "missing" &&
+        row.registered.some(item => item.marked_done !== (row.state === "merged"))) {
+      register.className = "warn";
+    }
+    tr.append(name,status,register,element("td",row.updated_at ? stamp.format(Date.parse(row.updated_at)) : "—"));
+    body.append(tr);
+  }
+  empty.hidden = body.childElementCount > 0;
+  empty.textContent = !work.rows || !evidence.rows ? "Some records could not be loaded. Refresh or open GitHub."
+    : filter === "all" ? "No changes recorded yet." : "No changes match this filter.";
+}
+
+if (typeof document !== "undefined") {
+  const refresh = document.getElementById("refresh");
+  const filter = document.getElementById("filter");
+  let work, evidence, lastAttempt = 0;
+  async function update() {
+    if (refresh.disabled) return;
+    refresh.disabled = true;
+    refresh.querySelector("span").textContent = "Checking…";
+    lastAttempt = Date.now();
+    try {
+      [work,evidence] = await Promise.all([snapshot(work,loadWork,lastAttempt),
+        snapshot(evidence,loadPulls,lastAttempt)]);
+      render(work,evidence,filter.value);
+    } finally {
+      refresh.querySelector("span").textContent = "Refresh";
+      refresh.disabled = false;
+    }
+  }
+  filter.addEventListener("change", () => { if (work) render(work,evidence,filter.value); });
+  refresh.addEventListener("click",update);
+  const check = () => { if (!document.hidden && Date.now() - lastAttempt >= 300000) update(); };
+  document.addEventListener("visibilitychange",check);
+  window.addEventListener("online",update);
+  setInterval(check,15000);
+  update();
+}
+</script>
+</body>
+</html>

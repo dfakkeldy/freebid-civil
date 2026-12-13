@@ -13,3 +13,4 @@ __pycache__/
 *.json
 !tests/section_p.json
 !tests/record_examples.json
+!tests/progress_examples.json

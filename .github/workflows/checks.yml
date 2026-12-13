@@ -21,8 +21,10 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover("tests")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          # The pricing and record suites have 48 tests. Do not accept an empty or missing module.
+          # The Python suites have 48 tests. Do not accept an empty or missing module.
           if (result.testsRun < 48 or not result.wasSuccessful()
                   or result.skipped or result.expectedFailures):
               raise SystemExit("Incomplete or failing pricing and public file checks")
           PY
+      - name: Check the progress page against synthetic GitHub reads
+        run: node tests/progress.mjs
