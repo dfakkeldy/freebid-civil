@@ -588,6 +588,11 @@ class RandomHoles(unittest.TestCase):
                 self.assertEqual((part["pending"], part["totals"]["final"]), ([], not held["holds"]))
                 # Fill the holes. Every figure comes back, and whatever was held is pending again.
                 back = price(job, part["state"], reprice=ours)
+                # An addendum that is taken back still needs a reprice.
+                stale = sorted({path.split("/")[2] for _, sort, edit in chosen if sort == "addendum" for path in edit})
+                self.assertEqual([row for row in back["holds"] if "item" in row],
+                                 [dict(item=key, reason="stale_basis") for key in stale])
+                back = price(job, back["state"], reprice=stale)
                 for name in ("lines", "shared_costs", "buyer_form", "signoffs", "supply_options"):
                     self.assertEqual(back[name], whole[name], name)
                 self.assertEqual({k: v for k, v in back["totals"].items() if "final" not in k},

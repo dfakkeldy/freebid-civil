@@ -2,9 +2,10 @@
 
 Use price(job) for a first draft and pass the returned state to every later call.
 A changed issued term or source, or an allocation ID that the state has not seen,
-holds its item until reprice=[item] makes a fresh basis. A new pay item clears the
-check on every shared list and a new shared cost starts unchecked. Mark the list
-unchecked and then checked, or use recheck=[name].
+holds its item until reprice=[item] makes a fresh basis, even if the old terms
+come back first. A new pay item clears the check on every shared list and a new
+shared cost starts unchecked. Mark the list unchecked and then checked, or use
+recheck=[name].
 
 accept=True records that a person accepted what the last call showed. It covers
 the whole job only when nothing is held. After that any different input, even one
@@ -765,8 +766,10 @@ def _warnings(paid, items, shared):
 class BuildUpState:
     """What the last call priced and accepted, by allocation ID and never by display number.
 
-    accepted holds one digest for each price. offer is the digest of the whole job as
-    it was accepted. It stays None when anything was held at that moment."""
+    terms holds the issued terms and sources that each item was last priced on. It is
+    None once they have changed, until a reprice. accepted holds one digest for each
+    price. offer is the digest of the whole job as it was accepted. It stays None when
+    anything was held at that moment."""
 
     job: str
     input_digest: str
@@ -804,11 +807,14 @@ def _check_state(state):
     def word(value):
         return isinstance(value, str)
 
+    def term(value):
+        return value is None or word(value)
+
     def words(value):
         return isinstance(value, tuple) and all(map(word, value))
 
     require(isinstance(state, BuildUpState) and word(state.job) and word(state.input_digest)
-            and (state.offer is None or word(state.offer)) and pairs(state.terms, word, word)
+            and (state.offer is None or word(state.offer)) and pairs(state.terms, word, term)
             and pairs(state.accepted, lambda key: words(key) and len(key) == 2, word)
             and pairs(state.lists, word, lambda seen: seen is None or words(seen)), "invalid_state")
 
@@ -865,8 +871,12 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         item["stale"] = None
         if previous is None or key in reprice:
             terms[item["id"]] = item["terms"]
-        elif terms.get(item["id"]) != item["terms"]:
-            item["stale"] = "stale_basis" if item["id"] in terms else "new_item_needs_reprice"
+        elif item["id"] not in terms:
+            item["stale"] = "new_item_needs_reprice"
+        elif terms[item["id"]] != item["terms"]:
+            # Forget the old terms. If they come back, the item still waits for a reprice.
+            item["stale"], terms[item["id"]] = "stale_basis", None
+        if item["stale"]:
             item["open_cost"].insert(0, dict(reason=item["stale"]))
     active = {key: item for key, item in items.items() if item["included"]}
     checks = _check_lists(shared, {item["id"] for item in active.values()}, lists, recheck,

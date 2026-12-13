@@ -102,8 +102,8 @@ another supply must have exactly one chosen supply, or it is held. `warnings` po
 delivered tonnes that differ from an item paid by the tonne.
 
 Pass the returned `state` to the next call. An addendum holds the items it
-changed until you call `price` with `reprice=[item]`. So does an `allocation_id`
-that the state has not seen. A new pay item clears the check on every shared
+changed until you call `price` with `reprice=[item]`, even if the old terms come
+back first. So does an `allocation_id` that the state has not seen. A new pay item clears the check on every shared
 list, and a new shared cost starts unchecked. Confirm each list again with
 `recheck=[name]`. Then call once more with `accept=True`.
 
