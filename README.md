@@ -64,6 +64,48 @@ A price below cost needs a loss acknowledgement before close, even after
 the calculation has been accepted. No action here grants that permission,
 files or publishes a bid.
 
+## Build up a job
+
+Use `freebid.buildup.price` when an item has no quoted rate and you build its
+cost from crew, plant, materials and haul. Costs that are nobody's pay item,
+such as supervision or a site hut, are spread over the items you list for them.
+Their shares add up to the cent. They never get a row on the buyer's form.
+
+This prices the invented twelve-item town job in the
+[build-up examples](tests/build_up_examples.json).
+
+```python
+from pathlib import Path
+from freebid.buildup import price
+from freebid.codec import decode
+
+examples = decode(Path("tests/build_up_examples.json").read_bytes())
+result = price(examples["job"]["inputs"])
+print("our cost", result["totals"]["our_cost"])
+print("form total", result["totals"]["form_total"])
+for row in result["buyer_form"]["rows"]:
+    print(row["item"], row["words"], row["quantity"], row["unit"], row["form_rate"], row["form"], sep=" | ")
+```
+
+The example's `input_guide` describes every input. A blank input holds its line,
+and `holds` says why. Any shared cost that needs the missing figure waits too. No
+form total appears until all of them are settled. An impossible input, such as a
+negative rate, raises `ValueError` and prices nothing.
+
+Waiting time sits beside crew hours and is charged only on stated terms with
+a source. A haul needs a source for both the supply and the distance. Trial
+distances show what a longer road would cost. They never set a price. Another
+supply is shown for comparison and is never picked for you.
+
+Pass the returned `state` to the next call. An addendum holds the items it
+changed until you call `price` with `reprice=[item]`. A new pay item clears the
+check on every shared list. Confirm each list again with `recheck=[name]`. Then
+call once more with `accept=True`. Any later change to a price needs acceptance
+again. Each line in `signoffs` still needs a person's signature.
+
+One question stays open. When we measure a different quantity from the buyer in
+the same unit, the line shows its cost and holds its rate.
+
 ## Select a rate
 
 Use `freebid.book.Book` with a separately checked rate table. The
