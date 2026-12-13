@@ -9,7 +9,8 @@ python3 -m unittest discover -s tests -v
 ```
 
 The first examples cover [section P of the pricing contract](Contract.md#p--computation-and-independent-checks).
-Figures are in Canadian dollars before tax. The older design documents describe
+Figures are in Canadian dollars before tax. The [record guide](RECORD.md)
+explains how to import an estimate and verify its history. The older design documents describe
 proposals. Follow [progress and evidence](https://github.com/dfakkeldy/freebid-civil/issues/1)
 for what has been tested.
 

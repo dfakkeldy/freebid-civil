@@ -12,6 +12,7 @@ ARCHIVED = {
     b"Plan.pdf": "3a975a0c1252ac35b30e95a9739c2537bc606c8382e14286a2123e5281fb03a2",
     b"Design.pdf": "80ab97df6b12a9b3f35fd72cb9b9e5ddc94e6307abeb6b6d3b508e22675029b3",
 }
+RECORD_EXAMPLE = "50f1fc1dc38409e8448f4894c63e1e2c2a562bb1ee572d7a35d8125b11f001e4"
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
     r"\b[\w.-]+[ \t]+(?:ltd|inc|llc|corp|(?!(?-i:limited\s+to\b))limited|incorporated)\b"
@@ -56,7 +57,10 @@ def check(files):
             if digest != ARCHIVED[name]:
                 return False
             continue
-        if not name.endswith(
+        if name == b"tests/record_examples.json":
+            if digest != RECORD_EXAMPLE:
+                return False
+        elif not name.endswith(
             (b".py", b".md", b".html", b".yml", b".yaml", b".gitignore")
         ) and name != b"tests/section_p.json":
             return False
