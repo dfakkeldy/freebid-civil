@@ -84,6 +84,11 @@ def _columns(value, parse, *, falling=False):
     return None if len(known) < 3 else tuple(parsed)
 
 
+def _has_zero(value):
+    """See a zero that is typed, even while another column is still blank."""
+    return any(not _blank(v) and number(v) == 0 for v in (value if isinstance(value, list) else [value]))
+
+
 def _whole_cents(value):
     amount = positive(value) * 100
     require(amount.denominator == 1, "fractional_cent")
@@ -186,8 +191,10 @@ def _read_field(name, value, docs):
     return dict(terms=_read_terms, grades=_read_grades, sensitivity_km=_read_trials)[name](value)
 
 
-def _resource_gaps(kind, seen):
-    """List everything that is open on one resource. Its cost is known only when this is empty."""
+def _resource_gaps(kind, seen, row):
+    """List everything that is open on one resource. Its cost is known only when this is empty.
+
+    A range with a blank in it is read as unknown, so a zero is looked for in the row as typed."""
     if kind is None:
         # Nobody can tell which fields it needs, so no other reason is given.
         return ["missing_kind"]
@@ -204,9 +211,9 @@ def _resource_gaps(kind, seen):
     if terms and (None in (terms["free"], terms["rate"], terms["rule"])
                   or terms["rule"] == "started_block" and terms["block"] is None):
         _note(gaps, None, "waiting_terms_unknown")
-    charges = [seen[name] for name in _CHARGES if name in seen] + [terms and terms["rate"]]
-    if any(values and 0 in values for values in charges) and not (
-            seen.get("zero_rate_reason") and seen.get("zero_rate_reviewed")):
+    charges = [row[name] for name in _CHARGES if name in row]
+    charges += [] if _blank(row.get("terms")) else [row["terms"]["rate_per_hour"]]
+    if any(map(_has_zero, charges)) and not (seen.get("zero_rate_reason") and seen.get("zero_rate_reviewed")):
         gaps.append("zero_rate_not_reviewed")
     # A supply option shows its first reason, so a blank figure comes before a missing source.
     return sorted(gaps, key=_UNSUPPORTED.__contains__)
@@ -229,7 +236,7 @@ def _read_resource(row, docs, kinds, refusal):
                if name in _RANGES or name in ("grades", "distance_km")}
     if kind == "delivered":
         figures.update(selection=figures["selection"] or (0, 0, 0), grades=figures["grades"] or [])
-    return dict(figures, **seen.get("terms", {}), id=row["id"], kind=kind, gaps=_resource_gaps(kind, seen),
+    return dict(figures, **seen.get("terms", {}), id=row["id"], kind=kind, gaps=_resource_gaps(kind, seen, row),
                 trials=seen.get("sensitivity_km", []),
                 refs={name: ref for name, ref in seen.items() if name.endswith("_ref")},
                 separate=bool(seen.get("same_cost_reason") and seen.get("same_cost_reviewed")))
@@ -261,7 +268,7 @@ def _read_activity(item, kinds):
     output = _columns(work.get("production_per_hour"), nonnegative, falling=True)
     if output is None and ("production_per_hour" in work or steps or "hourly" in kinds):
         gaps.append("missing_output")
-    if output and 0 in output:
+    if _has_zero(work.get("production_per_hour")):
         gaps.append("zero_output")
     made = _one(work.get("production_unit"), lambda written: text(written, "production unit"))
     if "production_unit" in work and (made is None or unit and not _same_unit(made, unit)):
