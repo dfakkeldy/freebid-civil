@@ -88,9 +88,11 @@ for row in result["buyer_form"]["rows"]:
 ```
 
 The example's `input_guide` describes every input. A blank input holds its line,
-and `holds` says why. Any shared cost that needs the missing figure waits too. No
-form total appears until all of them are settled. An impossible input, such as a
-negative rate, raises `ValueError` and prices nothing.
+and `holds` says why. If its cost is unknown, every shared cost spread over it
+waits, and so do the other lines that share it. A line held only for its words,
+its pay quantity or the like has a known cost, so its neighbours keep their
+prices. No form total appears until all of them are settled. An impossible input,
+such as a negative rate, raises `ValueError` and prices nothing.
 
 Waiting time sits beside crew hours and is charged only on stated terms with
 a source. A haul needs a source for both the supply and the distance. Trial
@@ -108,7 +110,8 @@ list, and a new shared cost starts unchecked. Confirm each list again with
 Acceptance covers the whole job as it stood, and only when nothing was held.
 Change any input and `final` is false until someone accepts again, even if no
 price moves. Only the order of rows and the spelling of a decimal, such as 40 and
-40.0, may differ. Each line in `signoffs` still needs a person's signature.
+40.0, may differ. A line that was held must be accepted again, even if its old
+price comes back. Each line in `signoffs` still needs a person's signature.
 
 The same cost typed in an item and in a shared cost keeps its price, but the job
 is not final. It is found by its dollars, hours or goods, however it was split. `not_final` says `same_cost_twice` and

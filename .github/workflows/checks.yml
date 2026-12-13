@@ -21,8 +21,8 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover("tests")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          # The Python suites have 162 tests. Do not accept an empty or missing module.
-          if (result.testsRun < 162 or not result.wasSuccessful()
+          # The Python suites have 173 tests. Do not accept an empty or missing module.
+          if (result.testsRun < 173 or not result.wasSuccessful()
                   or result.skipped or result.expectedFailures):
               raise SystemExit("Incomplete or failing pricing and public file checks")
           PY
