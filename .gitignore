@@ -17,3 +17,4 @@ __pycache__/
 !tests/identity_examples.json
 !tests/room_examples.json
 !tests/pricing_examples.json
+!tests/book_examples.json

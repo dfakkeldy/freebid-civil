@@ -1,0 +1,244 @@
+"""Exercise a dated book against independently calculated, invented examples."""
+
+import unittest
+from collections import Counter
+from copy import deepcopy
+from fractions import Fraction
+from pathlib import Path
+
+from freebid.book import Book, BookError
+from freebid.codec import decode, digest
+
+FIXTURE = Path(__file__).with_name("book_examples.json").read_bytes()
+DATA = decode(FIXTURE)
+DEFAULTS = DATA["query_defaults"]
+
+
+def make_book(rows=None, **changes):
+    settings = {key: DATA[key] for key in ("places", "sectors", "firms", "must_state")}
+    settings.update(changes)
+    if rows is None:
+        rows = DATA["rows"]
+    return Book({key: {**DATA["shared_row_fields"], **row} for key, row in rows.items()},
+                **settings)
+
+
+class IndependentExamples(unittest.TestCase):
+    def test_book(self):
+        self.assertEqual(digest(FIXTURE),
+                         "865f6f4c996e477ec6bb0b35ae3476a9ecb37f75baa149f190fc619481264fa6")
+        self.assertEqual(make_book().summary(), DATA["rows_expect"])
+
+    def compare(self, actual, expected):
+        for key, value in expected.items():
+            if key == "must_not_use":
+                self.assertNotIn(actual.get("row"), value)
+                self.assertTrue(set(value).isdisjoint(actual.get("rows", [])))
+            elif key == "wrong_totals":
+                self.assertNotIn(Fraction(actual["total"]), map(Fraction, value.values()))
+            elif key == "wrong_unit_costs":
+                self.assertNotIn(actual["unit_cost"], map(Fraction, value.values()))
+            elif key in ("rows", "components", "blocked_rows", "warnings"):
+                self.assertCountEqual(actual[key], value)
+            elif key == "added":
+                self.assertEqual(actual[key], {k: Fraction(v) for k, v in value.items()})
+            elif key == "unit_cost":
+                self.assertEqual(actual[key], Fraction(value))
+            else:
+                self.assertEqual(actual[key], value, key)
+        if actual.get("row") or actual.get("total") is not None:
+            self.assertCountEqual(actual["warnings"], expected.get("warnings", []))
+            if "total" in actual:
+                self.assertEqual(actual["rights"],
+                                 {k: DATA["rows"][k]["paid_use"] for k in expected["rows"]})
+        elif actual["status"] != "selected":
+            for field in ("amount", "percent", "total", "unit_cost", "added"):
+                self.assertIsNone(actual.get(field), field)
+
+    def examples(self, group, evaluate):
+        statuses, reasons = Counter(), Counter()
+        for name, case in DATA[group].items():
+            with self.subTest(case=name):
+                actual = evaluate(case)
+                self.compare(actual, case["expect"])
+                statuses[actual["status"]] += 1
+                if "reason" in actual:
+                    reasons[actual["reason"]] += 1
+        self.assertEqual(dict(cases=sum(statuses.values()), by_status=statuses, by_reason=reasons),
+                         DATA["expected_counts"][group])
+
+    def test_picks(self):
+        book = make_book()
+
+        def pick(case):
+            result = book.pick(**(DEFAULTS | case["input"]))
+            if result["row"] is not None:
+                row = DATA["rows"][result["row"]]
+                self.assertEqual(result["amount"], Fraction(row["amount"]))
+                self.assertEqual(result["unit"], row["unit"])
+                self.assertEqual(result["paid_use"], row["paid_use"])
+            return result
+
+        self.examples("picks", pick)
+
+    def test_costs(self):
+        book = make_book()
+        self.examples("costs", lambda case: book.cost(**(DEFAULTS | case["input"])))
+
+    def test_faulty_books(self):
+        def refuse(case):
+            with self.assertRaises(BookError) as error:
+                make_book(case["rows"])
+            return error.exception.details
+
+        self.examples("faulty_books", refuse)
+
+
+class Boundaries(unittest.TestCase):
+    def test_input_order_and_snapshot(self):
+        rows = deepcopy(dict(reversed(DATA["rows"].items())))
+        for row in rows.values():
+            row["missing"].reverse()
+        firms = deepcopy(DATA["firms"])
+        book = make_book(rows, firms=firms)
+        rows["w11"]["paid_use"] = "no"
+        firms["firm-v"]["T3"]["union"] = "no"
+        book.summary()["gaps"].clear()
+        self.assertEqual(book.summary(), DATA["rows_expect"])
+        for case in DATA["costs"].values():
+            query = DEFAULTS | case["input"]
+            self.assertEqual(book.cost(**query)["total"], case["expect"]["total"])
+
+    def test_named_row_must_match_all_dimensions(self):
+        book = make_book()
+        query = dict(DEFAULTS, firm="firm-u", item="T1-C1")
+        for key in ("w02", "w04", "w05", "w07", "w09", "absent"):
+            with self.subTest(key=key):
+                result = book.cost(**query, asked_row=key, quantity="1")
+                self.assertEqual(result["status"], "refused")
+                self.assertIsNone(result["total"])
+        self.assertEqual(book.cost("M2", **DEFAULTS, asked_row="m02", quantity="1")["total"],
+                         "92.34")
+
+    def test_missing_or_invalid_evidence(self):
+        book = make_book()
+        for change in (dict(firm="unlisted"), dict(paid=0), dict(paid="no"), dict(paid=None),
+                       dict(on="2031-02-29"), dict(on="20310310"),
+                       dict(sector_answer={"sector": "S1"}),
+                       dict(sector_answer=dict(sector="S1", said_by=" ", said_on="2031-01-01")),
+                       dict(sector_answer=dict(sector="S1", said_by="P", said_on="2031-04-01"))):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                book.pick("T1-C1", **(DEFAULTS | change))
+        for change in (dict(union=True), dict(said_by=""), dict(said_on=None)):
+            firms = deepcopy(DATA["firms"])
+            firms["firm-u"]["T1"].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                make_book(firms=firms)
+        with self.assertRaises(ValueError):
+            book.pick("T1-C1", **dict(DEFAULTS, firm="firm-u", on="2030-11-01"))
+
+    def test_unconfirmed_operator_without_a_guess_stops_the_line(self):
+        result = make_book().cost("M2", **dict(DEFAULTS, sector="S9", firm="firm-v"), quantity="1")
+        self.assertEqual(result["status"], "needs_confirmation")
+        self.assertIsNone(result["total"])
+        self.assertNotIn("unit_cost", result)
+
+    def test_every_contributor_requires_clearance(self):
+        rows = deepcopy(DATA["rows"])
+        rows["p04"]["paid_use"] = "unknown"
+        rows["p05"]["paid_use"] = "no"
+        rows["p07"]["paid_use"] = "no"
+        book = make_book(rows)
+        query = dict(DEFAULTS, item="M2", firm="firm-v", quantity="1")
+        refused = book.cost(**query)
+        self.assertEqual(refused["status"], "refused")
+        self.assertIsNone(refused["total"])
+        self.assertCountEqual(refused["blocked_rows"], ["p04", "p05"])
+        trial = book.cost(**dict(query, paid=False))
+        self.assertEqual(trial["warnings"], ["not_cleared_for_paid_use"])
+        self.assertEqual(trial["rights"], {"m02": "yes", "w11": "yes", "p04": "unknown", "p05": "no"})
+        self.assertNotIn("p07", trial["rows"])
+        self.assertEqual(trial["total"], "108.67")
+
+    def test_hierarchy_and_inclusive_leap_day(self):
+        places = dict(DATA["places"], sub="R1-A")
+        base = dict(DATA["rows"]["x04"], valid_until="2032-02-29")
+        local = dict(base, place="sub", starts="2032-03-01", valid_until="2032-03-02")
+        book = make_book(dict(a=base, b=local), places=places)
+        for day, key in (("2032-02-29", "a"), ("2032-03-01", "b")):
+            self.assertEqual(book.pick("G3", **dict(DEFAULTS, on=day, place="sub"))["row"], key)
+        local["starts"] = "2032-02-29"
+        with self.assertRaisesRegex(BookError, "overlap"):
+            make_book(dict(b=local, a=base), places=places)
+        with self.assertRaises(ValueError):
+            make_book(places=places | {"R1": "sub"})
+
+    def test_unknown_or_contradictory_rows(self):
+        for key, change in (
+            ("w02", dict(trade="T2")), ("w02", dict(unit="day")),
+            ("w01", dict(wage_set="other")), ("w01", dict(sectors=[])),
+            ("w01", dict(sectors=["undecided"])), ("w01", dict(sectors=["S1", "S1"])),
+            ("w01", dict(source_text=" ")), ("w01", dict(date="2030-02-29")),
+            ("w01", dict(supplied_by={"payroll-a": "base"})),
+            ("w01", dict(supplied_by={"payroll-a": "pension"})),
+            ("w01", dict(supplied_by={"payroll-a": "payroll-b"})),
+            ("p04", dict(of=["base", "base"])), ("p04", dict(of=["unknown"])),
+            ("p04", dict(of=[])), ("p04", dict(amount="1")), ("p04", dict(percent=None)),
+            ("x01", dict(supplied_by={"freight": "F1"})), ("x01", dict(place="unknown")),
+            ("m01", dict(includes=["operator", "operator"])), ("m01", dict(paid_use=True)),
+            ("m01", dict(amount="0")), ("m01", dict(amount="-1")), ("m01", dict(amount="")),
+            ("m01", dict(amount=1.1)), ("m01", dict(amount="1e3")), ("m01", dict(amount="NaN")),
+        ):
+            rows = deepcopy(DATA["rows"])
+            rows[key].update(change)
+            with self.subTest(key=key, change=change), self.assertRaises(ValueError):
+                make_book(rows)
+
+    def test_dimensions_cannot_disappear_with_empty_configuration(self):
+        for key in ("m01", "x01", "w10"):
+            row = dict(DATA["rows"][key], includes=[], missing=[])
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                make_book({key: row}, must_state={row["kind"]: []})
+
+    def test_quantity_and_precision(self):
+        book = make_book()
+        for bad in ("0", "-2", "1/2", "NaN", None, True, 1.0):
+            with self.subTest(quantity=bad), self.assertRaises(ValueError):
+                book.cost("G1", **DEFAULTS, quantity=bad)
+        row = dict(DATA["rows"]["x01"], amount="900000000000000.000000000001")
+        exact = make_book({"a": row}).cost("G1", **DEFAULTS, quantity="1.000000000001")
+        self.assertEqual(exact["total"], "900000000000900.00")
+        self.assertEqual(exact["unit_cost"], Fraction(row["amount"]))
+
+    def test_percentage_basis_and_cycle(self):
+        rows = deepcopy(DATA["rows"])
+        rows["p04"]["of"] = ["payroll-b"]
+        book = make_book(rows)
+        self.assertEqual(book.pick("payroll-a", **DEFAULTS)["of"], ["payroll-b"])
+        self.assertIsNone(book.cost("payroll-a", **DEFAULTS, quantity="1")["total"])
+        query = dict(DEFAULTS, item="T1-C1", quantity="1", firm="firm-u")
+        self.assertEqual(book.cost(**query)["added"]["payroll-a"], Fraction("0.026"))
+        rows["p05"]["of"] = ["payroll-a"]
+        result = make_book(rows).cost(**query)
+        self.assertEqual(result["reason"], "circular_basis")
+        self.assertIsNone(result["total"])
+
+    def test_components_require_matching_units_and_kinds(self):
+        for key, change in (("p04", dict(unit="day")),
+                            ("m02", dict(supplied_by={"operator": "M1"})),
+                            ("m02", dict(supplied_by={"operator": "M2"}))):
+            rows = deepcopy(DATA["rows"])
+            rows[key].update(change)
+            result = make_book(rows).cost("M2", **DEFAULTS, quantity="1")
+            self.assertEqual(result["status"], "refused")
+            self.assertIsNone(result["total"])
+
+    def test_explicit_additional_kind_and_invalid_percentage_context(self):
+        row = dict(DATA["rows"]["m01"], kind="service", includes=[])
+        required = dict(DATA["must_state"], service=[])
+        book = make_book({"a": row}, must_state=required)
+        self.assertEqual(book.cost("M1", **DEFAULTS, quantity="2")["total"], "176.00")
+        row.update(missing=["payroll"], supplied_by={"payroll": "payroll-a"})
+        required["service"] = ["payroll"]
+        book = make_book({"a": row, "b": DATA["rows"]["p04"]}, must_state=required)
+        self.assertIsNone(book.cost("M1", **DEFAULTS, quantity="2")["total"])
