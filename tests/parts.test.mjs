@@ -289,7 +289,10 @@ test('the store refuses to write over history with REPLACE or an upsert', async 
   for (const [table, keep] of [['client_saves', ['seq']], ['client_saves', ['id']],
     ['client_saves', ['actor', 'save_key']], ['part_versions', ['part', 'version']],
     ['part_rows', ['part', 'version', 'id']]]) {
-    const old = before[table][0];
+    // A published row that was in the version before too, so only the guard
+    // against replacing can stop it, not the one against using an ID again.
+    const old = table !== 'part_rows' ? before[table][0] : before[table].find(row => row.version === 2 &&
+      before[table].some(other => other.id === row.id && other.version === 1));
     // A fresh row in every way except the one thing it shares with the old row.
     const row = { ...old };
     if (table === 'client_saves') Object.assign(row, { seq: 900, id: 'FRESH', save_key: 'KEY_FRESH', text: 'Other' });

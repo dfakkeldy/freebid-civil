@@ -109,9 +109,10 @@ comments in working parts.
 from before it still works after it. Try all of this on a copy first. Keep this
 order, so no draft can be saved after the copy is made.
 
-1. **Stop saving.** Close the room's address to everyone, for example by taking
-   its members out of its Access policy. Then try to save a draft and see it
-   refused. Keep the room closed until step 5 is done.
+1. **Stop saving.** Take the room's entry out of `ROOMS` for the Worker running
+   now. It is checked on every request, so this also stops people who are
+   already signed in. Then try to save a draft and see it refused. Keep the
+   room closed until step 5 is done.
 2. **Take the copy.** Write down how many records it holds.
 3. **Apply the change**, all of `002_parts.sql`, as one transaction if the tool
    can. For a local file use `node room/command.mjs room.sqlite upgrade`. If it
@@ -119,7 +120,7 @@ order, so no draft can be saved after the copy is made.
    keeps every row, so there is no need to go back to the copy.
 4. **Check it.** `SELECT number FROM schema_number` gives 2 only when the whole
    change is there. `SELECT count(*) FROM records` gives the number from step 2.
-5. **Deploy the new Worker**, then open the address again.
+5. **Deploy the new Worker**, then put the room's entry back in `ROOMS`.
 
 The new Worker answers every address with "not available" and saves nothing
 until the whole change is there. So deploying it too early can't lose a draft.
