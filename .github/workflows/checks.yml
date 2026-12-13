@@ -38,3 +38,9 @@ jobs:
           node --test --test-reporter=tap tests/identity.test.mjs | tee "$RUNNER_TEMP/identity.tap"
           grep -Fx '# tests 25' "$RUNNER_TEMP/identity.tap"
           grep -Fx '# pass 25' "$RUNNER_TEMP/identity.tap"
+      - name: Check isolated review rooms
+        shell: bash
+        run: |
+          node --test --test-reporter=tap tests/room.test.mjs | tee "$RUNNER_TEMP/rooms.tap"
+          grep -Fx '# tests 107' "$RUNNER_TEMP/rooms.tap"
+          grep -Fx '# pass 107' "$RUNNER_TEMP/rooms.tap"

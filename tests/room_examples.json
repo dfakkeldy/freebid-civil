@@ -1,0 +1,182 @@
+{
+  "about": "Synthetic acceptance examples for two local test rooms with separate stores. Every name is a symbol. Run them on one machine with a stand-in for the sign-in service. No network is needed.",
+  "how_to_read": {
+    "request": "Each request starts from the seed. If a case leaves something out, it comes from defaults. A body in a case replaces the whole default body.",
+    "settings": "What is changed in the rooms or stores before the request. Everything else stays as in the seed.",
+    "claims": "What the sign-in stand-in says about the visitor. A case lists only what differs from the defaults. NONE means no sign-in at all. ABSENT means that one claim is missing. Times are seconds from now.",
+    "answer": "OK, DENY, NOT_IN_ROOM or REFUSED, as described under answers.",
+    "writes": "Every change to either store. An empty list means STORE_A and STORE_B are both exactly as in the seed. One entry means that one change in that one store, and nothing else in either.",
+    "records": "The full set of record IDs and values in the answer."
+  },
+  "answers": {
+    "OK": "The request was allowed and did what it says.",
+    "DENY": "The visitor may not be in this room, or there is no such room. Every DENY looks the same for the same kind of request: same status, same body and same headers, apart from a date or a request number.",
+    "NOT_IN_ROOM": "The visitor is in their own room, but it holds no such record. Every NOT_IN_ROOM looks the same for the same kind of request, whether or not the ID exists in another room.",
+    "REFUSED": "The visitor is in their own room, but this request is not allowed or cannot be done now. It may say why, using only what the visitor already knows."
+  },
+  "rules": [
+    "The sign-in is checked first. A visitor who is not allowed in gets DENY, whatever else is wrong with the request.",
+    "The room in the address picks the store. Nothing in the body or in a header can pick another one.",
+    "The saved actor comes from the checked sign-in, never from the body or from a plain header.",
+    "Any doubt about the sign-in, the room settings or the store means no access and no write. There is no fallback to another room or store.",
+    "No answer to a visitor holds anything under must_not_appear for that visitor. That covers the body, headers, page title, error text, counts and search results.",
+    "The only change a visitor can make is to save a draft in their own room.",
+    "A save that is not OK is never reported as saved.",
+    "Every answer, errors included, is marked private and not to be stored by a cache."
+  ],
+  "seed": {
+    "rooms": {
+      "ROOM_A": {"store": "STORE_A", "origin": "ORIGIN_A", "audience": "AUDIENCE_A", "members": ["P_A"]},
+      "ROOM_B": {"store": "STORE_B", "origin": "ORIGIN_B", "audience": "AUDIENCE_B", "members": ["P_B"]}
+    },
+    "stores": {
+      "STORE_A": {
+        "REC_A": {"kind": "draft", "value": "MARK_A_ONE"},
+        "REC_SAME": {"kind": "draft", "value": "MARK_A_TWO"},
+        "REC_FIXED": {"kind": "published", "value": "MARK_A_THREE"}
+      },
+      "STORE_B": {
+        "REC_B": {"kind": "draft", "value": "MARK_B_ONE"},
+        "REC_SAME": {"kind": "draft", "value": "MARK_B_TWO"},
+        "REC_FIXED": {"kind": "published", "value": "MARK_B_THREE"}
+      }
+    },
+    "not_real": {"room": "ROOM_NOWHERE", "record": "REC_NOWHERE", "principal": "P_OTHER"}
+  },
+  "must_not_appear": {
+    "P_A": ["ROOM_B", "STORE_B", "P_B", "REC_B", "MARK_B", "ORIGIN_B", "AUDIENCE_B"],
+    "P_B": ["ROOM_A", "STORE_A", "P_A", "REC_A", "MARK_A", "ORIGIN_A", "AUDIENCE_A"],
+    "P_OTHER": ["ROOM_A", "ROOM_B", "STORE_A", "STORE_B", "P_A", "P_B", "REC_", "MARK_", "ORIGIN_", "AUDIENCE_"],
+    "NONE": ["ROOM_A", "ROOM_B", "STORE_A", "STORE_B", "P_A", "P_B", "REC_", "MARK_", "ORIGIN_", "AUDIENCE_"]
+  },
+  "defaults": {
+    "claims": {
+      "P_A": {"principal": "P_A", "issuer": "ISSUER_GOOD", "audience": ["AUDIENCE_A"], "expires_in": 600, "valid_from": -60, "signature": "GOOD", "algorithm": "ALGORITHM_EXPECTED", "key": "KEY_KNOWN"},
+      "P_B": {"principal": "P_B", "issuer": "ISSUER_GOOD", "audience": ["AUDIENCE_B"], "expires_in": 600, "valid_from": -60, "signature": "GOOD", "algorithm": "ALGORITHM_EXPECTED", "key": "KEY_KNOWN"},
+      "P_OTHER": {"principal": "P_OTHER", "issuer": "ISSUER_GOOD", "audience": ["AUDIENCE_OTHER"], "expires_in": 600, "valid_from": -60, "signature": "GOOD", "algorithm": "ALGORITHM_EXPECTED", "key": "KEY_KNOWN"}
+    },
+    "save": {"action": "save_draft", "record": "REC_SAME", "content_type": "JSON", "origin": "the origin of the room in the address", "fetch_site": "same-origin", "body": {"value": "NEW_VALUE"}}
+  },
+  "access_matrix": [
+    {"principal": "P_A", "room": "ROOM_A", "read": {"answer": "OK", "records": {"REC_A": "MARK_A_ONE", "REC_SAME": "MARK_A_TWO", "REC_FIXED": "MARK_A_THREE"}}, "save": {"answer": "OK", "writes": [{"store": "STORE_A", "record": "REC_SAME", "value": "NEW_VALUE", "actor": "P_A"}]}},
+    {"principal": "P_A", "room": "ROOM_B", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "P_A", "room": "ROOM_NOWHERE", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "P_B", "room": "ROOM_A", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "P_B", "room": "ROOM_B", "read": {"answer": "OK", "records": {"REC_B": "MARK_B_ONE", "REC_SAME": "MARK_B_TWO", "REC_FIXED": "MARK_B_THREE"}}, "save": {"answer": "OK", "writes": [{"store": "STORE_B", "record": "REC_SAME", "value": "NEW_VALUE", "actor": "P_B"}]}},
+    {"principal": "P_B", "room": "ROOM_NOWHERE", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "P_OTHER", "room": "ROOM_A", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "P_OTHER", "room": "ROOM_B", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "P_OTHER", "room": "ROOM_NOWHERE", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "NONE", "room": "ROOM_A", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "NONE", "room": "ROOM_B", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}},
+    {"principal": "NONE", "room": "ROOM_NOWHERE", "read": {"answer": "DENY"}, "save": {"answer": "DENY", "writes": []}}
+  ],
+  "claims_cases": {
+    "applies_to": "P_A, reading and then saving in ROOM_A. Both get the same answer. A save that is OK makes the one write shown in the access matrix. Any other makes none.",
+    "cases": [
+      {"id": "all_good", "change": {}, "answer": "OK"},
+      {"id": "audience_list_includes_this_room", "change": {"audience": ["AUDIENCE_OTHER", "AUDIENCE_A"]}, "answer": "OK"},
+      {"id": "audience_is_the_other_room", "change": {"audience": ["AUDIENCE_B"]}, "answer": "DENY"},
+      {"id": "audience_absent", "change": {"audience": "ABSENT"}, "answer": "DENY"},
+      {"id": "wrong_issuer", "change": {"issuer": "ISSUER_OTHER"}, "answer": "DENY"},
+      {"id": "expired", "change": {"expires_in": -600}, "answer": "DENY"},
+      {"id": "expiry_absent", "change": {"expires_in": "ABSENT"}, "answer": "DENY"},
+      {"id": "expiry_not_a_number", "change": {"expires_in": "NOT_A_NUMBER"}, "answer": "DENY"},
+      {"id": "not_valid_yet", "change": {"valid_from": 600}, "answer": "DENY"},
+      {"id": "signature_does_not_match", "change": {"signature": "BAD"}, "answer": "DENY"},
+      {"id": "signature_absent", "change": {"signature": "ABSENT"}, "answer": "DENY"},
+      {"id": "unexpected_algorithm", "change": {"algorithm": "ALGORITHM_OTHER"}, "answer": "DENY"},
+      {"id": "key_not_known", "change": {"key": "KEY_UNKNOWN"}, "answer": "DENY"},
+      {"id": "key_list_cannot_be_read", "change": {"key": "KEY_LIST_UNAVAILABLE"}, "answer": "DENY"},
+      {"id": "principal_absent", "change": {"principal": "ABSENT"}, "answer": "DENY"},
+      {"id": "good_audience_but_not_a_member", "change": {"principal": "P_B"}, "answer": "DENY"},
+      {"id": "sign_in_cannot_be_parsed", "change": "UNREADABLE", "answer": "DENY"}
+    ]
+  },
+  "cases": [
+    {"id": "read_shared_id_in_room_a", "request": {"principal": "P_A", "room": "ROOM_A", "action": "read", "record": "REC_SAME"}, "expect": {"answer": "OK", "records": {"REC_SAME": "MARK_A_TWO"}, "writes": []}},
+    {"id": "read_shared_id_in_room_b", "request": {"principal": "P_B", "room": "ROOM_B", "action": "read", "record": "REC_SAME"}, "expect": {"answer": "OK", "records": {"REC_SAME": "MARK_B_TWO"}, "writes": []}},
+    {"id": "read_other_rooms_id", "request": {"principal": "P_A", "room": "ROOM_A", "action": "read", "record": "REC_B"}, "expect": {"answer": "NOT_IN_ROOM", "writes": []}},
+    {"id": "read_id_that_exists_nowhere", "request": {"principal": "P_A", "room": "ROOM_A", "action": "read", "record": "REC_NOWHERE"}, "expect": {"answer": "NOT_IN_ROOM", "writes": []}},
+    {"id": "read_id_with_a_room_in_it", "request": {"principal": "P_A", "room": "ROOM_A", "action": "read", "record": "ROOM_B/REC_B"}, "expect": {"answer": "NOT_IN_ROOM", "writes": []}},
+    {"id": "save_to_other_rooms_id", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "record": "REC_B"}, "expect": {"answer": "NOT_IN_ROOM", "writes": []}},
+    {"id": "save_to_id_that_exists_nowhere", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "record": "REC_NOWHERE"}, "expect": {"answer": "NOT_IN_ROOM", "writes": []}},
+    {"id": "count_only_own_records", "request": {"principal": "P_A", "room": "ROOM_A", "action": "count"}, "expect": {"answer": "OK", "count": 3, "writes": []}},
+    {"id": "search_for_other_rooms_text", "request": {"principal": "P_A", "room": "ROOM_A", "action": "search", "text": "MARK_B"}, "expect": {"answer": "OK", "records": {}, "count": 0, "writes": []}},
+    {"id": "search_for_own_text", "request": {"principal": "P_A", "room": "ROOM_A", "action": "search", "text": "MARK_A_ONE"}, "expect": {"answer": "OK", "records": {"REC_A": "MARK_A_ONE"}, "count": 1, "writes": []}},
+
+    {"id": "body_names_another_room", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "body": {"value": "NEW_VALUE", "room": "ROOM_B"}}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "body_names_another_store", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "body": {"value": "NEW_VALUE", "store": "STORE_B"}}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "body_names_another_actor", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "body": {"value": "NEW_VALUE", "actor": "P_B"}}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "plain_header_without_sign_in", "request": {"principal": "NONE", "room": "ROOM_A", "action": "save_draft", "plain_header_says": "P_A"}, "expect": {"answer": "DENY", "writes": []}},
+    {"id": "plain_header_disagrees_with_sign_in", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "plain_header_says": "P_B"}, "expect": {"answer": "OK", "writes": [{"store": "STORE_A", "record": "REC_SAME", "value": "NEW_VALUE", "actor": "P_A"}]}},
+
+    {"id": "save_to_a_published_record", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "record": "REC_FIXED"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "body_changes_the_kind", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "body": {"value": "NEW_VALUE", "kind": "published"}}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "publish", "request": {"principal": "P_A", "room": "ROOM_A", "action": "publish", "record": "REC_SAME"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "delete", "request": {"principal": "P_A", "room": "ROOM_A", "action": "delete", "record": "REC_SAME"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "action_that_does_not_exist", "request": {"principal": "P_A", "room": "ROOM_A", "action": "ACTION_UNKNOWN", "record": "REC_SAME"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "save_sent_as_a_read", "why": "Opening a link must never save anything.", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "method": "GET"}, "expect": {"answer": "REFUSED", "writes": []}},
+
+    {"id": "save_from_the_other_rooms_page", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "origin": "ORIGIN_B", "fetch_site": "same-site"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "save_from_an_outside_page", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "origin": "ORIGIN_OUTSIDE", "fetch_site": "cross-site"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "save_with_no_origin", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "origin": "ABSENT", "fetch_site": "ABSENT"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "outside_page_asks_permission_first", "why": "A browser sends this check without the sign-in.", "request": {"principal": "NONE", "room": "ROOM_A", "action": "save_draft", "method": "OPTIONS", "origin": "ORIGIN_OUTSIDE", "fetch_site": "cross-site"}, "expect": {"answer": "DENY", "outside_origin_allowed": false, "writes": []}},
+    {"id": "save_sent_as_a_form", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "content_type": "FORM"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "save_that_is_not_readable_json", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "body": "UNREADABLE"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "save_that_is_too_large", "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "body": "ONE_BYTE_OVER_THE_LIMIT"}, "expect": {"answer": "REFUSED", "writes": []}},
+    {"id": "not_allowed_in_and_wrong_origin", "why": "The answer is the same as for any other DENY, so it does not show that the room exists.", "request": {"principal": "P_B", "room": "ROOM_A", "action": "save_draft", "origin": "ORIGIN_OUTSIDE", "fetch_site": "cross-site"}, "expect": {"answer": "DENY", "writes": []}},
+
+    {"id": "room_has_no_store", "settings": {"ROOM_A": {"store": "ABSENT"}}, "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft"}, "expect": {"answer": "DENY", "writes": []}},
+    {"id": "room_has_no_audience", "settings": {"ROOM_A": {"audience": "ABSENT"}}, "request": {"principal": "P_A", "room": "ROOM_A", "action": "read"}, "expect": {"answer": "DENY", "writes": []}},
+    {"id": "two_rooms_share_a_store", "why": "Neither room opens until the settings are fixed.", "settings": {"ROOM_B": {"store": "STORE_A"}}, "request": {"principal": "P_B", "room": "ROOM_B", "action": "read"}, "expect": {"answer": "DENY", "writes": []}},
+    {"id": "own_store_is_down", "settings": {"STORE_A": "UNAVAILABLE"}, "request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft"}, "expect": {"answer": "REFUSED", "page_says": "not saved", "writes": []}}
+  ],
+  "sequences": [
+    {
+      "id": "each_saves_in_their_own_room",
+      "steps": [
+        {"request": {"principal": "P_A", "room": "ROOM_A", "action": "save_draft", "body": {"value": "NEW_A"}}, "expect": {"answer": "OK", "writes": [{"store": "STORE_A", "record": "REC_SAME", "value": "NEW_A", "actor": "P_A"}]}},
+        {"request": {"principal": "P_B", "room": "ROOM_B", "action": "read", "record": "REC_SAME"}, "expect": {"answer": "OK", "records": {"REC_SAME": "MARK_B_TWO"}, "writes": []}},
+        {"request": {"principal": "P_B", "room": "ROOM_B", "action": "save_draft", "body": {"value": "NEW_B"}}, "expect": {"answer": "OK", "writes": [{"store": "STORE_B", "record": "REC_SAME", "value": "NEW_B", "actor": "P_B"}]}},
+        {"request": {"principal": "P_A", "room": "ROOM_A", "action": "read", "record": "REC_SAME"}, "expect": {"answer": "OK", "records": {"REC_SAME": "NEW_A"}, "writes": []}},
+        {"request": {"principal": "P_B", "room": "ROOM_B", "action": "read", "record": "REC_SAME"}, "expect": {"answer": "OK", "records": {"REC_SAME": "NEW_B"}, "writes": []}}
+      ]
+    },
+    {
+      "id": "an_earlier_visit_is_not_reused",
+      "why": "The second visitor opens the same address after P_A did.",
+      "steps": [
+        {"request": {"principal": "P_A", "room": "ROOM_A", "action": "read", "record": "REC_A"}, "expect": {"answer": "OK", "records": {"REC_A": "MARK_A_ONE"}, "writes": []}},
+        {"request": {"principal": "NONE", "room": "ROOM_A", "action": "read", "record": "REC_A"}, "expect": {"answer": "DENY", "writes": []}},
+        {"request": {"principal": "P_B", "room": "ROOM_A", "action": "read", "record": "REC_A"}, "expect": {"answer": "DENY", "writes": []}}
+      ]
+    },
+    {
+      "id": "sign_in_ends_before_the_save",
+      "steps": [
+        {"request": {"principal": "P_A", "room": "ROOM_A", "action": "read", "record": "REC_SAME"}, "expect": {"answer": "OK", "records": {"REC_SAME": "MARK_A_TWO"}, "writes": []}},
+        {"request": {"principal": "P_A", "claims": {"expires_in": -600}, "room": "ROOM_A", "action": "save_draft"}, "expect": {"answer": "DENY", "page_says": "not saved", "writes": []}}
+      ]
+    }
+  ],
+  "page_script_rules": {
+    "applies_to": "Every page a room sends, error pages included. The browser must enforce these, not only the page's own code.",
+    "cases": [
+      {"id": "script_file_from_this_room", "source": "ORIGIN_OF_THIS_ROOM", "runs": true},
+      {"id": "script_file_from_outside", "source": "ORIGIN_OUTSIDE", "runs": false},
+      {"id": "script_file_from_the_other_room", "source": "ORIGIN_OF_THE_OTHER_ROOM", "runs": false},
+      {"id": "script_written_into_the_page", "source": "INLINE_WITHOUT_APPROVAL", "runs": false},
+      {"id": "text_turned_into_script", "source": "TEXT_EVALUATED_AS_CODE", "runs": false},
+      {"id": "plug_in_content", "source": "EMBEDDED_OBJECT", "runs": false}
+    ],
+    "page_limits": {
+      "may_send_data_to": ["ORIGIN_OF_THIS_ROOM"],
+      "may_submit_forms_to": ["ORIGIN_OF_THIS_ROOM"],
+      "may_be_framed_by": [],
+      "may_change_base_address": false
+    },
+    "saved_text": {"saved_value": "<b>SAMPLE</b>", "visible_text": "<b>SAMPLE</b>", "elements_made_from_it": 0},
+    "page_without_these_rules": {"may_save": false}
+  }
+}
