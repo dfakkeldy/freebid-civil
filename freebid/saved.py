@@ -40,6 +40,7 @@ def _zero_lines(record):
 
 def job_from(record, *, zero_reasons=None):
     """Turn each saved line into one direct cost and the saved rate into the markup."""
+    require(isinstance(record, dict), "invalid_record")
     export_estimate(record)
     _check_digits(record)
     reasons = {} if zero_reasons is None else zero_reasons

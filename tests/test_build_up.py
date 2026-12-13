@@ -937,6 +937,41 @@ class ReviewFaults(Compare):
                                        "/items/7/activity/quantity": "700"})
                 self.assertEqual([row["reason"] for row in price(job)["warnings"]], ["delivered_tonnes_differ"])
 
+    def test_04_the_same_cost_is_found_however_it_is_split(self):
+        testing = ["859.20", "1145.60", "1575.20"]
+        lump = {"id": "samples", "kind": "unit_cost", "quantity": "1", "rate": testing}
+        boss = {"id": "boss", "kind": "hourly", "count": "1", "rate_per_hour": "47.90", "burden_rate": "0"}
+        paddles = price(fresh())["shared_costs"]["signs"]["components"]["paddles"]
+        flat = {"id": "flat", "kind": "unit_cost", "quantity": "1", "rate": paddles}
+        crew = {"/items/1/activity/production_per_hour": "0.4", "/shared_costs/supervision/days": "1",
+                "/shared_costs/supervision/resources/0/count": "2", "/items/1/resources/-": boss}
+        for name, changes in (("testing", {"/items/11/resources/-": lump}), ("supervision", crew),
+                              ("signs", {"/items/11/resources/-": flat})):
+            with self.subTest(shared=name):
+                result = accepted(change(fresh(), changes))
+                self.not_final(result, "same_cost_twice")
+                self.assertEqual({row["shared_cost"] for row in result["warnings"]}, {name})
+
+    def test_04_two_zero_costs_are_not_the_same_cost(self):
+        nothing = {"kind": "unit_cost", "quantity": "1", "rate": "0", "zero_rate_reason": "Lent for free",
+                   "zero_rate_reviewed": True}
+        job = change(fresh(), {"/items/11/resources/-": dict(nothing, id="lent"),
+                               "/shared_costs/testing/resources/-": dict(nothing, id="loan", quantity="2")})
+        result = accepted(job)
+        self.assertEqual(result["warnings"], [])
+        self.assertTrue(result["totals"]["final"])
+
+    def test_20_marks_and_words_must_be_the_right_type(self):
+        shared, own = "/shared_costs/testing/resources/0/", "/items/4/resources/0/"
+        for path in (shared + "same_cost_reviewed", shared + "zero_rate_reviewed", own + "zero_rate_reviewed"):
+            for value in ("yes", "true", 1):
+                with self.subTest(path=path, value=value), self.assertRaises(ValueError):
+                    price(change(fresh(), {path: value}))
+        for path in (shared + "same_cost_reason", own + "zero_rate_reason", "/items/4/activity/production_unit"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                price(change(fresh(), {path: 123}))
+        self.assertEqual(price(change(fresh(), {"/paid": "  "}))["warnings"], [])
+
     def test_15_our_quantity_is_compared_however_the_unit_is_typed(self):
         for unit in ("M2", "m2."):
             with self.subTest(unit=unit):

@@ -372,6 +372,12 @@ class SavedEstimate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "range_inverted"):
             check(load(made_up(**dict(ONE_ITEM, op="0.5 0.25 0.125"))))
 
+    def test_anything_but_a_record_is_refused(self):
+        for junk in (None, [], "bad", 5, True, b"{}"):
+            for use in (check, job_from):
+                with self.subTest(junk=junk, use=use.__name__), self.assertRaisesRegex(ValueError, "invalid_record"):
+                    use(junk)
+
     def test_changed_record_is_refused(self):
         record = load(EXAMPLE)
         record["lines"][0]["range"][0] = "101"

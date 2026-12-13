@@ -227,8 +227,11 @@ def _read_resource(row, docs, shared):
         result = _read_waiting(row, docs, gaps)
     else:
         result = _read_delivered(row, docs, gaps)
-    reason = row.get("same_cost_reason")
-    twice = not _blank(reason) and bool(text(reason, "reason")) and row.get("same_cost_reviewed") is True
+    for mark in ("zero_rate_reviewed", "same_cost_reviewed"):
+        _flag(row.get(mark), mark)
+    for reason in ("zero_rate_reason", "same_cost_reason"):
+        _one(row.get(reason), lambda words: text(words, "reason"))
+    twice = not _blank(row.get("same_cost_reason")) and row.get("same_cost_reviewed") is True
     return dict(result, id=row["id"], kind=kind, gaps=gaps, separate=twice)
 
 
@@ -256,6 +259,7 @@ def _read_activity(item):
     output = _note(gaps, _columns(work.get("production_per_hour"), nonnegative, falling=True), "missing_output")
     if output and 0 in output:
         gaps.append("zero_output")
+    _one(work.get("production_unit"), lambda written: text(written, "production unit"))
     if unit is not None and work.get("production_unit", unit) != unit:
         gaps.append("output_unit_differs")
     if broken_shift:
@@ -717,18 +721,18 @@ def _signoffs(lines):
 def _same_cost_twice(shared, items):
     """Find one cost typed both in an item and in a shared cost, also when covered_by was forgotten.
 
-    Goods match with or without their waste, since a lump quantity may hold either."""
+    The same dollars in all three columns match, however they are split. So do the same
+    hours or goods at the same rate, whatever the burden or waste on top."""
     def facts(r, work):
-        if r["gaps"]:
+        amount = _component(r, work)
+        if amount is None or not any(amount):
             return set()
+        found = {("dollars", amount)}
         if r["kind"] == "hourly":
-            return {("hours", r["count"], work["hours"], r["rate"])} if work["hours"] else set()
-        if r["kind"] == "unit_cost":
-            return {("goods", r["quantity"], r["rate"])}
-        if r["kind"] == "material" and work["quantity"]:
-            bought = tuple(map(_with_waste, work["quantity"], r["waste"]))
-            return {("goods", quantity, r["rate"]) for quantity in (work["quantity"], bought)}
-        return set()
+            found.add(("hours", tuple(n * h for n, h in zip(r["count"], work["hours"])), r["rate"]))
+        elif r["kind"] in ("unit_cost", "material"):
+            found.add(("goods", r["quantity"] if r["kind"] == "unit_cost" else work["quantity"], r["rate"]))
+        return found
 
     return [dict(reason="same_cost_twice", item=key, resource=own["id"], shared_cost=name, shared_resource=r["id"])
             for name, cost in shared.items() if cost["covered_by"] is None
@@ -953,4 +957,4 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         priced_items=[key for key, line in lines.items() if line["status"] == "priced"],
         buyer_form=_buyer_form(items, lines, sums, totals["form_total"]),
         signoffs=_signoffs(lines), pending=pending,
-        warnings=twice + _warnings(job["paid"], items, shared), state=state)
+        warnings=twice + _warnings(job["paid"] is True, items, shared), state=state)
