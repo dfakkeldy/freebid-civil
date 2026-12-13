@@ -304,14 +304,15 @@ def _read_item(item, docs):
     if "imported_amount" in item:
         require(basis != "build_up", "mixed_price_basis")
         result["amount"] = _columns(item["imported_amount"], _whole_cents)
+    # Other supplies are checked on every item, whatever becomes of them.
+    options = _read_resources(item.get("supply_options"), docs, ("delivered",), "invalid_supply_option")
     if basis == "imported_all_in":
-        # The price covers the whole line. Parts left on the item are ignored.
+        # The price covers the whole line. Parts and supplies left on the item are ignored.
         require("imported_amount" in item, "missing_imported_amount")
         _note(offer, result["amount"], "missing_amount")
     else:
-        result["resources"] = _read_resources(item.get("resources"), docs)
-        result["options"] = _read_resources(item.get("supply_options"), docs, ("delivered",), "invalid_supply_option")
-        require(not {r["id"] for r in result["options"]} & {r["id"] for r in result["resources"]},
+        result.update(resources=_read_resources(item.get("resources"), docs), options=options)
+        require(not {r["id"] for r in options} & {r["id"] for r in result["resources"]},
                 "invalid_supply_option")
     kinds = {r["kind"] for r in result["resources"]}
     result["work"] = _read_activity(item, kinds)
