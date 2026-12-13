@@ -67,7 +67,7 @@ class PublicCheckTests(unittest.TestCase):
 
     def test_opaque_data_even_with_new_digest(self):
         for path in ("rates.csv", "Plan.pdf", "export.db", "secrets.json",
-                     "tests/record_examples.json", "tests/progress_examples.json", "other.mjs"):
+                     "tests/record_examples.json", "tests/progress_examples.json", "tests/identity_examples.json", "other.mjs"):
             with self.subTest(path=path):
                 (self.root / path).parent.mkdir(exist_ok=True)
                 self.write(path, b"Canary")

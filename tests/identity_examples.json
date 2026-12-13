@@ -1,0 +1,387 @@
+{
+  "about": "Synthetic acceptance examples for fixed row and section IDs, and for comments that stay on the same row or section when a document changes.",
+  "how_to_read": {
+    "before": "The saved document. BASE means the document under base.",
+    "after": "The whole document as handed in to be saved. Sections and rows are in the order they will be shown.",
+    "new": "A row or section marked \"new\": true was added on purpose and has no ID yet.",
+    "$N1, $N2": "In expect, a newly given ID. It can be any value that is not in before, not in retired_ids, and not given to anything else. The examples do not choose an ID format.",
+    "ids": "The expected saved order: one entry for each section, with its row IDs in order.",
+    "comments_on": "What each comment points to after the save, with the label and text now found there.",
+    "comments": "BASE means the comments under base.",
+    "at": "Where every fault is. Sections and rows are counted from 1, in the order handed in."
+  },
+  "rules": [
+    "An ID is saved with the row or section. It is never worked out from position, printed label, title, text or quantity.",
+    "Only something marked new gets a new ID. Every other ID is unchanged.",
+    "Row IDs are unique in the whole document, so a row keeps its ID when it moves to another section. Section IDs are unique among sections.",
+    "A comment points to a kind (row or section) and an ID, never to a label or a position.",
+    "Printed labels may repeat, change or be absent. Titles may repeat.",
+    "A missing or repeated ID refuses the whole save. The saved document and its comments stay exactly as they were, and no ID is made up to repair it.",
+    "An ID that was removed is never used again."
+  ],
+  "base": {
+    "document": [
+      {"id": "sec_k3", "title": "Questions", "rows": [
+        {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+        {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+        {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+      ]},
+      {"id": "sec_w8", "title": "Quantities", "rows": [
+        {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+        {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+      ]}
+    ],
+    "comments": {
+      "C1": {"kind": "row", "id": "row_2m"},
+      "C2": {"kind": "row", "id": "row_x9"},
+      "C3": {"kind": "row", "id": "row_c6"},
+      "C4": {"kind": "section", "id": "sec_w8"}
+    }
+  },
+  "cases": [
+    {
+      "id": "saved_again_with_no_change",
+      "given": {"before": "BASE", "comments": "BASE", "after": "BASE"},
+      "expect": {"result": "saved", "new_ids": 0,
+        "ids": [["sec_k3", ["row_7q", "row_2m", "row_x9"]], ["sec_w8", ["row_4d", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-002", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": null, "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "2", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "row_added_in_the_middle_and_labels_renumbered",
+      "why": "L-002 now prints on the new row. C1 must follow its own row to L-003.",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"new": true, "label": "L-002", "text": "Sample fence height", "quantity": 2},
+          {"id": "row_2m", "label": "L-003", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 1,
+        "ids": [["sec_k3", ["row_7q", "$N1", "row_2m", "row_x9"]], ["sec_w8", ["row_4d", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-003", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": null, "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "2", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "added_row_is_an_exact_copy",
+      "why": "Same label, text and quantity as row_2m. They are still two rows.",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"new": true, "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 1,
+        "ids": [["sec_k3", ["$N1", "row_7q", "row_2m", "row_x9"]], ["sec_w8", ["row_4d", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-002", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": null, "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "2", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "rows_reordered_and_labels_renumbered",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null},
+          {"id": "row_2m", "label": "L-001", "text": "Sample path length", "quantity": 8},
+          {"id": "row_7q", "label": "L-002", "text": "Sample gate width", "quantity": 1}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_c6", "label": "1", "text": "Sample rail", "quantity": 6},
+          {"id": "row_4d", "label": "2", "text": "Sample post", "quantity": 4}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 0,
+        "ids": [["sec_k3", ["row_x9", "row_2m", "row_7q"]], ["sec_w8", ["row_c6", "row_4d"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-001", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": null, "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "1", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "row_moved_to_another_section",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_2m", "label": "2", "text": "Sample path length", "quantity": 8},
+          {"id": "row_c6", "label": "3", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 0,
+        "ids": [["sec_k3", ["row_7q", "row_x9"]], ["sec_w8", ["row_4d", "row_2m", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "2", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": null, "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "3", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "section_added_first_with_a_repeated_title",
+      "why": "The new section has the same title as sec_w8. C4 stays on sec_w8.",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"new": true, "title": "Quantities", "rows": [
+          {"new": true, "label": "1", "text": "Sample hinge", "quantity": 3}
+        ]},
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 2,
+        "ids": [["$N1", ["$N2"]], ["sec_k3", ["row_7q", "row_2m", "row_x9"]], ["sec_w8", ["row_4d", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-002", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": null, "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "2", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "sections_swapped_and_retitled",
+      "why": "The two titles change places as well, so a title cannot be used to find a section.",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_w8", "title": "Questions", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]},
+        {"id": "sec_k3", "title": "Quantities", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 0,
+        "ids": [["sec_w8", ["row_4d", "row_c6"]], ["sec_k3", ["row_7q", "row_2m", "row_x9"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-002", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": null, "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "2", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Questions"}}}
+    },
+    {
+      "id": "every_printed_label_is_the_same",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-001", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": "L-001", "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "L-001", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "L-001", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 0,
+        "ids": [["sec_k3", ["row_7q", "row_2m", "row_x9"]], ["sec_w8", ["row_4d", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-001", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": "L-001", "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "L-001", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "label_text_and_quantity_all_edited",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-090", "text": "Sample path area", "quantity": 12.5},
+          {"id": "row_x9", "label": "L-091", "text": "Sample note that now has a number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Measured quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": null, "text": "Sample rail", "quantity": 7}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 0,
+        "ids": [["sec_k3", ["row_7q", "row_2m", "row_x9"]], ["sec_w8", ["row_4d", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-090", "text": "Sample path area"},
+          "C2": {"id": "row_x9", "label": "L-091", "text": "Sample note that now has a number"},
+          "C3": {"id": "row_c6", "label": null, "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Measured quantities"}}}
+    },
+    {
+      "id": "added_moved_and_edited_in_one_save",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_c6", "label": "1", "text": "Sample long rail", "quantity": 6},
+          {"new": true, "label": "2", "text": "Sample rail", "quantity": 6},
+          {"id": "row_x9", "label": "3", "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_2m", "label": "L-001", "text": "Sample path length", "quantity": 9},
+          {"id": "row_4d", "label": "L-002", "text": "Sample post", "quantity": 4},
+          {"id": "row_7q", "label": "L-003", "text": "Sample gate width", "quantity": 1}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 1,
+        "ids": [["sec_w8", ["row_c6", "$N1", "row_x9"]], ["sec_k3", ["row_2m", "row_4d", "row_7q"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "label": "L-001", "text": "Sample path length"},
+          "C2": {"id": "row_x9", "label": "3", "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "1", "text": "Sample long rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "commented_row_removed",
+      "why": "C1 is kept and shown as being on a removed row. It does not move to the row that now prints L-002.",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_x9", "label": "L-002", "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "saved", "new_ids": 0, "retired_ids": ["row_2m"],
+        "ids": [["sec_k3", ["row_7q", "row_x9"]], ["sec_w8", ["row_4d", "row_c6"]]],
+        "comments_on": {
+          "C1": {"id": "row_2m", "removed": true},
+          "C2": {"id": "row_x9", "label": "L-002", "text": "Sample note with no number"},
+          "C3": {"id": "row_c6", "label": "2", "text": "Sample rail"},
+          "C4": {"id": "sec_w8", "title": "Quantities"}}}
+    },
+    {
+      "id": "removed_row_typed_in_again",
+      "why": "It looks the same as the removed row_2m, but it is a new row. The old comment does not attach to it.",
+      "given": {
+        "before": [
+          {"id": "sec_k3", "title": "Questions", "rows": [
+            {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1}
+          ]}
+        ],
+        "retired_ids": ["row_2m"],
+        "comments": {"C1": {"kind": "row", "id": "row_2m"}},
+        "after": [
+          {"id": "sec_k3", "title": "Questions", "rows": [
+            {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+            {"new": true, "label": "L-002", "text": "Sample path length", "quantity": 8}
+          ]}
+        ]},
+      "expect": {"result": "saved", "new_ids": 1, "retired_ids": ["row_2m"],
+        "ids": [["sec_k3", ["row_7q", "$N1"]]],
+        "comments_on": {"C1": {"id": "row_2m", "removed": true}}}
+    },
+    {
+      "id": "row_id_missing",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "refused", "reason": "missing_row_id", "at": [{"section": 1, "row": 2}], "saved_document": "before", "comments": "unchanged"}
+    },
+    {
+      "id": "row_id_blank",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": null, "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "refused", "reason": "missing_row_id", "at": [{"section": 1, "row": 1}, {"section": 1, "row": 3}], "saved_document": "before", "comments": "unchanged"}
+    },
+    {
+      "id": "section_id_missing",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "refused", "reason": "missing_section_id", "at": [{"section": 2}], "saved_document": "before", "comments": "unchanged"}
+    },
+    {
+      "id": "row_id_repeated_in_one_section",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_2m", "label": "L-003", "text": "Sample path width", "quantity": 2},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "refused", "reason": "repeated_row_id", "at": [{"section": 1, "row": 2}, {"section": 1, "row": 3}], "saved_document": "before", "comments": "unchanged"}
+    },
+    {
+      "id": "row_id_repeated_across_sections",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_w8", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6},
+          {"id": "row_2m", "label": "3", "text": "Sample path length", "quantity": 8}
+        ]}
+      ]},
+      "expect": {"result": "refused", "reason": "repeated_row_id", "at": [{"section": 1, "row": 2}, {"section": 2, "row": 3}], "saved_document": "before", "comments": "unchanged"}
+    },
+    {
+      "id": "section_id_repeated",
+      "given": {"before": "BASE", "comments": "BASE", "after": [
+        {"id": "sec_k3", "title": "Questions", "rows": [
+          {"id": "row_7q", "label": "L-001", "text": "Sample gate width", "quantity": 1},
+          {"id": "row_2m", "label": "L-002", "text": "Sample path length", "quantity": 8},
+          {"id": "row_x9", "label": null, "text": "Sample note with no number", "quantity": null}
+        ]},
+        {"id": "sec_k3", "title": "Quantities", "rows": [
+          {"id": "row_4d", "label": "1", "text": "Sample post", "quantity": 4},
+          {"id": "row_c6", "label": "2", "text": "Sample rail", "quantity": 6}
+        ]}
+      ]},
+      "expect": {"result": "refused", "reason": "repeated_section_id", "at": [{"section": 1}, {"section": 2}], "saved_document": "before", "comments": "unchanged"}
+    }
+  ]
+}
