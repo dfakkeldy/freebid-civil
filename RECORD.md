@@ -113,10 +113,14 @@ allocation choice. The calculator is responsible for distributing the cost.
 Call `price_basis(record, table, row)` when making a new cost line or shared cost.
 Set `table` to `"lines"` or `"shared_costs"`.
 Store the result as the row’s `basis`. The fingerprint covers the row itself,
-all issued items, facts and conflicts, and the shared pricing inputs. Do not regenerate it during save or on
-reopening a job. Equivalent decimal quantities such as 40 and 40.0 are the
-same. Changes to issued terms, measurement, match, shared sources, rates,
-crews, quotes or settings invalidate the old calculation. A binding compares
+its table, facts, conflicts and shared pricing inputs. It covers each item’s
+ID and, once both dimensions are known, its issued terms, measurement and
+match. Editing the description of an item that still lacks a unit or quantity
+does not invalidate other prices. Completing the item does.
+
+Keep the original fingerprint when saving or reopening a job. Equivalent
+decimal quantities such as 40 and 40.0 are the same. A change to a covered
+field, source, rate, crew, quote or setting invalidates the old calculation. A binding compares
 content. Restoring all the same inputs, including the revision, gives the same
 fingerprint. Advance the revision for a new issue of the same scope.
 

@@ -278,9 +278,32 @@ class Files(unittest.TestCase):
                 data = history(self.root, JOB, head)[-1]["data"]
                 self.assertEqual(export_estimate(data), raw)
                 self.assertEqual(data["totals"]["op"][0], format(decode(value, legacy=True), "f"))
-        for value in (b"1e-9999999", b"1e9999999"):
-            with self.assertRaises(ValueError):
+        for value in (b"1e-1075", b"1e309", b"1e-9999999", b"1e9999999"):
+            with self.assertRaisesRegex(ValueError, "legacy_number_range"):
                 import_estimate(JOB, RAW.replace(b"0.125", value))
+
+    def test_summary_keeps_smallest_difference_at_both_limits(self):
+        source = deepcopy(DATA["legacy_job"]["input"])
+        # A very large total plus one very small addend. Rounding the sum hides the difference.
+        source["direct"][0] = source["ecp"][0] = "large"
+        source["op_amt"][0] = "small"
+        raw = json.dumps(source).encode().replace(b'"large"', b"1e308").replace(b'"small"', b"1e-1074")
+        data = import_estimate(JOB, raw)
+        self.assertEqual(export_estimate(data), raw)
+        self.assertEqual(data["totals"]["direct"][0], "1" + "0" * 308)
+        self.assertIn(dict(field="ecp", scenario="low", saved_minus_sum="-0." + "0" * 1073 + "1"),
+                      data["differences"])
+
+    def test_missing_fields_are_not_explicit_unknowns(self):
+        for table, field, reason in (("items", "quantity", "missing_dimension_field"),
+                                     ("items", "unit", "missing_dimension_field"),
+                                     ("facts", "checker", "missing_checker_field")):
+            data = example_draft()
+            data.update(lines=[], shared_costs=[])
+            data["facts"][0]["label"] = "CLAIMED"
+            del data[table][0][field]
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, reason):
+                save(self.root, JOB, data, self.second)
 
     def test_unfinished_draft(self):
         data = example_draft()
@@ -318,6 +341,23 @@ class Files(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected_history_file"):
             history(self.root, JOB, self.second)
 
+    def test_cost_fingerprint_includes_table_name(self):
+        # Reconstruct the exact hashed object independently of the binding code.
+        def sha(value):
+            raw = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            return hashlib.sha256(raw.encode()).hexdigest()
+
+        data = example_draft()
+        item = data["items"][0]
+        issued = sha(dict(job=JOB, scope_revision=data["scope_revision"], pay_item=item,
+                          content=data["sources"][0]["sha256"]))
+        keys = ("settings", "sources", "rates", "crews", "quotes", "facts", "conflicts")
+        inputs = dict(issued={item["id"]: issued}, dependencies=sha({k: data[k] for k in keys}))
+        for table in ("lines", "shared_costs"):
+            row = data[table][0].copy()
+            saved = row.pop("basis")
+            self.assertEqual(saved, sha(dict(inputs=inputs, table=table, line=row)))
+
     def test_shared_cost_targets_and_table(self):
         data = example_draft()
         data["items"].append(dict(data["items"][0], id="10", number="10"))
@@ -326,9 +366,20 @@ class Files(unittest.TestCase):
         head = save(self.root, JOB, bind_costs(data), self.second)
         loaded = history(self.root, JOB, head)[-1]["data"]
         self.assertEqual(loaded["shared_costs"][0]["items"], ["2", "10"])
-        for targets in (["2", "no-such-item"], ["2", "2"], [], "2", [None]):
-            with self.subTest(targets=targets), self.assertRaises(ValueError):
-                save(self.root, JOB, changed(data, {"/shared_costs/0/items": targets}), head)
+        for targets, reason in ((["2", "no-such-item"], "unknown_item"),
+                                (["2", "2"], "duplicate_allocation"),
+                                ([], "missing_allocations"), ("2", "missing_allocations"),
+                                ([None], "missing_text")):
+            invalid = changed(data, {"/shared_costs/0/items": targets})
+            with self.subTest(targets=targets):
+                with self.assertRaisesRegex(ValueError, reason):
+                    price_basis(invalid, "shared_costs", invalid["shared_costs"][0])
+                with self.assertRaisesRegex(ValueError, reason):
+                    save(self.root, JOB, invalid, head)
+        with self.assertRaisesRegex(ValueError, "line_shape"):
+            price_basis(data, "lines", cost)
+        with self.assertRaisesRegex(ValueError, "line_shape"):
+            price_basis(data, "lines", dict(data["lines"][0], allocation="duplicate"))
         with self.assertRaisesRegex(ValueError, "ambiguous_shared_cost"):
             save(self.root, JOB, changed(data, {"/shared_costs/0/item": "2"}), head)
         moved = data["shared_costs"].pop()
@@ -359,6 +410,9 @@ class Files(unittest.TestCase):
         data["lines"][0]["quote_id"] = quote["id"]
         with self.assertRaisesRegex(ValueError, "inactive_quote"):
             save(self.root, JOB, bind_costs(data), self.second)
-        quote.update(status="included", valid_until="2031-02-04")
+        quote["status"] = "included"
+        with self.assertRaisesRegex(ValueError, "missing_expiry"):
+            save(self.root, JOB, bind_costs(data), self.second)
+        quote["valid_until"] = "2031-02-04"
         head = save(self.root, JOB, bind_costs(data), self.second)
         self.assertEqual(history(self.root, JOB, head)[-1]["data"], data)
