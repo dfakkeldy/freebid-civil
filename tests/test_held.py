@@ -408,6 +408,7 @@ class RandomHoles(unittest.TestCase):
             self.assertIn("held_line", totals["not_final"])
         else:
             self.assertEqual(totals["form_total"], totals["priced_subtotal"])
+            self.assertEqual(held["buyer_form"]["total"], add([[value] for value in shown])[0])
 
     def test_random_holes(self):
         rng, sorts, some_priced = random.Random(20261213), set(), 0
