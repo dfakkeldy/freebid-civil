@@ -83,7 +83,9 @@ than the supplied head needs reconciliation too. File digests identify the
 contents a reader used. Recheck external files against their digests before
 using them again.
 
-The original export is a read-only snapshot. Blank rate sources stop import.
+The original export is a read-only snapshot. Numeric projections allow up
+to 309 whole digits and 1,074 decimal places, covering finite binary64 exports
+while limiting the expansion of exponents. Blank rate sources stop import.
 The `differences` list records each saved amount minus its components without
 altering either. A historical date can be partial or unknown. Draft rate rows
 require a full calendar date and a separate paid-use decision.
@@ -97,7 +99,19 @@ use a source ID, revision and page. Include the source fingerprint even when
 the original document is stored elsewhere. An addendum is its own source.
 A possible match stays unresolved until a person settles it.
 
-Call `price_basis(record, row)` when making a new cost line or shared cost.
+A draft can record an explicit `null` unit or quantity on an unpriced item.
+An unchecked fact has a `null` checker. A verified fact needs a checker
+distinct from its reader. Use separate reader and checker identifiers even
+when both use the same tool. Only an included quote with a date and range
+can supply a cost line.
+
+A direct cost references one `item`. A shared cost references a nonempty
+`items` list of distinct pay item IDs and names the allocation method.
+All referenced items need a unit and quantity. This record preserves the
+allocation choice. The calculator is responsible for distributing the cost.
+
+Call `price_basis(record, table, row)` when making a new cost line or shared cost.
+Set `table` to `"lines"` or `"shared_costs"`.
 Store the result as the row’s `basis`. The fingerprint covers the row itself,
 all issued items, facts and conflicts, and the shared pricing inputs. Do not regenerate it during save or on
 reopening a job. Equivalent decimal quantities such as 40 and 40.0 are the

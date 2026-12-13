@@ -35,7 +35,9 @@ def verify(job, entries, head):
 def _read(directory):
     directory = Path(directory)
     require(directory.is_dir() and not directory.is_symlink(), "job_directory")
-    paths = sorted(p for p in directory.iterdir() if not p.name.startswith(".pending-"))
+    paths = sorted(p for p in directory.iterdir()
+                   if not p.name.startswith(".pending-")
+                   and not (p.name == ".DS_Store" and not p.is_symlink() and p.is_file()))
     entries = []
     for index, path in enumerate(paths, 1):
         require(path.name == f"{index:012d}.json" and not path.is_symlink() and path.is_file(),

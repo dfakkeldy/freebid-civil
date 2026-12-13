@@ -4,6 +4,10 @@ from decimal import Decimal, localcontext
 
 from .codec import canonical, decode, digest, nonblank, require
 
+# Bound expansion while admitting the full decimal expansion of a finite binary64.
+WHOLE_DIGITS = 309
+FRACTION_DIGITS = 1074
+
 SCENARIOS = ("low", "likely", "high")
 TOTALS = ("direct", "op", "op_amt", "ecp", "hst", "tap", "security")
 
@@ -11,8 +15,8 @@ TOTALS = ("direct", "op", "op_amt", "ecp", "hst", "tap", "security")
 def _decimal(value):
     require(type(value) in (int, Decimal), "invalid_legacy_number")
     value = Decimal(value)
-    require(value.is_finite() and value >= 0 and value.adjusted() < 24
-            and value.as_tuple().exponent >= -16, "legacy_number_range")
+    require(value.is_finite() and value >= 0 and value.adjusted() < WHOLE_DIGITS
+            and value.as_tuple().exponent >= -FRACTION_DIGITS, "legacy_number_range")
     return format(value, "f")
 
 
@@ -29,6 +33,7 @@ def _ref(pointer):
 def _differences(items, lines, totals):
     """Report residuals without recalculating historical prices."""
     differences = []
+
     def compare(name, actual, parts):
         delta = Decimal(actual) - sum(map(Decimal, parts))
         if delta:
@@ -38,7 +43,7 @@ def _differences(items, lines, totals):
     for line in lines:
         by_item[line["item"]].append(line["range"])
     with localcontext() as context:
-        context.prec = 60
+        context.prec = WHOLE_DIGITS + FRACTION_DIGITS + len(str(len(items) + len(lines))) + 1
         for i, scenario in enumerate(SCENARIOS):
             compare("items", totals["direct"][i], (r["range"][i] for r in items))
             compare("ecp", totals["ecp"][i], (totals["direct"][i], totals["op_amt"][i]))

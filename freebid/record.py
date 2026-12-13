@@ -95,8 +95,12 @@ def _review(data, docs):
         require(row.get("relation") in ("same", "possible", "different"), "notice_relation")
         _texts(row, "identifier", "stage")
     for row in data["facts"]:
-        _texts(row, "statement", "reader", "checker", "label")
+        _texts(row, "statement", "reader", "label")
         require(row["label"] in LABELS, "unknown_label")
+        require("checker" in row, "missing_checker_field")
+        if row["label"] == "VERIFIED" or row["checker"] is not None:
+            checker = nonblank(row["checker"])
+            require(checker.strip().casefold() != row["reader"].strip().casefold(), "self_check")
         if row["label"] == "PLACEHOLDER":
             _texts(row, "basis_label")
             require(row["basis_label"] in LABELS - {"PLACEHOLDER"}, "placeholder_basis")
@@ -115,7 +119,8 @@ def _review(data, docs):
         if row.get("valid_until") is not None:
             _day(row["valid_until"])
         if row["status"] == "included":
-            _day(row.get("valid_until"))
+            require(row.get("valid_until") is not None, "missing_expiry")
+        if row["status"] == "included" or row.get("range") is not None:
             _amounts(row)
 
 
@@ -146,46 +151,67 @@ def _dependencies(data):
 
 
 def _inputs(data, items, docs):
-    issued = {key: _issued(data["job"], data["scope_revision"], item, docs)
-              for key, item in items.items()}
+    issued = {}
+    for key, item in items.items():
+        _texts(item, "number", "description")
+        require("quantity" in item and "unit" in item, "missing_dimension_field")
+        if item["quantity"] is not None:
+            positive(item["quantity"])
+        if item["unit"] is not None:
+            nonblank(item["unit"])
+        if item["quantity"] is None or item["unit"] is None:
+            issued[key] = None
+        else:
+            issued[key] = _issued(data["job"], data["scope_revision"], item, docs)
     return dict(issued=issued, dependencies=_dependencies(data))
 
 
-def _binding(inputs, row):
-    require(row["item"] in inputs["issued"], "unknown_item")
-    return digest(dict(inputs=inputs, line={k: v for k, v in row.items() if k != "basis"}))
+def _binding(inputs, table, row):
+    if table == "shared_costs":
+        require("item" not in row, "ambiguous_shared_cost")
+        _texts(row, "allocation")
+        targets = row.get("items")
+        require(isinstance(targets, list) and targets, "missing_allocations")
+    else:
+        require(table == "lines" and "items" not in row and "allocation" not in row, "line_shape")
+        targets = [row.get("item")]
+    for key in targets:
+        require(nonblank(key) in inputs["issued"], "unknown_item")
+        require(inputs["issued"][key] is not None, "unpriced_item")
+    require(len(set(targets)) == len(targets), "duplicate_allocation")
+    return digest(dict(inputs=inputs, table=table, line={k: v for k, v in row.items() if k != "basis"}))
 
 
-def price_basis(data, row):
-    """Bind an explicitly reviewed cost row to its complete pricing inputs."""
-    return _binding(_inputs(data, _rows(data, "items"), _source_index(data["sources"])), row)
+def price_basis(data, table, row):
+    """Bind an explicitly reviewed cost row to its table and complete pricing inputs."""
+    inputs = _inputs(data, _rows(data, "items"), _source_index(data["sources"]))
+    return _binding(inputs, table, row)
 
 
 def _pricing(data, tables, docs):
+    inputs = _inputs(data, tables["items"], docs)
     for item in data["items"]:
-        _texts(item, "number", "description", "unit")
-        positive(item.get("quantity"))
         measure = item.get("measurement")
         if measure is not None:
             _texts(measure, "sheet", "sum")
             _resolve(measure.get("source"), docs)
-            if positive(measure.get("quantity")) != positive(item["quantity"]):
+            measured = positive(measure.get("quantity"))
+            if item["quantity"] is not None and measured != positive(item["quantity"]):
                 _texts(measure, "difference_note")
         match = item.get("match")
         if match is not None:
             _texts(match, "scope", "model")
             _resolve(match.get("source"), docs)
-    inputs = _inputs(data, tables["items"], docs)
     for key in ("lines", "shared_costs"):
         for row in data[key]:
-            _texts(row, "name", "working", "basis", "item")
+            _texts(row, "name", "working", "basis")
             _amounts(row)
-            require(row["basis"] == _binding(inputs, row), "stale_basis")
+            require(row["basis"] == _binding(inputs, key, row), "stale_basis")
             for field, table in (("rate_id", "rates"), ("crew_id", "crews"), ("quote_id", "quotes")):
                 if field in row:
                     require(nonblank(row[field]) in tables[table], "unknown_reference")
-            if key == "shared_costs":
-                _texts(row, "allocation")
+            if "quote_id" in row:
+                require(tables["quotes"][row["quote_id"]]["status"] == "included", "inactive_quote")
 
 
 def validate(job, data):

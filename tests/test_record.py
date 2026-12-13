@@ -8,7 +8,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from freebid.history import Head, canonical, decode, history, save, verify
-from freebid.record import basis, check_basis, draft, validate
+from freebid.record import basis, check_basis, draft, price_basis, validate
 from freebid.legacy import export_estimate, import_estimate
 
 FIXTURE = Path(__file__).with_name("record_examples.json").read_bytes()
@@ -120,8 +120,6 @@ class IndependentExamples(unittest.TestCase):
 
 
 def example_draft():
-    from freebid.record import price_basis
-
     base = DATA["binding"]["base"]
     record = draft(JOB, base["scope_revision"])
     record["sources"] = [dict(base["sources"][0], kind="document")]
@@ -149,11 +147,16 @@ def example_draft():
     record["lines"] = [dict(id="apply", name="Apply", item="2",
                             working="40 m of tape", rate_id=rate["id"], crew_id="crew",
                             range=["100", "130", "160"], source=ref)]
-    record["shared_costs"] = [dict(id="cleanup", name="Cleanup", item="2",
+    record["shared_costs"] = [dict(id="cleanup", name="Cleanup", items=["2"],
                                    working="Allowance", allocation="single item",
                                    range=["80", "110", "220"], source=ref)]
-    for row in record["lines"] + record["shared_costs"]:
-        row["basis"] = price_basis(record, row)
+    return bind_costs(record)
+
+
+def bind_costs(record):
+    for table in ("lines", "shared_costs"):
+        for row in record[table]:
+            row["basis"] = price_basis(record, table, row)
     return record
 
 
@@ -176,7 +179,8 @@ class DraftChecks(unittest.TestCase):
         for key, value in (("/facts/0/label", "CERTAIN"), ("/facts/0/label", "PLACEHOLDER"),
                            ("/items/0/measurement/quantity", "45"), ("/quotes/0/status", "included"),
                            ("/requirements/0/status", True), ("/conflicts/0/other_source", None),
-                           ("/crews/0/members/0/rate_id", "missing"), ("/items/0/measurement/source", {})):
+                           ("/crews/0/members/0/rate_id", "missing"), ("/items/0/measurement/source", {}),
+                           ("/items/0/match/source", None)):
             with self.subTest(path=key), self.assertRaises(ValueError):
                 validate(JOB, changed(sample, {key: value}))
 
@@ -193,7 +197,7 @@ class DraftChecks(unittest.TestCase):
         for edits in ({"/items/0/quantity": "80", "/items/0/measurement/difference_note": "changed"},
                       {"/items/0/unit": "each"}, {"/items/0/description": "new words"},
                       {"/scope_revision": "S2"}, {"/crews/0/output_per_shift": "20"},
-                      {"/settings/precision": 3}, {"/rates/0/range": ["3", "4", "5"]}):
+                      {"/quotes/0/scope": "changed"}, {"/settings/precision": 3}, {"/rates/0/range": ["3", "4", "5"]}):
             for key in ("lines", "shared_costs"):
                 with self.subTest(table=key, edits=edits), self.assertRaisesRegex(ValueError, "stale_basis"):
                     revised = changed(sample, edits)
@@ -264,3 +268,97 @@ class Files(unittest.TestCase):
             heads = [head for head in pool.map(attempt, ("A", "B")) if head]
         self.assertEqual(len(heads), 1)
         self.assertEqual(len(history(self.root, JOB, heads[0])), 3)
+
+    def test_saved_float_precision(self):
+        head = self.second
+        for value in ("0.08333333333333333", "0.07692307692307693", "0.30000000000000004", "5e-324"):
+            with self.subTest(value=value):
+                raw = RAW.replace(b"0.125", value.encode())
+                head = save(self.root, JOB, import_estimate(JOB, raw), head)
+                data = history(self.root, JOB, head)[-1]["data"]
+                self.assertEqual(export_estimate(data), raw)
+                self.assertEqual(data["totals"]["op"][0], format(decode(value, legacy=True), "f"))
+        for value in (b"1e-9999999", b"1e9999999"):
+            with self.assertRaises(ValueError):
+                import_estimate(JOB, RAW.replace(b"0.125", value))
+
+    def test_unfinished_draft(self):
+        data = example_draft()
+        data.update(lines=[], shared_costs=[])
+        data["items"][0].update(quantity=None, unit=None)
+        data["facts"][0].update(label="CLAIMED", checker=None)
+        head = save(self.root, JOB, data, self.second)
+        self.assertEqual(history(self.root, JOB, head)[-1]["data"], data)
+        data["facts"][0]["label"] = "NOT FOUND"
+        validate(JOB, data)
+        data["facts"][0]["label"] = "VERIFIED"
+        for checker in (None, " ", data["facts"][0]["reader"]):
+            data["facts"][0]["checker"] = checker
+            with self.assertRaises(ValueError):
+                save(self.root, JOB, data, head)
+
+    def test_revalidate_on_reopen(self):
+        last = max(self.root.iterdir())
+        original = last.read_bytes()
+        last.write_bytes(original + b" ")
+        with self.assertRaisesRegex(ValueError, "noncanonical_entry"):
+            history(self.root, JOB, self.second)
+        forged = decode(original)
+        forged["data"]["sources"] = []
+        forged.pop("digest")
+        forged["digest"] = hashlib.sha256(canonical(forged)).hexdigest()
+        last.write_bytes(canonical(forged) + b"\n")
+        with self.assertRaisesRegex(ValueError, "missing_source"):
+            history(self.root, JOB, Head(2, forged["digest"]))
+
+    def test_finder_metadata(self):
+        (self.root / ".DS_Store").write_bytes(b"metadata")
+        self.assertEqual(len(history(self.root, JOB, self.second)), 2)
+        (self.root / "stray.json").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "unexpected_history_file"):
+            history(self.root, JOB, self.second)
+
+    def test_shared_cost_targets_and_table(self):
+        data = example_draft()
+        data["items"].append(dict(data["items"][0], id="10", number="10"))
+        cost = data["shared_costs"][0]
+        cost.update(items=["2", "10"], allocation="proportional")
+        head = save(self.root, JOB, bind_costs(data), self.second)
+        loaded = history(self.root, JOB, head)[-1]["data"]
+        self.assertEqual(loaded["shared_costs"][0]["items"], ["2", "10"])
+        for targets in (["2", "no-such-item"], ["2", "2"], [], "2", [None]):
+            with self.subTest(targets=targets), self.assertRaises(ValueError):
+                save(self.root, JOB, changed(data, {"/shared_costs/0/items": targets}), head)
+        with self.assertRaisesRegex(ValueError, "ambiguous_shared_cost"):
+            save(self.root, JOB, changed(data, {"/shared_costs/0/item": "2"}), head)
+        moved = data["shared_costs"].pop()
+        moved.pop("allocation")
+        moved.pop("items")
+        moved["item"] = "2"
+        data["lines"].append(moved)
+        with self.assertRaisesRegex(ValueError, "stale_basis"):
+            save(self.root, JOB, data, head)
+
+    def test_costs_require_known_units_and_quantities(self):
+        for field in ("quantity", "unit"):
+            data = example_draft()
+            data["items"].append(dict(data["items"][0], id="10", number="10", **{field: None}))
+            head = save(self.root, JOB, bind_costs(data), self.second)
+            for path, value in (("/lines/0/item", "10"), ("/shared_costs/0/items", ["2", "10"])):
+                with self.subTest(field=field, path=path), self.assertRaisesRegex(ValueError, "unpriced_item"):
+                    save(self.root, JOB, changed(data, {path: value}), head)
+            self.second = head
+
+    def test_quote_range_and_use(self):
+        data = example_draft()
+        quote = data["quotes"][0]
+        quote.update(status="answered", range=["9", "x", "1"])
+        with self.assertRaises(ValueError):
+            save(self.root, JOB, bind_costs(data), self.second)
+        quote["range"] = data["rates"][0]["range"]
+        data["lines"][0]["quote_id"] = quote["id"]
+        with self.assertRaisesRegex(ValueError, "inactive_quote"):
+            save(self.root, JOB, bind_costs(data), self.second)
+        quote.update(status="included", valid_until="2031-02-04")
+        head = save(self.root, JOB, bind_costs(data), self.second)
+        self.assertEqual(history(self.root, JOB, head)[-1]["data"], data)
