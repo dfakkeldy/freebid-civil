@@ -49,7 +49,15 @@ off the form. A missing cost remains unknown even when the offer is known.
 
 Keep the returned `state` and pass it to `price` on the next edit. Use
 `bind_issued(job, draft)` to check the items and source revisions against
-a [saved record](RECORD.md) first. A changed issued item needs repricing and
-a separate acceptance step. A narrow range lists the items to revisit and
+a [saved record](RECORD.md) first. Retain the unbound job for each new
+revision. When a measurement is recorded, supply it as the likely value of
+`our_quantity`. A missing or conflicting measurement stops binding.
+A changed issued item needs repricing and a separate acceptance step.
+Changing the whole scope revision reopens every item. A narrow range lists the items to revisit and
 stays provisional. The caller must verify the sources, supply the policy and
-decide who may accept a draft. No action here files or publishes a bid.
+decide who may accept a draft.
+
+`final` describes the calculation only. Review `below_cost` separately.
+A price below cost needs a loss acknowledgement before close, even after
+the calculation has been accepted. No action here grants that permission,
+files or publishes a bid.

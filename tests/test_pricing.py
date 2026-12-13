@@ -330,3 +330,76 @@ class PricingChecks(unittest.TestCase):
         self.assertEqual(revised["lines"]["x"]["held"], "stale_price")
         self.assertEqual(revised["lines"]["y"], initial["lines"]["y"])
         self.assertEqual(revised["totals"]["priced_subtotal"], initial["lines"]["y"]["form"])
+
+    def test_ineligible_offers_do_not_win(self):
+        job = schedule()
+        offers = job["items"]["x"]["offers"]
+        offers.extend([
+            dict(id="other", kind="client_job", client=job["client"], job="another",
+                 all_in=False, range=["1"] * 3),
+            dict(id="future", kind="client_past", client=job["client"], saved_on="2099-12-31",
+                 all_in=False, range=["2"] * 3),
+        ])
+        line = price(job)["lines"]["x"]
+        self.assertEqual(line["offer"], "row")
+        self.assertEqual(line["passed_over"], {"other": "other_job", "future": "future_rate"})
+
+    def test_payment_guard_reasons(self):
+        job = schedule()
+        item = job["items"]["x"]
+        item["our_quantity"] = dict(range=["1"] * 3, label="VERIFIED", unit="pair")
+        with self.assertRaisesRegex(ValueError, "unit_mismatch"):
+            price(job)
+        job["items"]["x"] = dict(words="Fixed amount", pay="fixed_sum", unit="lot",
+                                 quantity="1", amount="10.001")
+        with self.assertRaisesRegex(ValueError, "fractional_cent"):
+            price(job)
+        first = reviewed(schedule())
+        for field in ("client", "id"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "wrong_job"):
+                price(dict(schedule(), **{field: "other"}), first["state"])
+
+    def test_record_measurement_cannot_disappear(self):
+        job = schedule()
+        record = draft(job["id"], "initial")
+        ref = dict(id="drawing", revision="a", page="1")
+        record["sources"].append(dict(id="drawing", revision="a", kind="document",
+                                      sha256=digest(b"example")))
+        measurement = dict(quantity="7", unit="block", sheet="A", sum="5 + 2",
+                           difference_note="Include the extension", source=ref)
+        record["items"].append(dict(id="x", number="1", description="Count blocks", unit="block",
+                                    quantity="1", source=ref, measurement=measurement))
+        for supplied in (None, "6"):
+            if supplied:
+                job["items"]["x"]["our_quantity"] = dict(range=[supplied] * 3, unit="block",
+                                                           label="INFERRED", note="Extend to fence")
+            with self.subTest(supplied=supplied), self.assertRaisesRegex(ValueError, "measurement_mismatch"):
+                bind_issued(job, record)
+        job["items"]["x"]["our_quantity"]["range"] = ["6", "7.0", "8"]
+        wrong = deepcopy(record)
+        wrong["items"][0]["measurement"]["unit"] = "pair"
+        with self.assertRaisesRegex(ValueError, "measurement_mismatch"):
+            bind_issued(job, wrong)
+        bound = bind_issued(job, record)
+        line = reviewed(bound)["lines"]["x"]
+        self.assertEqual(line["cost"][1], "21.00")
+        self.assertEqual(line["form"][1], "3.00")
+        with self.assertRaisesRegex(ValueError, "scope_mismatch"):
+            bind_issued(bound, dict(record, scope_revision="reissued"))
+        stale = deepcopy(bound)
+        stale["items"]["x"]["source_revision"] = "obsolete"
+        with self.assertRaisesRegex(ValueError, "source_mismatch"):
+            bind_issued(stale, record)
+        revised = bind_issued(job, dict(record, scope_revision="reissued"))
+        self.assertEqual(price(revised, reviewed(bound)["state"])["lines"]["x"]["held"], "stale_price")
+
+    def test_scope_change_alone_holds_the_price(self):
+        job = schedule()
+        before = reviewed(dict(job, scope_revision="first"))
+        revised = price(dict(job, scope_revision="second"), before["state"])
+        self.assertEqual(revised["lines"]["x"]["held"], "stale_price")
+
+    def test_no_known_cost_is_not_zero(self):
+        job = schedule()
+        job["items"]["x"]["offers"] = []
+        self.assertIsNone(price(job)["totals"]["known_cost"])

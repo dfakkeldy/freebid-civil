@@ -107,7 +107,8 @@ def _job(job):
 def bind_issued(job, draft):
     """Check issued terms and item coverage. Return a new, source-bound input.
 
-    This binds issued items only. The caller supplies the matching measurements,
+    Retain the unbound job for later revisions. A recorded measurement must
+    match the likely quantity. The caller supplies the remaining scenarios,
     offers, their revisions and rights, and the policy for the pricing date.
     """
     _job(job)
@@ -122,6 +123,15 @@ def bind_issued(job, draft):
         require(isinstance(item, dict), "missing_item")
         require(item.get("words") == row["description"] and item.get("unit") == row["unit"]
                 and positive(item.get("quantity")) == positive(row["quantity"]), "issued_mismatch")
+        measurement = row.get("measurement")
+        if measurement is not None:
+            supplied = item.get("our_quantity")
+            require(item.get("pay") in ("measured", "lump_sum") and isinstance(supplied, dict),
+                    "measurement_mismatch")
+            likely = _measurement(item, positive(row["quantity"]))[1]
+            unit = supplied.get("unit", item["unit"])
+            require(likely == positive(measurement["quantity"]) and
+                    measurement.get("unit", unit) == unit, "measurement_mismatch")
         revision = issued_basis(job["id"], scope, row, draft["sources"])
         require(item.get("source_revision", revision) == revision, "source_mismatch")
         items[key] = dict(item, source_revision=revision)
@@ -302,7 +312,8 @@ def _totals(job, policy, lines, pending):
     if pending:
         reasons.append("new_price_not_accepted")
 
-    known = _sum(line.cost for line in lines.values() if line.cost is not None)
+    costs = [line.cost for line in lines.values() if line.cost is not None]
+    known = _sum(costs) if costs else None
     subtotal = _sum(line.form for line in lines.values() if line.form is not None)
     complete_cost = all(line.cost is not None for line in lines.values())
     below = [key for key, line in lines.items()
