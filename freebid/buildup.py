@@ -157,8 +157,8 @@ def _read_delivered(row, docs, gaps):
 
 
 def _read_resource(row, docs):
-    require(isinstance(row, dict) and row.get("kind") in _RESOURCE_FIELDS, "unknown_resource")
-    kind = row["kind"]
+    kind = row.get("kind")
+    require(isinstance(kind, str) and kind in _RESOURCE_FIELDS, "unknown_resource")
     extra = " sensitivity_km" if kind == "delivered" else ""
     _fields(row, "id kind " + _RESOURCE_FIELDS[kind], _ZERO + extra)
     gaps = []

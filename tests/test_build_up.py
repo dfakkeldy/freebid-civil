@@ -422,6 +422,36 @@ class RulesTheFileLeavesThin(Compare):
         result = price(change(fresh(), {"/shared_costs/signs/hours_per_day": None}))
         self.assertEqual(result["holds"], [dict(shared_cost="signs", reason="missing_hours_per_day")])
 
+    def test_no_blank_ever_reaches_the_form(self):
+        """Blank every figure and word behind the form, one at a time."""
+        def leaves(value, path):
+            rows = value.items() if isinstance(value, dict) else enumerate(value)
+            for key, child in rows:
+                where = f"{path}/{key}"
+                if isinstance(child, (dict, list)) and child:
+                    yield from leaves(child, where)
+                elif isinstance(child, str):
+                    yield where
+
+        job = fresh()
+        wanted = [where for part in ("markup_rate", "items", "buyer_fixed", "shared_costs")
+                  for where in leaves(job[part], "/" + part)]
+        held = refused = 0
+        for where in wanted:
+            with self.subTest(blank=where):
+                try:
+                    result = price(change(fresh(), {where: None}))
+                except ValueError:
+                    refused += 1
+                    continue
+                self.assertTrue(result["holds"])
+                self.assertIsNone(result["totals"]["form_total"])
+                self.assertIsNone(result["totals"]["our_cost"])
+                held += 1
+        self.assertGreater(held, 200)
+        self.assertGreater(refused, 100)
+        self.assertEqual(held + refused, len(wanted))
+
     def test_impossible_values_are_refused(self):
         wait = "/items/8/resources/4/"
         for changes, reason in (
@@ -446,6 +476,7 @@ class RulesTheFileLeavesThin(Compare):
                 ({"/items/4/override": "80.00"}, "invalid_fields_allocation_id"),
                 ({"/items/4/resources/0/kind": "percent_of_price"}, "unknown_resource"),
                 ({"/shared_costs/signs/resources/0/kind": "percent_of_price"}, "unknown_resource"),
+                ({"/items/4/resources/0/kind": ["hourly"]}, "unknown_resource"),
                 ({"/shared_costs/testing/targets": ["4", "12"]}, "target_takes_no_shared_cost"),
                 ({"/shared_costs/testing/targets": ["4", "F1"]}, "unknown_target"),
                 ({"/buyer_fixed/F1/amount": "10.005"}, "fractional_cent"),
