@@ -1,13 +1,13 @@
 # Project progress
 
-**Planning only.** No released version. The maintainer owns this register. The pull request author supplies evidence. Each pull request is its own live record, including documentation, setup, fixes, reverts, abandoned and external contributions.
+**Local pricing is in development.** No released version. The maintainer owns this register. The pull request author supplies evidence. Each pull request is its own live record, including documentation, setup, fixes, reverts, abandoned and external contributions.
 
 ## Work and proof
 
 | Stage | Owner | State | Evidence or next proof |
 | --- | --- | --- | --- |
 | 0 · Proposal | Maintainer | Written | [34-page guide](Plan.pdf), [acceptance contract](Contract.md) and [language decision](Language.md) |
-| 1 · Local pricing | Pricing lead | Awaiting authorization | Local P vectors and U/R. Measure the language baseline before any switch. |
+| 1 · Local pricing | Pricing lead | In development | Python examples from section P. Local entry, recovery and the full release tests remain open. |
 | 2 · Imports and source links | Migration lead | Awaiting evidence | M, D and local H1–H3 with an approved layout and zero unexplained cents |
 | 3 · Team job | Service lead | Awaiting authorization | C, I and team R on two real sessions |
 | 3b · Desk and MCP | Service and interface leads | Awaiting authorization | [Desk and agent gates](Desk.md) on the actual transports, including revoked closeout and shared H1–H3 |
@@ -28,7 +28,7 @@ Before merge check that the tracker matches the latest head and that the affecte
 
 ## Revision map · 12 December 2026
 
-The [illustrated guide](Plan.pdf) adds history through outcome, traffic pricing, the later model and a blind trial. The four earlier notes map to pp. 2, 18 and 24 and [three edit classes](Language.md). [Desk](Desk.md) owns permissions and [Contract](Contract.md) owns failure tests. All rows below await demonstration. The stage owner above owns each test. Stage 4 must join the earlier proofs on one permitted case, including receipt and subsequent correction. Documentation is the only current deliverable.
+The [illustrated guide](Plan.pdf) adds history through outcome, traffic pricing, the later model and a blind trial. The four earlier notes map to pp. 2, 18 and 24 and [three edit classes](Language.md). [Desk](Desk.md) owns permissions and [Contract](Contract.md) owns failure tests. All rows below await demonstration. The stage owner above owns each test. Stage 4 must join the earlier proofs on one permitted case, including receipt and subsequent correction. This table preserves the original proposal.
 
 | Workflow | Stage and reason | Evidence required before moving on |
 |---|---|---|

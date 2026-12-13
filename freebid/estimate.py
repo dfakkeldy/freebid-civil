@@ -1,0 +1,268 @@
+"""Local section P arithmetic. These calculations do not grant release authority."""
+
+import hashlib
+import json
+from fractions import Fraction
+
+from .resources import Hold, cents, component, money, nonnegative, number, positive
+
+
+def _require(condition, reason):
+    if not condition:
+        raise Hold(reason)
+
+
+def text(value, field):
+    _require(isinstance(value, str) and value.strip() == value and 0 < len(value) <= 300
+             and value.isprintable() and not value.startswith(("=", "+", "-", "@", "#"))
+             and "<" not in value and ">" not in value, "invalid text " + field)
+    return value
+
+
+def _fingerprint(record):
+    return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def display(value):
+    if value is None:
+        return "Unknown"
+    return "-$" + value[1:] if value.startswith("-") else "$" + value
+
+
+def _cash(value):
+    exact = nonnegative(value)
+    _require((exact * 100).denominator == 1, "fractional_cent")
+    return int(exact * 100)
+
+
+def _allocate(pool, costs):
+    """Distribute whole cents only, with ties decided by stable UTF-8 IDs."""
+    total = sum(costs.values())
+    _require(not pool or total, "indirect_pool_without_positive_base")
+    exact = {key: Fraction(pool * cost, total or 1) for key, cost in costs.items()}
+    shares = {key: int(value) for key, value in exact.items()}
+    order = sorted(costs, key=lambda key: (shares[key] - exact[key], key.encode()))
+    for key in order[:pool - sum(shares.values())]:
+        shares[key] += 1
+    return exact, shares
+
+
+def _direct(line, row, confirmed):
+    quantity = number(line.get("pay_quantity"))
+    _require(quantity > 0, "nonpositive_pay_quantity")
+    _require(isinstance(line.get("unit"), str) and line["unit"].strip(), "missing_unit")
+    _require(line["unit"] != "lump sum" or quantity == 1, "lump_sum_quantity_must_be_one")
+    if "basis_quantity" in line and quantity != number(line["basis_quantity"]):
+        row.update(original_quantity=line["basis_quantity"], proposed_quantity=line["pay_quantity"],
+                   history_amount=line.get("imported_amount"))
+        raise Hold("quantity_changed_since_basis")
+    if line["price_basis"] == "imported_all_in":
+        _require("resources" not in line, "mixed_price_basis")
+        amount = _cash(line.get("imported_amount"))
+        if "imported_buckets" in line:
+            _require(sum(map(_cash, line["imported_buckets"])) == amount, "import_mismatch")
+        _require(amount > 0, "zero_rate_needs_reason_and_review")
+        row["pricing_target"] = money(amount)
+        if "loaded_cost" in line:
+            row["loaded_cost"] = money(_cash(line["loaded_cost"]))
+        return
+    _require(line["price_basis"] == "build_up" and "imported_amount" not in line, "unknown_price_basis")
+    _require(line.get("resources"), "missing_resources")
+    parts = row["components"] = {}
+    for resource in line["resources"]:
+        key = text(resource.get("id"), "resource")
+        _require(key not in parts, "duplicate_resource")
+        try:
+            result = component(line, resource, confirmed)
+        except Hold:
+            parts[key] = None
+            row["failed_resource"] = key
+            raise
+        parts[key] = result.pop("component_cost")
+        if "hours" in result:
+            row["crew_hours"] = result["crew_hours"]
+        if "haul_timing" in result:
+            _require("haul_timing" not in row, "multiple_fleet_quotes")
+            row.update(result)
+    row["direct_cost"] = money(sum(map(_cash, parts.values())))
+
+
+def _override(line, row, quantity, holds, signoffs):
+    key = row["allocation_id"]
+    edit = line["override"]
+    text(edit.get("reason"), "override reason")
+    offer = _cash(edit.get("offered_rate"))
+    _require(offer > 0, "zero_rate_needs_reason_and_review")
+    bound = dict(pay_quantity=quantity, loaded_cost=row["loaded_cost"])
+    if line["price_basis"] == "imported_all_in":
+        bound["source_revision"] = text(line.get("source_revision"), "import revision")
+    else:
+        bound["allocated_indirect"] = row["allocated_indirect"]
+    previous = edit.get("bound_to")
+    if isinstance(previous, dict) and "pay_quantity" in previous:
+        previous = dict(previous, pay_quantity=number(previous["pay_quantity"]))
+    if previous != bound:
+        extension = cents(quantity * Fraction(offer, 100))
+        hold = dict(line=key, reason="stale_override")
+        contribution = None
+        if row["loaded_cost"] is not None:
+            contribution = extension - _cash(row["loaded_cost"])
+            if contribution < 0:
+                hold["loss_if_kept"] = money(-contribution)
+        row["withdrawn_offer"] = dict(offered_rate=money(offer), extension=money(extension),
+                                      contribution_at_new_cost=money(contribution))
+        holds.append(hold)
+        return None
+    unknown = row["loaded_cost"] is None
+    needs_ack = unknown and edit.get("unknown_cost_acknowledged") is not True
+    if needs_ack:
+        holds.append(dict(line=key, reason="unknown_cost_not_acknowledged"))
+    if edit.get("reviewed") is not True:
+        holds.append(dict(line=key, reason="override_not_reviewed"))
+        return None
+    if needs_ack:
+        return None
+    if unknown:
+        signoffs.append(dict(type="unknown_cost_acknowledgement", line=key))
+    signoffs.append(dict(type="override_review", line=key))
+    return offer
+
+
+def _offer(line, row, share, markup, holds, signoffs):
+    quantity = positive(line["pay_quantity"])
+    key = row["allocation_id"]
+    if share is not None:
+        loaded = _cash(row["direct_cost"]) + share
+        charge = cents(Fraction(loaded, 100) * markup)
+        row.update(allocated_indirect=money(share), loaded_cost=money(loaded),
+                   markup=money(charge), pricing_target=money(loaded + charge))
+    target = _cash(row["pricing_target"])
+    unit = Fraction(target, 100) / quantity
+    rate = cents(unit)
+    row.update(rate_before_rounding=unit, computed_rate=money(rate),
+               computed_extension=money(cents(quantity * Fraction(rate, 100))))
+    if "override" in line:
+        rate = _override(line, row, quantity, holds, signoffs)
+        if rate is None:
+            row["status"] = "held"
+            return
+    _require(rate or target == 0, "zero_rate_needs_reason_and_review")
+    extension = cents(quantity * Fraction(rate, 100))
+    variance = extension - target
+    row.update(status="priced", offered_rate=money(rate), extension=money(extension),
+               variance=money(variance))
+    if variance:
+        signoffs.append(dict(type="variance_signature", line=key, amount=money(variance)))
+    if row["loaded_cost"] is not None:
+        contribution = extension - _cash(row["loaded_cost"])
+        row["contribution"] = money(contribution)
+        if contribution < 0:
+            signoffs.append(dict(type="loss_acknowledgement", line=key, amount=money(-contribution)))
+
+
+def _totals(rows, held, base):
+    included = [r for r in rows if r["status"] != "excluded"]
+    priced = [r for r in included if r["status"] == "priced"]
+    subtotal = sum(_cash(r["extension"]) for r in priced)
+    contributions = [number(r["contribution"]) for r in priced if r["contribution"] is not None]
+    known = sum(contributions) if contributions else None
+    margin = None
+    if not held and subtotal and len(contributions) == len(priced):
+        margin = known * 100 / subtotal
+    direct = None
+    if included and all(r["direct_cost"] is not None for r in included):
+        direct = money(sum(_cash(r["direct_cost"]) for r in included))
+    base_rows = [r for r in included if r["allocation_id"] in base]
+    base_ok = base_rows and all(r["status"] == "priced" for r in base_rows)
+    return dict(priced_subtotal=money(subtotal), bid_total=None if held else money(subtotal),
+                base_total=money(sum(_cash(r["extension"]) for r in base_rows)) if base_ok else None,
+                direct_cost=direct, known_contribution=None if known is None else money(int(known * 100)),
+                margin_on_sale=margin,
+                margin_label="unknown" if margin is None else "margin on sale")
+
+
+def calculate(spec, selected_alternates=()):
+    """Recompute a draft from decimal strings. No live data, clocks or approval effects."""
+    pool = _cash(spec.get("indirect_pool"))
+    markup = nonnegative(spec.get("markup_rate"))
+    lines = spec["lines"]
+    _require(isinstance(lines, list) and lines, "empty_schedule")
+    ids = [text(line.get("allocation_id"), "allocation ID") for line in lines]
+    duplicates = len(set(ids)) != len(lines)
+    alternates = {key for key, line in zip(ids, lines) if line.get("schedule") == "alternate"}
+    _require(set(selected_alternates) <= alternates, "unknown_alternate")
+    rows, holds, rejected, signoffs = [], [], [], []
+
+    def problem(row, reason):
+        reject = reason in ("negative_charge", "duplicate_allocation_id")
+        row["status"] = "rejected" if reject else "held"
+        issue = dict(line=row["allocation_id"], reason=reason)
+        if "failed_resource" in row:
+            issue["resource"] = row.pop("failed_resource")
+        holds.append(issue)
+        if reject:
+            rejected.append(issue)
+
+    costs = {}
+    incomplete_base = False
+    for key, line in zip(ids, lines):
+        row = dict(allocation_id=key, status="excluded", direct_cost=None, allocated_indirect=None,
+                   loaded_cost=None, markup=None, offered_rate=None, extension=None, contribution=None)
+        rows.append(row)
+        if duplicates:
+            problem(row, "duplicate_allocation_id")
+            continue
+        if "schedule" in line:
+            _require(line["schedule"] in ("base", "alternate") and "included" not in line,
+                     "ambiguous_selection")
+            included = key not in alternates or key in selected_alternates
+        else:
+            included = line["included"]
+            _require(type(included) is bool, "missing_selection")
+        if not included:
+            continue
+        row["status"] = "pending"
+        try:
+            _direct(line, row, spec.get("billing_terms_confirmed"))
+        except Hold as exc:
+            problem(row, str(exc))
+            if line.get("price_basis") != "imported_all_in":
+                incomplete_base = True
+        if row["direct_cost"] is not None:
+            costs[key] = _cash(row["direct_cost"])
+
+    exact = shares = None
+    try:
+        if not duplicates:
+            _require(not (pool and incomplete_base), "incomplete_allocation_base")
+            exact, shares = _allocate(pool, costs)
+    except Hold as exc:
+        holds.append(dict(line=None, reason=str(exc)))
+    for line, row in zip(lines, rows):
+        if row["status"] != "pending":
+            continue
+        if shares is None:
+            row["status"] = "held"
+            continue
+        try:
+            _offer(line, row, shares.get(row["allocation_id"]), markup, holds, signoffs)
+        except Hold as exc:
+            problem(row, str(exc))
+    if not holds and all(r["status"] == "excluded" for r in rows):
+        holds.append(dict(line=None, reason="nothing_selected"))
+    status = "rejected" if rejected else "held" if holds else "priced"
+    return dict(lines=rows, totals=_totals(rows, bool(holds), set(ids) - alternates),
+                holds=holds, signoffs=signoffs, rejected=rejected, job_status=status,
+                reason=holds[0]["reason"] if holds else None, held_line=holds[0]["line"] if holds else None,
+                exact_share_cents=exact, allocation=shares, markup_on_cost=markup,
+                input_digest=_fingerprint(dict(estimate=spec, selected=sorted(selected_alternates))))
+
+
+def review_items(result):
+    """Return a draft checklist tied to the inputs, never a grant of authority."""
+    digest = result["input_digest"]
+    items = {(digest, "approval", None, result["totals"]["bid_total"])}
+    for item in result["signoffs"]:
+        items.add((digest, item["type"], item["line"], item.get("amount")))
+    return items
