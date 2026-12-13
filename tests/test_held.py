@@ -17,6 +17,10 @@ RAW = Path(__file__).with_name("held_examples.json").read_bytes()
 DATA = decode(RAW)
 # An edit is our own change. Only this sequence describes edits that were repriced as they were made.
 REPRICED_EDITS = {"seq.unclear_supply_chosen"}
+# The file gives these cases no warning. These are right, and test_build_up.py checks them by themselves.
+OTHER_WARNINGS = {"h4.two_delivered_supplies": {"delivered_tonnes_differ"},
+                  "h5.shared_no_positive_base": {"cost_not_seen_in_covering_item"},
+                  "job.nothing_included": {"cost_not_seen_in_covering_item"}}
 # The file compares these as sets. Counting the rows as well finds a reason given twice.
 SETS = {"waiting_on", "holds", "warnings", "pending", "held_items", "priced_items", "not_final", "signoffs"}
 # Figures that the result shows and the file never mentions. Anything else it leaves out must be empty.
@@ -66,17 +70,17 @@ def pattern(path):
 class HeldExamples(unittest.TestCase):
     maxDiff = None
 
-    def check(self, result, expected):
+    def check(self, result, expected, other_warnings=frozenset()):
         expected = deepcopy(expected)
         for words in expected["buyer_form"].pop("must_not_appear", []):
             self.assertNotIn(words, json.dumps(result["buyer_form"], ensure_ascii=False))
         if "sensitivity" in expected:
             expected["sensitivity"] = [expected["sensitivity"]]
-        # The file lists each item and shared cost that match. We name their resources as well.
-        # It is silent about every other warning, and test_build_up.py covers those.
-        pairs = {(row["item"], row["shared_cost"]) for row in result["warnings"] if row["reason"] == "same_cost_twice"}
-        result = dict(result, warnings=[dict(reason="same_cost_twice", item=item, shared_cost=cost)
-                                        for item, cost in pairs])
+        self.assertLessEqual(other_warnings, {row["reason"] for row in result["warnings"]})
+        # The file names the item and the shared cost that match. We name their resources as well.
+        places = {plain({key: value for key, value in row.items() if key not in ("resource", "shared_resource")})
+                  for row in result["warnings"] if row["reason"] not in other_warnings}
+        result = dict(result, warnings=list(map(json.loads, places)))
         self.assertEqual(sorted(differences(result, expected)), [])
 
     def refuse(self, job):
@@ -95,7 +99,8 @@ class HeldExamples(unittest.TestCase):
     def test_every_case(self):
         for case in DATA["cases"]:
             with self.subTest(case=case["id"]):
-                self.check(price(change(fresh(), case["set"])), case["expect"])
+                self.check(price(change(fresh(), case["set"])), case["expect"],
+                           OTHER_WARNINGS.get(case["id"], frozenset()))
 
     def test_every_refusal(self):
         for case in DATA["refused"]:
@@ -349,7 +354,7 @@ class RulesBetweenTheCases(unittest.TestCase):
                         # Nothing on the job needs this source, and it is refused all the same.
                         {"/sources/-": dict(id="src-spare\t", revision="r1", sha256="0" * 64)}):
             with self.subTest(changes=sorted(changes)):
-                self.assertEqual(self.outcome(changes), "outer_spaces")
+                self.assertEqual(self.outcome(changes), "outer_space")
         self.assertEqual(self.outcome({"/items/2/resources/2/source_ref": " src-gravel"}), "missing_source")
 
     def test_a_blank_column_does_not_hide_a_zero(self):
