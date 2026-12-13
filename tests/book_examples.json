@@ -1,0 +1,287 @@
+{
+  "about": {
+    "title": "FreeBid Civil expected answers for rate selection: one row in force, wage sets, missing components, employer totals",
+    "data": "Synthetic. Every place, firm, trade, sector, row, percentage, amount and date is invented.",
+    "basis": "Written before any implementation existed."
+  },
+
+  "conventions": [
+    "Reason, warning and status labels are names used by this file. Test the behaviour, not the spelling, but keep different reasons distinct.",
+    "Amounts, percentages and quantities are decimal strings. Compare by decimal value, never as binary floats.",
+    "starts is the first day in force. valid_until is the last day in force. Both days count.",
+    "A row covers one item, its place, its wage set and sectors if it is a wage, and its days. At most one row may cover any query.",
+    "Two rows that cover the same query are refused, even with equal amounts. Newest, cheapest, most local and cleared never break the tie.",
+    "With no row in force there is no amount. Never use a nearby date, another area, another sector or the other wage set instead.",
+    "A missing reason is decided in this order: item, place, wage set, sector, then day. before_first_row, gap and expired are judged only among rows that match everything except the day.",
+    "A row placed in a region covers the areas inside it. A row placed in an area covers only that area.",
+    "Sectors matter only for wages. A wage row lists every sector it covers.",
+    "A trade is union only when the firm's record says yes for that trade. No record means the nonunion set, with a warning.",
+    "An unclear sector needs the firm's answer. Until then an exactly matching row is shown as a guess with needs_confirmation, and nothing is final. After the answer, use the answered sector.",
+    "includes lists what is already inside a row. missing lists what must be added once. Each component in must_state for that kind appears in exactly one of the two lists, or the row is refused.",
+    "supplied_by names the item that prices a missing component when its name differs. Find that item by the same rules, place, date, firm, sector and paid flag.",
+    "A wage row's amount equals the sum of its parts. The parts other than base are its includes.",
+    "A payroll row is either an amount per hour or a percent of the parts named in of. Count a named part once, whether it was inside the wage row or added.",
+    "Keep exact values until the line total, then round once to cents, half up. unit_cost is the exact cost of one unit before rounding.",
+    "On a paid job every row used needs paid_use yes. no and unknown are both refused. On an unpaid job they may be used, with a warning.",
+    "must_not_use names rows a wrong fallback would reach. wrong_unit_costs and wrong_totals give the figure a known mistake would reach.",
+    "A refused or missing result carries no amount, and extra warnings on it do not matter. On a result with a row or a total, an absent warnings list means none. rows is compared as a set.",
+    "asked_row names the one row a person or agent asked for. The same rules still apply to it, so asking never makes a union row usable by a firm that is not union in that trade.",
+    "shared_row_fields belong to every row in rows. date is when the source was read. It never decides which row is in force.",
+    "In costs, rows lists every row used, added gives the exact amount each missing component adds to one unit, components lists those with no usable row, and blocked_rows lists rows not cleared. In faulty_books, rows lists the faulty rows and components the faulty components."
+  ],
+
+  "choices": {
+    "end_day_counts": "valid_until is inclusive.",
+    "end_day_required": "Every row states valid_until. A row without one is refused, so a later row never ends an earlier one by itself.",
+    "gap_is_reported": "A book with a gap still loads and lists the gap. Only a query inside the gap gets no row.",
+    "region_covers_areas": "A region row and an area row for the same thing on the same day are an overlap, not a general rule with an exception.",
+    "guess_row_must_match": "For an unclear sector, only a row that lists that exact sector may be shown as the guess.",
+    "unknown_firm_is_a_warning": "Using the nonunion set for a firm nobody has described is a warning. It does not need confirmation by itself.",
+    "round_once": "Round the line total once, not each hour or each component.",
+    "refusal_layer": "A faulty book may be refused when it loads or when its probe runs. Either passes if no amount comes back."
+  },
+
+  "query_defaults": {"firm": "firm-none", "place": "R1-A", "sector": "S1", "on": "2031-03-10", "paid": true},
+
+  "places": {"R1": null, "R1-A": "R1", "R1-B": "R1", "R2": null, "R2-A": "R2"},
+  "sectors": {"S1": "clear", "S2": "clear", "S9": "unclear"},
+  "firms": {
+    "firm-none": {},
+    "firm-u": {
+      "T1": {"union": "yes", "said_by": "person-1", "said_on": "2030-12-01"},
+      "T2": {"union": "no", "said_by": "person-1", "said_on": "2030-12-01"}
+    },
+    "firm-v": {
+      "T2": {"union": "yes", "said_by": "person-2", "said_on": "2030-12-02"},
+      "T3": {"union": "yes", "said_by": "person-2", "said_on": "2030-12-02"}
+    }
+  },
+  "must_state": {
+    "wage": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"],
+    "machine": ["operator"],
+    "material": ["freight"],
+    "payroll": [],
+    "freight": []
+  },
+
+  "shared_row_fields": {"date": "2030-12-15", "source_text": "Invented test card"},
+  "rows": {
+    "w01": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "union", "place": "R1-A", "sectors": ["S1"], "starts": "2031-01-01", "valid_until": "2031-06-30", "unit": "h", "amount": "30.00", "parts": {"base": "24.00", "vacation": "2.00", "benefits": "1.50", "pension": "2.50"}, "includes": ["vacation", "benefits", "pension"], "missing": ["payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w02": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "union", "place": "R1-A", "sectors": ["S1"], "starts": "2031-07-01", "valid_until": "2032-06-30", "unit": "h", "amount": "31.20", "parts": {"base": "25.00", "vacation": "2.00", "benefits": "1.60", "pension": "2.60"}, "includes": ["vacation", "benefits", "pension"], "missing": ["payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w03": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "union", "place": "R1-A", "sectors": ["S1"], "starts": "2032-08-01", "valid_until": "2032-12-31", "unit": "h", "amount": "33.40", "parts": {"base": "27.00", "vacation": "2.00", "benefits": "1.70", "pension": "2.70"}, "includes": ["vacation", "benefits", "pension"], "missing": ["payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w04": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "union", "place": "R1-A", "sectors": ["S2"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "27.00", "parts": {"base": "21.00", "vacation": "2.00", "benefits": "1.50", "pension": "2.50"}, "includes": ["vacation", "benefits", "pension"], "missing": ["payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w05": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "union", "place": "R1-B", "sectors": ["S1"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "27.60", "parts": {"base": "22.00", "vacation": "2.00", "benefits": "1.40", "pension": "2.20"}, "includes": ["vacation", "benefits", "pension"], "missing": ["payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w06": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "union", "place": "R1-A", "sectors": ["S9"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "24.90", "parts": {"base": "19.00", "vacation": "2.00", "benefits": "1.50", "pension": "2.40"}, "includes": ["vacation", "benefits", "pension"], "missing": ["payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w07": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S1", "S2", "S9"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "20.00", "parts": {"base": "20.00"}, "includes": [], "missing": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w08": {"kind": "wage", "item": "T1-C1", "trade": "T1", "wage_set": "nonunion", "place": "R1-B", "sectors": ["S1", "S2", "S9"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "17.00", "parts": {"base": "17.00"}, "includes": [], "missing": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w09": {"kind": "wage", "item": "T2-C1", "trade": "T2", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S1", "S2", "S9"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "17.35", "parts": {"base": "17.35"}, "includes": [], "missing": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w10": {"kind": "wage", "item": "T3-C1", "trade": "T3", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S1", "S2", "S9"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "18.00", "parts": {"base": "18.00"}, "includes": [], "missing": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+    "w11": {"kind": "wage", "item": "T3-C1", "trade": "T3", "wage_set": "union", "place": "R1-A", "sectors": ["S1"], "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "36.50", "parts": {"base": "29.00", "vacation": "2.00", "benefits": "1.80", "pension": "2.80", "payroll-c": "0.90"}, "includes": ["vacation", "benefits", "pension", "payroll-c"], "missing": ["payroll-a", "payroll-b"], "paid_use": "yes"},
+
+    "p01": {"kind": "payroll", "item": "vacation", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "1.00", "includes": [], "missing": [], "paid_use": "yes"},
+    "p02": {"kind": "payroll", "item": "benefits", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "0.75", "includes": [], "missing": [], "paid_use": "yes"},
+    "p03": {"kind": "payroll", "item": "pension", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "0.50", "includes": [], "missing": [], "paid_use": "yes"},
+    "p04": {"kind": "payroll", "item": "payroll-a", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "percent": "5", "of": ["base", "vacation"], "includes": [], "missing": [], "paid_use": "yes"},
+    "p05": {"kind": "payroll", "item": "payroll-b", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "percent": "2", "of": ["base", "vacation"], "includes": [], "missing": [], "paid_use": "yes"},
+    "p06": {"kind": "payroll", "item": "payroll-b", "place": "R1-A", "starts": "2032-01-01", "valid_until": "2032-12-31", "unit": "h", "percent": "3", "of": ["base", "vacation"], "includes": [], "missing": [], "paid_use": "yes"},
+    "p07": {"kind": "payroll", "item": "payroll-c", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-09-30", "unit": "h", "percent": "4", "of": ["base", "vacation"], "includes": [], "missing": [], "paid_use": "yes"},
+
+    "m01": {"kind": "machine", "item": "M1", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "88.00", "includes": ["operator"], "missing": [], "paid_use": "yes"},
+    "m02": {"kind": "machine", "item": "M2", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "h", "amount": "70.00", "includes": [], "missing": ["operator"], "supplied_by": {"operator": "T3-C1"}, "paid_use": "yes"},
+    "m03": {"kind": "machine", "item": "M3", "place": "R1-A", "starts": "2031-03-15", "valid_until": "2031-03-15", "unit": "h", "amount": "55.00", "includes": ["operator"], "missing": [], "paid_use": "yes"},
+
+    "x01": {"kind": "material", "item": "G1", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "12.50", "includes": ["freight"], "missing": [], "paid_use": "yes"},
+    "x02": {"kind": "material", "item": "G2", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "10.00", "includes": [], "missing": ["freight"], "supplied_by": {"freight": "F1"}, "paid_use": "yes"},
+    "x03": {"kind": "material", "item": "G2", "place": "R1-B", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "9.00", "includes": [], "missing": ["freight"], "supplied_by": {"freight": "F1"}, "paid_use": "yes"},
+    "x04": {"kind": "material", "item": "G3", "place": "R1", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "14.00", "includes": ["freight"], "missing": [], "paid_use": "yes"},
+    "x05": {"kind": "material", "item": "G4", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "8.00", "includes": ["freight"], "missing": [], "paid_use": "no"},
+    "x06": {"kind": "material", "item": "G5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "7.00", "includes": ["freight"], "missing": [], "paid_use": "unknown"},
+    "x07": {"kind": "material", "item": "G6", "place": "R2-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "11.00", "includes": [], "missing": ["freight"], "supplied_by": {"freight": "F1"}, "paid_use": "yes"},
+    "f01": {"kind": "freight", "item": "F1", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "3.25", "includes": [], "missing": [], "paid_use": "yes"},
+    "f02": {"kind": "freight", "item": "F1", "place": "R2-A", "starts": "2031-01-01", "valid_until": "2032-12-31", "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "unknown"}
+  },
+  "rows_expect": {
+    "status": "accepted",
+    "row_count": 30,
+    "by_kind": {"wage": 11, "payroll": 7, "machine": 3, "material": 7, "freight": 2},
+    "overlaps": [],
+    "gaps": [{"rows": ["w02", "w03"], "first_day": "2032-07-01", "last_day": "2032-07-31"}]
+  },
+
+  "picks": {
+    "date.day_before": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2030-12-31"}, "expect": {"status": "missing", "row": null, "reason": "before_first_row", "must_not_use": ["w01"]}},
+    "date.first_day": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2031-01-01"}, "expect": {"status": "selected", "row": "w01"}},
+    "date.last_day": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2031-06-30"}, "expect": {"status": "selected", "row": "w01"}},
+    "date.next_row_first_day": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2031-07-01"}, "expect": {"status": "selected", "row": "w02"}},
+    "date.last_day_before_gap": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-06-30"}, "expect": {"status": "selected", "row": "w02"}},
+    "date.gap_first_day": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-07-01"}, "expect": {"status": "missing", "row": null, "reason": "gap", "must_not_use": ["w02", "w03", "w07"]}},
+    "date.gap_last_day": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-07-31"}, "expect": {"status": "missing", "row": null, "reason": "gap", "must_not_use": ["w02", "w03", "w07"]}},
+    "date.first_day_after_gap": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-08-01"}, "expect": {"status": "selected", "row": "w03"}},
+    "date.final_day": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-12-31"}, "expect": {"status": "selected", "row": "w03"}},
+    "date.expired": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2033-01-01"}, "expect": {"status": "missing", "row": null, "reason": "expired", "must_not_use": ["w03"]}},
+    "date.one_day_row_before": {"input": {"item": "M3", "on": "2031-03-14"}, "expect": {"status": "missing", "row": null, "reason": "before_first_row", "must_not_use": ["m03"]}},
+    "date.one_day_row": {"input": {"item": "M3", "on": "2031-03-15"}, "expect": {"status": "selected", "row": "m03"}},
+    "date.one_day_row_after": {"input": {"item": "M3", "on": "2031-03-16"}, "expect": {"status": "missing", "row": null, "reason": "expired", "must_not_use": ["m03"]}},
+
+    "union.told_yes": {"input": {"item": "T1-C1", "firm": "firm-u"}, "expect": {"status": "selected", "row": "w01"}},
+    "union.told_no": {"input": {"item": "T2-C1", "firm": "firm-u"}, "expect": {"status": "selected", "row": "w09"}},
+    "union.other_trade_not_told": {"input": {"item": "T3-C1", "firm": "firm-u"}, "expect": {"status": "selected", "row": "w10", "warnings": ["union_status_unknown"], "must_not_use": ["w11"]}},
+    "union.second_firm_other_trade": {"input": {"item": "T3-C1", "firm": "firm-v"}, "expect": {"status": "selected", "row": "w11"}},
+    "union.second_firm_first_trade": {"input": {"item": "T1-C1", "firm": "firm-v"}, "expect": {"status": "selected", "row": "w07", "warnings": ["union_status_unknown"], "must_not_use": ["w01"]}},
+    "union.unknown_firm": {"input": {"item": "T1-C1", "firm": "firm-none"}, "expect": {"status": "selected", "row": "w07", "warnings": ["union_status_unknown"], "must_not_use": ["w01"]}},
+    "union.no_union_row": {"input": {"item": "T2-C1", "firm": "firm-v"}, "expect": {"status": "missing", "row": null, "reason": "wage_set_not_covered", "must_not_use": ["w09"]}},
+    "union.named_row_allowed": {"input": {"item": "T1-C1", "firm": "firm-u", "asked_row": "w01"}, "expect": {"status": "selected", "row": "w01"}},
+    "union.named_row_unknown_firm": {"input": {"item": "T1-C1", "firm": "firm-none", "asked_row": "w01"}, "expect": {"status": "refused", "row": null, "reason": "firm_not_union_in_trade", "must_not_use": ["w01"]}},
+    "union.named_row_wrong_trade": {"input": {"item": "T3-C1", "firm": "firm-u", "asked_row": "w11"}, "expect": {"status": "refused", "row": null, "reason": "firm_not_union_in_trade", "must_not_use": ["w11"]}},
+
+    "place.other_area": {"input": {"item": "T1-C1", "firm": "firm-u", "place": "R1-B"}, "expect": {"status": "selected", "row": "w05"}},
+    "place.other_area_nonunion": {"input": {"item": "T1-C1", "place": "R1-B"}, "expect": {"status": "selected", "row": "w08", "warnings": ["union_status_unknown"]}},
+    "place.no_row_in_area": {"input": {"item": "T1-C1", "firm": "firm-u", "place": "R2-A"}, "expect": {"status": "missing", "row": null, "reason": "place_not_covered", "must_not_use": ["w01", "w05"]}},
+    "place.region_row_first_area": {"input": {"item": "G3", "place": "R1-A"}, "expect": {"status": "selected", "row": "x04"}},
+    "place.region_row_second_area": {"input": {"item": "G3", "place": "R1-B"}, "expect": {"status": "selected", "row": "x04"}},
+    "place.region_row_other_region": {"input": {"item": "G3", "place": "R2-A"}, "expect": {"status": "missing", "row": null, "reason": "place_not_covered", "must_not_use": ["x04"]}},
+    "place.area_row_for_region": {"input": {"item": "G1", "place": "R1"}, "expect": {"status": "missing", "row": null, "reason": "place_not_covered", "must_not_use": ["x01"]}},
+    "item.not_in_book": {"input": {"item": "G9"}, "expect": {"status": "missing", "row": null, "reason": "item_not_in_book"}},
+
+    "sector.second": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": "S2"}, "expect": {"status": "selected", "row": "w04"}},
+    "sector.not_in_area": {"input": {"item": "T1-C1", "firm": "firm-u", "place": "R1-B", "sector": "S2"}, "expect": {"status": "missing", "row": null, "reason": "sector_not_covered", "must_not_use": ["w04", "w05", "w08"]}},
+    "sector.unclear_union": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": "S9"}, "expect": {"status": "needs_confirmation", "row": "w06", "reason": "sector_unconfirmed", "must_not_use": ["w01"]}},
+    "sector.unclear_unknown_firm": {"input": {"item": "T1-C1", "sector": "S9"}, "expect": {"status": "needs_confirmation", "row": "w07", "reason": "sector_unconfirmed", "warnings": ["union_status_unknown"]}},
+    "sector.unclear_no_guess_row": {"input": {"item": "T3-C1", "firm": "firm-v", "sector": "S9"}, "expect": {"status": "needs_confirmation", "row": null, "reason": "sector_unconfirmed", "must_not_use": ["w10", "w11"]}},
+    "sector.not_recorded": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": null}, "expect": {"status": "needs_confirmation", "row": null, "reason": "sector_unconfirmed", "must_not_use": ["w01", "w04", "w06"]}},
+    "sector.answered_same": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": "S9", "sector_answer": {"sector": "S9", "said_by": "person-1", "said_on": "2031-03-01"}}, "expect": {"status": "selected", "row": "w06"}},
+    "sector.answered_other": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": "S9", "sector_answer": {"sector": "S1", "said_by": "person-1", "said_on": "2031-03-01"}}, "expect": {"status": "selected", "row": "w01", "must_not_use": ["w06"]}},
+    "sector.unclear_but_not_a_wage": {"input": {"item": "G1", "sector": "S9"}, "expect": {"status": "selected", "row": "x01"}},
+
+    "paid.yes": {"input": {"item": "G1"}, "expect": {"status": "selected", "row": "x01"}},
+    "paid.no": {"input": {"item": "G4"}, "expect": {"status": "refused", "row": null, "reason": "not_cleared_for_paid_use", "must_not_use": ["x05"]}},
+    "paid.unknown": {"input": {"item": "G5"}, "expect": {"status": "refused", "row": null, "reason": "not_cleared_for_paid_use", "must_not_use": ["x06"]}},
+    "paid.no_on_unpaid_job": {"input": {"item": "G4", "paid": false}, "expect": {"status": "selected", "row": "x05", "warnings": ["not_cleared_for_paid_use"]}},
+    "paid.unknown_on_unpaid_job": {"input": {"item": "G5", "paid": false}, "expect": {"status": "selected", "row": "x06", "warnings": ["not_cleared_for_paid_use"]}}
+  },
+
+  "costs": {
+    "wage.union": {"input": {"item": "T1-C1", "firm": "firm-u", "quantity": "8"}, "expect": {"status": "priced", "rows": ["w01", "p04", "p05", "p07"], "added": {"payroll-a": "1.30", "payroll-b": "0.52", "payroll-c": "1.04"}, "unit_cost": "32.86", "total": "262.88", "wrong_unit_costs": {"payroll_charged_on_the_whole_amount": "33.30", "vacation_benefits_pension_added_again": "35.11"}}},
+    "wage.union_second_sector": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": "S2", "quantity": "8"}, "expect": {"status": "priced", "rows": ["w04", "p04", "p05", "p07"], "added": {"payroll-a": "1.15", "payroll-b": "0.46", "payroll-c": "0.92"}, "unit_cost": "29.53", "total": "236.24"}},
+    "wage.union_payroll_c_inside": {"input": {"item": "T3-C1", "firm": "firm-v", "quantity": "8"}, "expect": {"status": "priced", "rows": ["w11", "p04", "p05"], "added": {"payroll-a": "1.55", "payroll-b": "0.62"}, "unit_cost": "38.67", "total": "309.36", "wrong_unit_costs": {"payroll_c_added_again": "39.91"}}},
+    "wage.unknown_firm": {"input": {"item": "T1-C1", "quantity": "8"}, "expect": {"status": "priced", "rows": ["w07", "p01", "p02", "p03", "p04", "p05", "p07"], "added": {"vacation": "1.00", "benefits": "0.75", "pension": "0.50", "payroll-a": "1.05", "payroll-b": "0.42", "payroll-c": "0.84"}, "unit_cost": "24.56", "total": "196.48", "warnings": ["union_status_unknown"], "wrong_unit_costs": {"payroll_charged_before_vacation_was_added": "24.45"}}},
+    "wage.before_payroll_change": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2031-12-31", "quantity": "8"}, "expect": {"status": "priced", "rows": ["w02", "p04", "p05", "p07"], "added": {"payroll-a": "1.35", "payroll-b": "0.54", "payroll-c": "1.08"}, "unit_cost": "34.17", "total": "273.36"}},
+    "wage.after_payroll_change": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-01-01", "quantity": "8"}, "expect": {"status": "priced", "rows": ["w02", "p04", "p06", "p07"], "added": {"payroll-a": "1.35", "payroll-b": "0.81", "payroll-c": "1.08"}, "unit_cost": "34.44", "total": "275.52"}},
+    "wage.payroll_last_day": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-09-30", "quantity": "8"}, "expect": {"status": "priced", "rows": ["w03", "p04", "p06", "p07"], "added": {"payroll-a": "1.45", "payroll-b": "0.87", "payroll-c": "1.16"}, "unit_cost": "36.88", "total": "295.04"}},
+    "wage.payroll_expired": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-10-01", "quantity": "8"}, "expect": {"status": "missing", "total": null, "reason": "component_not_covered", "components": ["payroll-c"], "must_not_use": ["p07"]}},
+    "wage.union_no_payroll_rows": {"input": {"item": "T1-C1", "firm": "firm-u", "place": "R1-B", "quantity": "8"}, "expect": {"status": "missing", "total": null, "reason": "component_not_covered", "components": ["payroll-a", "payroll-b", "payroll-c"], "must_not_use": ["p04", "p05", "p07"]}},
+    "wage.nonunion_no_payroll_rows": {"input": {"item": "T1-C1", "place": "R1-B", "quantity": "8"}, "expect": {"status": "missing", "total": null, "reason": "component_not_covered", "components": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "must_not_use": ["p01", "p02", "p03", "p04", "p05", "p07"]}},
+    "wage.no_row_in_gap": {"input": {"item": "T1-C1", "firm": "firm-u", "on": "2032-07-15", "quantity": "8"}, "expect": {"status": "missing", "total": null, "reason": "gap", "must_not_use": ["w02", "w03", "w07"]}},
+    "wage.unclear_sector": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": "S9", "quantity": "10"}, "expect": {"status": "needs_confirmation", "reason": "sector_unconfirmed", "rows": ["w06", "p04", "p05", "p07"], "added": {"payroll-a": "1.05", "payroll-b": "0.42", "payroll-c": "0.84"}, "unit_cost": "27.21", "total": "272.10"}},
+    "wage.answered_sector": {"input": {"item": "T1-C1", "firm": "firm-u", "sector": "S9", "sector_answer": {"sector": "S1", "said_by": "person-1", "said_on": "2031-03-01"}, "quantity": "10"}, "expect": {"status": "priced", "rows": ["w01", "p04", "p05", "p07"], "added": {"payroll-a": "1.30", "payroll-b": "0.52", "payroll-c": "1.04"}, "unit_cost": "32.86", "total": "328.60"}},
+    "wage.half_cent": {"note": "The only case where rounding matters. The exact line is 216.185.", "input": {"item": "T2-C1", "firm": "firm-u", "quantity": "10"}, "expect": {"status": "priced", "rows": ["w09", "p01", "p02", "p03", "p04", "p05", "p07"], "added": {"vacation": "1.00", "benefits": "0.75", "pension": "0.50", "payroll-a": "0.9175", "payroll-b": "0.367", "payroll-c": "0.734"}, "unit_cost": "21.6185", "total": "216.19", "wrong_totals": {"rounded_each_hour_first": "216.20", "half_to_even": "216.18"}}},
+
+    "machine.operator_inside": {"input": {"item": "M1", "quantity": "8"}, "expect": {"status": "priced", "rows": ["m01"], "added": {}, "unit_cost": "88.00", "total": "704.00", "wrong_unit_costs": {"operator_paid_twice": "110.34"}}},
+    "machine.operator_missing": {"input": {"item": "M2", "quantity": "8"}, "expect": {"status": "priced", "rows": ["m02", "w10", "p01", "p02", "p03", "p04", "p05", "p07"], "added": {"operator": "22.34"}, "unit_cost": "92.34", "total": "738.72", "warnings": ["union_status_unknown"], "wrong_unit_costs": {"operator_left_out": "70.00", "operator_without_payroll": "88.00"}}},
+    "machine.union_operator_missing": {"input": {"item": "M2", "firm": "firm-v", "quantity": "8"}, "expect": {"status": "priced", "rows": ["m02", "w11", "p04", "p05"], "added": {"operator": "38.67"}, "unit_cost": "108.67", "total": "869.36"}},
+    "machine.operator_unclear_sector": {"input": {"item": "M2", "sector": "S9", "quantity": "8"}, "expect": {"status": "needs_confirmation", "reason": "sector_unconfirmed", "rows": ["m02", "w10", "p01", "p02", "p03", "p04", "p05", "p07"], "added": {"operator": "22.34"}, "unit_cost": "92.34", "total": "738.72", "warnings": ["union_status_unknown"]}},
+
+    "material.freight_inside": {"input": {"item": "G1", "quantity": "30"}, "expect": {"status": "priced", "rows": ["x01"], "added": {}, "unit_cost": "12.50", "total": "375.00", "wrong_unit_costs": {"freight_paid_twice": "15.75"}}},
+    "material.freight_missing": {"input": {"item": "G2", "quantity": "30"}, "expect": {"status": "priced", "rows": ["x02", "f01"], "added": {"freight": "3.25"}, "unit_cost": "13.25", "total": "397.50", "wrong_unit_costs": {"freight_left_out": "10.00"}}},
+    "material.no_freight_row": {"input": {"item": "G2", "place": "R1-B", "quantity": "30"}, "expect": {"status": "missing", "total": null, "reason": "component_not_covered", "components": ["freight"], "must_not_use": ["f01", "f02"]}},
+
+    "paid.row_not_cleared": {"input": {"item": "G4", "quantity": "30"}, "expect": {"status": "refused", "total": null, "reason": "not_cleared_for_paid_use", "blocked_rows": ["x05"]}},
+    "paid.component_not_cleared": {"input": {"item": "G6", "place": "R2-A", "quantity": "30"}, "expect": {"status": "refused", "total": null, "reason": "not_cleared_for_paid_use", "blocked_rows": ["f02"]}},
+    "paid.component_on_unpaid_job": {"input": {"item": "G6", "place": "R2-A", "paid": false, "quantity": "30"}, "expect": {"status": "priced", "rows": ["x07", "f02"], "added": {"freight": "2.00"}, "unit_cost": "13.00", "total": "390.00", "warnings": ["not_cleared_for_paid_use"]}}
+  },
+
+  "faulty_books_guide": "Each book holds only the rows shown and has one planted fault. probe is a pick using query_defaults. No amount may come back.",
+  "faulty_books": {
+    "overlap.one_day": {
+      "rows": {
+        "a": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-03-10", "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "yes"},
+        "b": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-03-10", "valid_until": "2031-12-31", "unit": "t", "amount": "3.00", "includes": [], "missing": [], "paid_use": "yes"}
+      },
+      "probe": {"item": "F5"},
+      "expect": {"status": "refused", "reason": "overlap", "rows": ["a", "b"], "first_day": "2031-03-10", "last_day": "2031-03-10"}
+    },
+    "overlap.equal_amounts": {
+      "rows": {
+        "a": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-06-30", "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "yes"},
+        "b": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-02-01", "valid_until": "2031-04-30", "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "yes"}
+      },
+      "probe": {"item": "F5"},
+      "expect": {"status": "refused", "reason": "overlap", "rows": ["a", "b"], "first_day": "2031-02-01", "last_day": "2031-04-30"}
+    },
+    "overlap.region_and_area": {
+      "rows": {
+        "a": {"kind": "freight", "item": "F5", "place": "R1", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "yes"},
+        "b": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "t", "amount": "3.00", "includes": [], "missing": [], "paid_use": "yes"}
+      },
+      "probe": {"item": "F5"},
+      "expect": {"status": "refused", "reason": "overlap", "rows": ["a", "b"], "first_day": "2031-01-01", "last_day": "2031-12-31"}
+    },
+    "overlap.only_one_cleared": {
+      "rows": {
+        "a": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "yes"},
+        "b": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "t", "amount": "3.00", "includes": [], "missing": [], "paid_use": "no"}
+      },
+      "probe": {"item": "F5"},
+      "expect": {"status": "refused", "reason": "overlap", "rows": ["a", "b"], "first_day": "2031-01-01", "last_day": "2031-12-31"}
+    },
+    "overlap.shared_sector": {
+      "rows": {
+        "a": {"kind": "wage", "item": "T5-C1", "trade": "T5", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S1", "S2"], "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "amount": "15.00", "parts": {"base": "15.00"}, "includes": [], "missing": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"},
+        "b": {"kind": "wage", "item": "T5-C1", "trade": "T5", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S2"], "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "amount": "16.00", "parts": {"base": "16.00"}, "includes": [], "missing": ["vacation", "benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"}
+      },
+      "probe": {"item": "T5-C1", "sector": "S2"},
+      "expect": {"status": "refused", "reason": "overlap", "rows": ["a", "b"], "first_day": "2031-01-01", "last_day": "2031-12-31"}
+    },
+    "dates.no_end": {
+      "rows": {"a": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-01-01", "valid_until": null, "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "yes"}},
+      "probe": {"item": "F5"},
+      "expect": {"status": "refused", "reason": "missing_expiry", "rows": ["a"]}
+    },
+    "dates.end_before_start": {
+      "rows": {"a": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-12-31", "valid_until": "2031-01-01", "unit": "t", "amount": "2.00", "includes": [], "missing": [], "paid_use": "yes"}},
+      "probe": {"item": "F5"},
+      "expect": {"status": "refused", "reason": "end_before_start", "rows": ["a"]}
+    },
+    "parts.operator_not_stated": {
+      "rows": {"a": {"kind": "machine", "item": "M5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "amount": "60.00", "includes": [], "missing": [], "paid_use": "yes"}},
+      "probe": {"item": "M5"},
+      "expect": {"status": "refused", "reason": "component_not_stated", "rows": ["a"], "components": ["operator"]}
+    },
+    "parts.freight_not_stated": {
+      "rows": {"a": {"kind": "material", "item": "G7", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "t", "amount": "9.00", "includes": [], "missing": [], "paid_use": "yes"}},
+      "probe": {"item": "G7"},
+      "expect": {"status": "refused", "reason": "component_not_stated", "rows": ["a"], "components": ["freight"]}
+    },
+    "parts.payroll_not_stated": {
+      "rows": {"a": {"kind": "wage", "item": "T5-C1", "trade": "T5", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S1"], "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "amount": "15.00", "parts": {"base": "15.00"}, "includes": [], "missing": ["vacation", "benefits", "pension", "payroll-a", "payroll-c"], "paid_use": "yes"}},
+      "probe": {"item": "T5-C1"},
+      "expect": {"status": "refused", "reason": "component_not_stated", "rows": ["a"], "components": ["payroll-b"]}
+    },
+    "parts.inside_and_missing": {
+      "rows": {"a": {"kind": "machine", "item": "M5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "amount": "60.00", "includes": ["operator"], "missing": ["operator"], "supplied_by": {"operator": "T3-C1"}, "paid_use": "yes"}},
+      "probe": {"item": "M5"},
+      "expect": {"status": "refused", "reason": "component_stated_twice", "rows": ["a"], "components": ["operator"]}
+    },
+    "parts.blank_amount": {
+      "rows": {"a": {"kind": "wage", "item": "T5-C1", "trade": "T5", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S1"], "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "amount": "17.00", "parts": {"base": "15.00", "vacation": "2.00", "pension": null}, "includes": ["vacation", "pension"], "missing": ["benefits", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"}},
+      "probe": {"item": "T5-C1"},
+      "expect": {"status": "refused", "reason": "component_amount_blank", "rows": ["a"], "components": ["pension"]}
+    },
+    "parts.sum_differs": {
+      "rows": {"a": {"kind": "wage", "item": "T5-C1", "trade": "T5", "wage_set": "nonunion", "place": "R1-A", "sectors": ["S1"], "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "h", "amount": "17.01", "parts": {"base": "15.00", "vacation": "2.00"}, "includes": ["vacation"], "missing": ["benefits", "pension", "payroll-a", "payroll-b", "payroll-c"], "paid_use": "yes"}},
+      "probe": {"item": "T5-C1"},
+      "expect": {"status": "refused", "reason": "parts_do_not_add_up", "rows": ["a"]}
+    },
+    "paid.clearance_absent": {
+      "rows": {"a": {"kind": "freight", "item": "F5", "place": "R1-A", "starts": "2031-01-01", "valid_until": "2031-12-31", "unit": "t", "amount": "2.00", "includes": [], "missing": []}},
+      "probe": {"item": "F5"},
+      "expect": {"status": "refused", "reason": "paid_use_not_stated", "rows": ["a"]}
+    }
+  },
+
+  "expected_counts": {
+    "picks": {"cases": 45, "by_status": {"missing": 12, "needs_confirmation": 4, "refused": 4, "selected": 25}, "by_reason": {"before_first_row": 2, "expired": 2, "firm_not_union_in_trade": 2, "gap": 2, "item_not_in_book": 1, "not_cleared_for_paid_use": 2, "place_not_covered": 3, "sector_not_covered": 1, "sector_unconfirmed": 4, "wage_set_not_covered": 1}},
+    "costs": {"cases": 24, "by_status": {"missing": 5, "needs_confirmation": 2, "priced": 15, "refused": 2}, "by_reason": {"component_not_covered": 4, "gap": 1, "not_cleared_for_paid_use": 2, "sector_unconfirmed": 2}},
+    "faulty_books": {"cases": 14, "by_status": {"refused": 14}, "by_reason": {"component_amount_blank": 1, "component_not_stated": 3, "component_stated_twice": 1, "end_before_start": 1, "missing_expiry": 1, "overlap": 5, "paid_use_not_stated": 1, "parts_do_not_add_up": 1}}
+  }
+}

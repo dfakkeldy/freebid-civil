@@ -13,6 +13,7 @@ ARCHIVED = {
     b"Design.pdf": "80ab97df6b12a9b3f35fd72cb9b9e5ddc94e6307abeb6b6d3b508e22675029b3",
 }
 EXAMPLES = {
+    b"tests/book_examples.json": "865f6f4c996e477ec6bb0b35ae3476a9ecb37f75baa149f190fc619481264fa6",
     b"tests/pricing_examples.json": "481c583c2909ed2a328f74601cd163f47b1a443d83fa6420aa8c0e8db7f47af1",
     b"tests/room_examples.json": "9c28c8c1ba4e1d5277bf4442c442f7723a45d8ed6cbd3c1b886f91aacd563dd1",
     b"tests/identity_examples.json": "324a5e6a4e377ed52f2fdfefd662669d1a2949a153949474e5f15d1480344e9f",

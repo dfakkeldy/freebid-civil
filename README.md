@@ -63,3 +63,22 @@ decide who may accept a draft.
 A price below cost needs a loss acknowledgement before close, even after
 the calculation has been accepted. No action here grants that permission,
 files or publishes a bid.
+
+## Select a rate
+
+Use `freebid.book.Book` with a separately checked rate table. The
+[invented book](tests/book_examples.json) illustrates the row format.
+Each row has a source, unit, location, inclusive start and end dates,
+components and permission for paid work. Gaps remain visible. Two rates
+covering the same date and scope invalidate the book.
+
+`pick()` identifies the applicable row. Use `cost()` to include any missing
+components and check their permissions too. A row that includes an operator,
+freight or a payroll cost does not incur that charge a second time.
+Use a distinct name for each charge in a cost breakdown. Repeating a name
+at another level, including the kind of the original item, refuses the total. Each zero
+wage part, including the base, needs its own entry in `zero_parts` keyed by
+part name with a nonblank `zero_rate_reason` and `zero_rate_reviewed: true`.
+A provisional amount still needs confirmation. An unknown trade affiliation
+uses the nonunion set with a warning. The caller supplies all rate data and
+evidence of affiliation.
