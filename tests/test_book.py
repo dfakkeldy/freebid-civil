@@ -301,3 +301,11 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(book.summary()["gaps"], [dict(rows=["a", "b"], first_day=gap, last_day=gap)])
         result = book.pick("T1-C1", **dict(DEFAULTS, firm="firm-u", on=gap))
         self.assertEqual(result, dict(status="missing", row=None, reason="gap"))
+
+    def test_freight_cannot_charge_for_the_material_that_requested_it(self):
+        material = DATA["rows"]["x02"]
+        freight = dict(DATA["rows"]["f01"], includes=["material"])
+        book = make_book(dict(a=material, b=freight),
+                         must_state=dict(material=["freight"], freight=["material"]))
+        self.assertEqual(book.cost("G2", **DEFAULTS, quantity="1"),
+                         dict(status="refused", reason="duplicate_component", total=None))

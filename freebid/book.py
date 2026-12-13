@@ -305,7 +305,7 @@ class Book:
         warnings = set(choice["warnings"])
         provisional = choice["status"] == "needs_confirmation"
         missing, blocked, unconfirmed = set(), set(), set()
-        charges = set()
+        charges = {self._rows[root]["kind"]}
         while pending:
             key = pending.pop()
             row = self._rows[key]
