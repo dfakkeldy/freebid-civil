@@ -15,10 +15,12 @@ from test_build_up import EXACT, NAMES, NUMBER, change
 
 RAW = Path(__file__).with_name("held_examples.json").read_bytes()
 DATA = decode(RAW)
+# An edit is our own change. Only this sequence describes edits that were repriced as they were made.
+REPRICED_EDITS = {"seq.unclear_supply_chosen"}
 # The file compares these as sets. Counting the rows as well finds a reason given twice.
-SETS = {"waiting_on", "holds", "pending", "held_items", "priced_items", "not_final", "signoffs"}
+SETS = {"waiting_on", "holds", "warnings", "pending", "held_items", "priced_items", "not_final", "signoffs"}
 # Figures that the result shows and the file never mentions. Anything else it leaves out must be empty.
-UNPINNED = {"state", "warnings", "shared_costs/*/components", "supply_options/*/item", "sensitivity/*/item",
+UNPINNED = {"state", "shared_costs/*/components", "supply_options/*/item", "sensitivity/*/item",
             "lines/*/delivered/*/cost_per_extra_km"}
 
 
@@ -70,6 +72,11 @@ class HeldExamples(unittest.TestCase):
             self.assertNotIn(words, json.dumps(result["buyer_form"], ensure_ascii=False))
         if "sensitivity" in expected:
             expected["sensitivity"] = [expected["sensitivity"]]
+        # The file lists each item and shared cost that match. We name their resources as well.
+        # It is silent about every other warning, and test_build_up.py covers those.
+        pairs = {(row["item"], row["shared_cost"]) for row in result["warnings"] if row["reason"] == "same_cost_twice"}
+        result = dict(result, warnings=[dict(reason="same_cost_twice", item=item, shared_cost=cost)
+                                        for item, cost in pairs])
         self.assertEqual(sorted(differences(result, expected)), [])
 
     def refuse(self, job):
@@ -78,9 +85,9 @@ class HeldExamples(unittest.TestCase):
         self.assertIs(type(refusal.exception), ValueError)
 
     def test_fixture_is_untouched(self):
-        self.assertEqual(sha256(RAW).hexdigest(), "44c7c4d4b4c1e50d01fc68d9df391b6d18bb719fcda5f20675fd9bc91079ae39")
-        self.assertEqual((len(DATA["cases"]), len(DATA["refused"])), (56, 17))
-        self.assertEqual([len(row["steps"]) for row in DATA["sequences"]], [4, 4, 4, 5, 4, 4])
+        self.assertEqual(sha256(RAW).hexdigest(), "2df8551f589c27e41bc810d501e34f6d9973898e30e35e52f70cb8593be78c8c")
+        self.assertEqual((len(DATA["cases"]), len(DATA["refused"])), (65, 22))
+        self.assertEqual([len(row["steps"]) for row in DATA["sequences"]], [4, 4, 4, 5, 4, 4, 6, 5])
 
     def test_job(self):
         self.check(price(fresh()), DATA["job"]["expected"])
@@ -104,11 +111,10 @@ class HeldExamples(unittest.TestCase):
                 with self.subTest(sequence=case["id"], step=number):
                     self.assertIn(step["do"], ("edit", "addendum", "reprice", "accept"))
                     change(job, step.get("set", {}))
-                    # An edit is our own reviewed change, so it makes a fresh basis for the items it touches.
-                    # An addendum is the buyer's change, so it does not.
-                    fresh_basis = {"reprice": [step.get("item")], "edit": sorted(
-                        {path.split("/")[2] for path in step.get("set", {}) if path.startswith("/items/")})}
-                    result = price(job, state, accept=step["do"] == "accept", reprice=fresh_basis.get(step["do"], ()))
+                    fresh_basis = [step["item"]] if step["do"] == "reprice" else []
+                    if step["do"] == "edit" and case["id"] in REPRICED_EDITS:
+                        fresh_basis = sorted({path.split("/")[2] for path in step["set"]})
+                    result = price(job, state, accept=step["do"] == "accept", reprice=fresh_basis)
                     state = result["state"]
                     self.check(result, step["expect"])
 
