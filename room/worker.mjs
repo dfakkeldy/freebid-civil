@@ -1,7 +1,7 @@
 import { authorize } from './access.mjs';
 import { page, policy, script, styles } from './page.mjs';
 
-export const MAX_BODY_BYTES = 8192;
+const MAX_BODY_BYTES = 8192;
 const json = 'application/json; charset=utf-8';
 
 function reply(status, body, type = json) {
@@ -11,7 +11,7 @@ function reply(status, body, type = json) {
       'Content-Type': type,
       'Cache-Control': 'private, no-store',
       'Content-Security-Policy': policy,
-      'Referrer-Policy': 'no-referrer',
+      'Referrer-Policy': 'same-origin',
       'Cross-Origin-Resource-Policy': 'same-origin',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'X-Content-Type-Options': 'nosniff',

@@ -6,7 +6,9 @@ import { beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { openLocal } from '../room/local.mjs';
-import worker, { MAX_BODY_BYTES } from '../room/worker.mjs';
+import worker, * as entry from '../room/worker.mjs';
+
+const MAX_BODY_BYTES = 8192;
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const source = readFileSync(new URL('./room_examples.json', import.meta.url));
@@ -28,7 +30,7 @@ beforeEach(t => {
   // The actual Worker entry point verifies locally signed tokens. No network.
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, issuer + '/cdn-cgi/access/certs');
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'manual');
     return Response.json({ keys: [publicKey] });
   });
 });
@@ -158,6 +160,7 @@ function sizedBody(bytes) {
 function checkPolicy(response) {
   const { headers } = response;
   assert.equal(headers.get('cache-control'), 'private, no-store');
+  assert.equal(headers.get('referrer-policy'), 'same-origin');
   assert.equal(headers.get('x-content-type-options'), 'nosniff');
   for (const name of headers.keys()) assert.ok(!name.startsWith('access-control-'));
   const csp = headers.get('content-security-policy');
@@ -464,5 +467,22 @@ test('saved text stays text on reload and an expired save gets a visible failure
   await retry.onclick();
   assert.match(feedback.textContent, /not saved/);
   assert.equal(retry.disabled, false);
+  await state.checkStores([]);
+});
+
+
+test('Worker entry only exposes a fetch handler', () => {
+  assert.deepEqual(Object.keys(entry), ['default']);
+  assert.equal(typeof entry.default.fetch, 'function');
+});
+
+test('a redirect from the key service never authorizes a request', async t => {
+  const state = setup(t);
+  fetch.mock.mockImplementationOnce(async (_url, options) => {
+    assert.equal(options.redirect, 'manual');
+    return Response.redirect('https://elsewhere.example.test/', 302);
+  });
+  await check(state, { ...base, action: 'read' }, { answer: 'DENY' }, { path: '/' });
+  assert.equal(fetch.mock.callCount(), 1);
   await state.checkStores([]);
 });

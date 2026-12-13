@@ -60,7 +60,7 @@ async function verify(token, issuer) {
   if (alg !== 'RS256' || !identifier(kid) || crit !== undefined) return null;
 
   // Never follow a key location supplied by a visitor or a redirect.
-  const response = await fetch(issuer + '/cdn-cgi/access/certs', { redirect: 'error' });
+  const response = await fetch(issuer + '/cdn-cgi/access/certs', { redirect: 'manual' });
   if (!response.ok) return null;
   const { keys } = await response.json();
   const matches = keys.filter(key => key.kid === kid);
