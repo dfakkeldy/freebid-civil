@@ -13,6 +13,7 @@ ARCHIVED = {
     b"Design.pdf": "80ab97df6b12a9b3f35fd72cb9b9e5ddc94e6307abeb6b6d3b508e22675029b3",
 }
 EXAMPLES = {
+    b"tests/identity_examples.json": "324a5e6a4e377ed52f2fdfefd662669d1a2949a153949474e5f15d1480344e9f",
     b"tests/record_examples.json": "50f1fc1dc38409e8448f4894c63e1e2c2a562bb1ee572d7a35d8125b11f001e4",
     b"tests/progress_examples.json": "89e7f17656fa0e67ce910fe96fdd816336a5f56061a7b7a75fcd2b53c09f4faa",
 }
@@ -65,7 +66,8 @@ def check(files):
                 return False
         elif not name.endswith(
             (b".py", b".md", b".html", b".yml", b".yaml", b".gitignore")
-        ) and name not in (b"tests/section_p.json", b"tests/progress.mjs"):
+        ) and name not in (b"tests/section_p.json", b"tests/progress.mjs",
+                           b"room/identity.mjs", b"tests/identity.test.mjs"):
             return False
         if b"\0" in data or MARKERS.search(data.decode("utf-8")) or MARKERS.search(name.decode()):
             return False

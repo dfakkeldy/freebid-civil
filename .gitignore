@@ -14,3 +14,4 @@ __pycache__/
 !tests/section_p.json
 !tests/record_examples.json
 !tests/progress_examples.json
+!tests/identity_examples.json

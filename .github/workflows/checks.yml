@@ -26,5 +26,15 @@ jobs:
                   or result.skipped or result.expectedFailures):
               raise SystemExit("Incomplete or failing pricing and public file checks")
           PY
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Check the progress page against synthetic GitHub reads
         run: node tests/progress.mjs
+      - name: Check stable comment targets
+        shell: bash
+        run: |
+          node --test --test-reporter=tap tests/identity.test.mjs | tee "$RUNNER_TEMP/identity.tap"
+          grep -Fx '# tests 25' "$RUNNER_TEMP/identity.tap"
+          grep -Fx '# pass 25' "$RUNNER_TEMP/identity.tap"
