@@ -2,7 +2,6 @@
 -- empty database or to a room already in use. It only adds. No existing
 -- table, record or draft is touched, and the Worker from before this change
 -- keeps working on the changed database.
-CREATE VIEW schema_number (number) AS SELECT 2;
 
 CREATE VIEW part_names (position, id, name) AS VALUES
   (1, 'documents', 'Documents'), (2, 'quantities', 'Quantities'), (3, 'price', 'Price'),
@@ -142,3 +141,6 @@ WHEN NEW.state = 'ready' AND NOT EXISTS (
   SELECT 1 FROM part_rows WHERE part = NEW.id
   AND version = (SELECT max(version) FROM part_versions WHERE part = NEW.id))
 BEGIN SELECT RAISE(ABORT, 'A part with no rows cannot be made ready'); END;
+
+-- Keep this last. It is there only when the whole change is.
+CREATE VIEW schema_number (number) AS SELECT 2;

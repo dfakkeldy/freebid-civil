@@ -110,6 +110,8 @@ from before it still works after it.
 1. Take a copy of the database and try the change on the copy first.
 2. Apply `002_parts.sql` once, as one transaction. A second try fails and changes
    nothing. For a local file use `node room/command.mjs room.sqlite upgrade`.
+   `SELECT number FROM schema_number` gives 2 only when all of it is there. If a
+   tool stopped partway, go back to the copy instead of applying it again.
 3. Deploy the new Worker. It needs the change, so never deploy it first.
 
 To go back, deploy the earlier Worker. Leave the added tables where they are.
