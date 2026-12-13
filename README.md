@@ -75,6 +75,10 @@ covering the same date and scope invalidate the book.
 `pick()` identifies the applicable row. Use `cost()` to include any missing
 components and check their permissions too. A row that includes an operator,
 freight or a payroll cost does not incur that charge a second time.
+Use a distinct name for each charge in a cost breakdown. Repeating a name
+at another level, even with another supplier, refuses the total. Each zero
+wage part, including the base, needs its own entry in `zero_parts` keyed by
+part name with a nonblank `zero_rate_reason` and `zero_rate_reviewed: true`.
 A provisional amount still needs confirmation. An unknown trade affiliation
 uses the nonunion set with a warning. The caller supplies all rate data and
 evidence of affiliation.

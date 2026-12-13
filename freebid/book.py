@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from graphlib import CycleError, TopologicalSorter
 
 from .codec import canonical, nonblank, require
-from .resources import cents, money, nonnegative, positive, rate
+from .resources import cents, money, positive, rate
 
 
 class BookError(ValueError):
@@ -119,7 +119,18 @@ def _validate_row(key, row, places, sectors, must_state):
         blank = sorted(name for name, value in parts.items() if value is None or value == "")
         if blank:
             raise BookError("component_amount_blank", key, components=blank)
-        row["parts"] = {name: nonnegative(value) for name, value in parts.items()}
+        # A review of the package cannot explain a missing payroll charge.
+        reviews = row.get("zero_parts", {})
+        require(isinstance(reviews, dict), "invalid_zero_reviews")
+        for evidence in reviews.values():
+            require(isinstance(evidence, dict) and
+                    evidence.keys() <= {"zero_rate_reason", "zero_rate_reviewed"},
+                    "invalid_zero_reviews")
+        row["parts"] = {name: rate(dict(reviews.get(name, {}), amount=value), "amount")
+                        for name, value in parts.items()}
+        require(reviews.keys() == {name for name, amount in row["parts"].items() if amount == 0},
+                "unexpected_zero_review")
+        fields.add("zero_parts")
         require(sum(row["parts"].values()) == row["amount"], "parts_do_not_add_up")
         fields.update(("trade", "wage_set", "sectors", "parts"))
     require(row.keys() <= fields, "unexpected_row_field")
@@ -294,9 +305,16 @@ class Book:
         warnings = set(choice["warnings"])
         provisional = choice["status"] == "needs_confirmation"
         missing, blocked, unconfirmed = set(), set(), set()
+        charges = set()
         while pending:
             key = pending.pop()
             row = self._rows[key]
+            # Each component is declared once, at the row that either includes
+            # it or requests it. Two different suppliers can cover the same cost.
+            declared = set(row["includes"]) | set(row["missing"])
+            if not charges.isdisjoint(declared):
+                return dict(status="refused", reason="duplicate_component", total=None)
+            charges.update(declared)
             for name in row["missing"]:
                 target = row.get("supplied_by", {}).get(name, name)
                 part = self.pick(target, **query)

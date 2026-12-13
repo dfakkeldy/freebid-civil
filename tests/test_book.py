@@ -242,3 +242,62 @@ class Boundaries(unittest.TestCase):
         required["service"] = ["payroll"]
         book = make_book({"a": row, "b": DATA["rows"]["p04"]}, must_state=required)
         self.assertIsNone(book.cost("M1", **DEFAULTS, quantity="2")["total"])
+
+    def test_each_zero_wage_part_needs_its_own_review(self):
+        row = deepcopy(DATA["rows"]["w01"])
+        row["includes"] += row["missing"]
+        row["parts"].update(dict.fromkeys(row.pop("missing"), "0.00"))
+        row["missing"] = []
+        with self.assertRaisesRegex(BookError, "zero_rate_needs_reason_and_review"):
+            make_book({"a": row})
+        row.update(zero_rate_reason="Row checked", zero_rate_reviewed=True)
+        review = dict(zero_rate_reason="No contribution due", zero_rate_reviewed=True)
+        for reviews in ({}, {"payroll-a": review},
+                        {"payroll-a": review, "payroll-b": review, "payroll-c": {}},
+                        dict.fromkeys(["payroll-a", "payroll-b", "payroll-c"],
+                                      dict(review, zero_rate_reviewed=1)),
+                        dict.fromkeys(["payroll-a", "payroll-b", "payroll-c"],
+                                      dict(review, zero_rate_reason=" "))):
+            with self.subTest(reviews=reviews), self.assertRaisesRegex(
+                    BookError, "zero_rate_needs_reason_and_review"):
+                make_book({"a": dict(row, zero_parts=reviews)})
+        row["zero_parts"] = dict.fromkeys(["payroll-a", "payroll-b", "payroll-c"], review)
+        result = make_book({"a": row}).cost("T1-C1", **dict(DEFAULTS, firm="firm-u"), quantity="8")
+        self.assertEqual(result["total"], "240.00")
+        row["parts"].update(base="0", vacation="26")
+        with self.assertRaisesRegex(BookError, "zero_rate_needs_reason_and_review"):
+            make_book({"a": row})
+        row["zero_parts"].update(base=review, vacation=review)
+        with self.assertRaisesRegex(BookError, "unexpected_zero_review"):
+            make_book({"a": row})
+
+    def test_nested_charge_is_unique(self):
+        material = dict(DATA["rows"]["x02"], missing=["freight", "tipping"])
+        freight = dict(DATA["rows"]["f01"], includes=["tipping"])
+        tipping = dict(DATA["rows"]["f01"], item="tipping", kind="tipping", amount="5")
+        required = dict(material=["freight", "tipping"], freight=["tipping"], tipping=[])
+        for included in (True, False):
+            if not included:
+                freight.update(includes=[], missing=["tipping"],
+                               supplied_by={"tipping": "separate"})
+            rows = dict(a=material, b=freight, c=tipping, d=dict(tipping, item="separate"))
+            for order in (["freight", "tipping"], ["tipping", "freight"]):
+                material["missing"] = order
+                with self.subTest(included=included, order=order):
+                    result = make_book(rows, must_state=required).cost("G2", **DEFAULTS, quantity="1")
+                    self.assertEqual(result, dict(status="refused", reason="duplicate_component",
+                                                  total=None))
+
+    def test_parent_row_cannot_supply_itself(self):
+        row = dict(DATA["rows"]["m02"], supplied_by={"operator": "M2"})
+        result = make_book({"a": row}).cost("M2", **DEFAULTS, quantity="1")
+        self.assertEqual(result["reason"], "duplicate_component")
+        self.assertIsNone(result["total"])
+
+    def test_one_day_gap(self):
+        rows = dict(a=DATA["rows"]["w01"], b=dict(DATA["rows"]["w02"], starts="2031-07-02"))
+        book = make_book(rows)
+        gap = "2031-07-01"
+        self.assertEqual(book.summary()["gaps"], [dict(rows=["a", "b"], first_day=gap, last_day=gap)])
+        result = book.pick("T1-C1", **dict(DEFAULTS, firm="firm-u", on=gap))
+        self.assertEqual(result, dict(status="missing", row=None, reason="gap"))
