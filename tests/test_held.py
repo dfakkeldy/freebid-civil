@@ -207,6 +207,158 @@ class RulesBetweenTheCases(unittest.TestCase):
         self.assertEqual(result["shared_costs"]["hand-tools"]["amount"], ["215.00", "260.50", "318.00"])
         self.assertEqual(result["held_items"], ["3", "4"])
 
+    def test_stale_stays_stale_until_it_is_repriced(self):
+        """Old terms that come back prove nothing. Anything could have been typed in between."""
+        gravel = "/items/2/resources/2/source_ref"
+        for item, there, back in (
+                ("6", {"/items/6/pay_quantity": "4", "/items/6/imported_amount": "6400.00"},
+                 {"/items/6/pay_quantity": "3"}),
+                ("2", {gravel: "src-alt1", "/items/2/resources/2/stone_per_t": "1.00"}, {gravel: "src-gravel"})):
+            with self.subTest(item=item):
+                job = fresh()
+                done = price(job, price(job)["state"], accept=True)
+                self.assertTrue(done["totals"]["final"])
+                stale = dict(item=item, reason="stale_basis")
+                state = price(change(job, there), done["state"])["state"]
+                for _ in range(2):
+                    result = price(change(job, back), state)
+                    self.assertIn(stale, result["holds"])
+                    state = price(job, result["state"], accept=True)["state"]
+                # Leaving it out of the job for a while settles nothing either.
+                state = price(change(job, {f"/items/{item}/included": False}), state)["state"]
+                result = price(change(job, {f"/items/{item}/included": True}), state, recheck=sorted(job["shared_costs"]))
+                self.assertIn(stale, result["holds"])
+                result = price(job, result["state"], reprice=[item])
+                self.assertEqual(result["holds"], [])
+                self.assertIn(item, result["pending"])
+                self.assertEqual(price(job, result["state"])["holds"], [])
+        # A new item has no accepted terms at all, whatever it says from one call to the next.
+        job = fresh()
+        state = price(job)["state"]
+        change(job, {"/items/27": dict(job["items"]["5"], allocation_id="new-27"),
+                     "/takes_no_shared_cost/27": "Shipped straight to the depot"})
+        for words in ("Spare posts", "Other posts", "Spare posts"):
+            result = price(change(job, {"/items/27/words": words}), state)
+            self.assertIn(dict(item="27", reason="new_item_needs_reprice"), result["holds"])
+            state = result["state"]
+
+    def twice(self, changes):
+        """Return the pairs that look like one cost, and check that they block the job while they do."""
+        job = change(fresh(), changes)
+        first = price(job)
+        self.assertEqual(first["holds"], [])
+        totals = price(job, first["state"], accept=True)["totals"]
+        rows = [row for row in first["warnings"] if row["reason"] == "same_cost_twice"]
+        self.assertEqual((totals["final"], totals["not_final"]), (not rows, ["same_cost_twice"] * bool(rows)))
+        return [(row["item"], row["resource"], row["shared_cost"], row["shared_resource"]) for row in rows]
+
+    def test_a_cost_split_into_parts_is_still_found(self):
+        def goods(name, quantity, rate):
+            return dict(id=name, kind="unit_cost", quantity=quantity, rate=rate)
+
+        gear, own = ["215.00", "260.50", "318.00"], "/items/5/resources"
+        tools, boss = "/shared_costs/hand-tools/resources", "/shared_costs/foreman/resources/0"
+        posts = fresh()["items"]["5"]["resources"]
+        # Goods at one rate, beside other goods, in the item and then in the shared cost.
+        halves = [goods("half-a", "0.5", gear), goods("half-b", "0.5", gear)]
+        self.assertCountEqual(self.twice({own: posts + halves}), [
+            ("5", "half-a", "hand-tools", "gear-pack"), ("5", "half-b", "hand-tools", "gear-pack")])
+        self.assertCountEqual(self.twice({tools: [*halves, goods("tape", "1", "9.00")], own + "/-": goods(
+            "pack", "1", gear)}), [("5", "pack", "hand-tools", "half-a"), ("5", "pack", "hand-tools", "half-b")])
+        # Goods that are split in both places, in different ways.
+        self.assertEqual(len(self.twice({own: posts + halves, tools: [
+            goods("part", "0.25", gear), goods("rest", "0.75", gear)]})), 4)
+        # Hours at one rate. Two people for ten hours are the foreman's 20 hours, whatever the burden.
+        crew = [dict(id=name, kind="hourly", count="1", rate_per_hour="46.50", burden_rate=burden)
+                for name, burden in (("am", "0"), ("pm", "0.1"))]
+        self.assertCountEqual(self.twice({
+            "/items/5/activity": dict(quantity="8", unit="each", production_per_hour="0.8"), own: posts + crew,
+            "/shared_costs/foreman/days": "2.5"}),
+            [("5", "am", "foreman", "foreman"), ("5", "pm", "foreman", "foreman")])
+        # The whole of one side in dollars, at other rates.
+        other = [goods("rope", "1", ["15.00", "60.50", "18.00"]), goods("pegs", "2", ["100.00", "100.00", "150.00"])]
+        self.assertEqual(self.twice({own: posts + other}), [])
+        self.assertCountEqual(self.twice({own: other}), [
+            ("5", "rope", "hand-tools", "gear-pack"), ("5", "pegs", "hand-tools", "gear-pack")])
+        self.assertCountEqual(self.twice({tools: other, own + "/-": goods("pack", "1", gear)}), [
+            ("5", "pack", "hand-tools", "rope"), ("5", "pack", "hand-tools", "pegs")])
+        # One cost beside more of the same is found as before.
+        self.assertEqual(self.twice({own: posts + [goods("pack", "1", gear), goods("more", "3", gear)]}),
+                         [("5", "pack", "hand-tools", "gear-pack")])
+        # A review settles its own resource and no other.
+        reviewed = dict(same_cost_reason="Another set of tools", same_cost_reviewed=True)
+        changes = {tools: other, own + "/-": goods("pack", "1", gear)}
+        self.assertEqual(self.twice(changes | {tools: [dict(other[0], **reviewed), other[1]]}),
+                         [("5", "pack", "hand-tools", "pegs")])
+        self.assertEqual(self.twice(changes | {tools: [dict(row, **reviewed) for row in other]}), [])
+        # A free resource is part of nothing, and a blank one leaves the whole unknown.
+        free = dict(goods("lent", "1", "0"), zero_rate_reason="Lent for free", zero_rate_reviewed=True)
+        self.assertCountEqual(self.twice({own: [*other, free]}), [
+            ("5", "rope", "hand-tools", "gear-pack"), ("5", "pegs", "hand-tools", "gear-pack")])
+        self.assertEqual(price(change(fresh(), {own: [*other, goods("what", None, "3.00")]}))["warnings"], [])
+
+    def test_a_shift_needs_an_activity(self):
+        for shift, *reasons in ((dict(hours="8", round_up_to_shifts="1"), "missing_activity"),
+                                (dict(hours="8", round_up_to_shifts=None), "missing_activity", "missing_shift")):
+            for activity in ({}, {"/items/5/activity": None}):
+                with self.subTest(reasons=reasons, activity=activity):
+                    result = self.held({
+                        "/items/5/shift": shift, "/shared_costs/hand-tools/targets": ["3", "4", "5"],
+                        "/takes_no_shared_cost": {}, **activity}, *(dict(item="5", reason=r) for r in reasons))
+                    self.assertIsNone(result["lines"]["5"]["direct"])
+                    self.assertIsNone(result["shared_costs"]["hand-tools"]["shares"])
+        # An imported price covers the line, so its hours settle nothing.
+        self.held({"/items/6/shift": dict(hours="8", round_up_to_shifts="1")})
+
+    def test_supply_options_are_checked_on_an_imported_item(self):
+        options = fresh()["items"]["2"]["supply_options"]
+        at, whole = "/items/6/supply_options", price(fresh())
+        for field, value, reason in (("stone_per_t", "-1.00", "negative_charge"), ("made_up", "1", "invalid_fields_id"),
+                                     ("source_ref", "src-missing", "missing_source"),
+                                     ("kind", "unit_cost", "invalid_supply_option")):
+            with self.subTest(field=field):
+                self.assertEqual(self.outcome({at: options, f"{at}/0/{field}": value}), reason)
+        self.assertEqual(self.outcome({at: [options[0], options[0]]}), "duplicate_resource_id")
+        self.assertEqual(self.outcome({at: "none"}), "expected_list")
+        # Good ones are ignored, and so is a blank in one. The price covers the line.
+        for changes in ({at: options}, {at: None}, {at: options, at + "/0/stone_per_t": None}):
+            result = self.held(changes)
+            for name in ("lines", "supply_options", "shared_costs", "buyer_form"):
+                self.assertEqual(result[name], whole[name], name)
+
+    def test_premiums_that_include_selection_leave_nothing_open(self):
+        grade = "/items/2/resources/2/grades/0/premium_includes"
+        selection = "/items/2/resources/2/selection_per_t"
+        self.held({selection: None, grade: ["selection"]})
+        self.held({selection: None}, dict(item="2", resource="gravel", reason="missing_amount"))
+
+    def test_outer_spaces_are_refused_in_sources(self):
+        for changes in ({"/sources/0/revision": " r1 "}, {"/sources/0/revision": "r1\u00a0"},
+                        {"/sources/0/id": " src-gravel ", "/items/2/resources/2/source_ref": " src-gravel "},
+                        # Nothing on the job needs this source, and it is refused all the same.
+                        {"/sources/-": dict(id="src-spare\t", revision="r1", sha256="0" * 64)}):
+            with self.subTest(changes=sorted(changes)):
+                self.assertEqual(self.outcome(changes), "outer_spaces")
+        self.assertEqual(self.outcome({"/items/2/resources/2/source_ref": " src-gravel"}), "missing_source")
+
+    def test_a_blank_column_does_not_hide_a_zero(self):
+        self.held({"/items/1/activity/production_per_hour": ["10", None, "0"]},
+                  dict(item="1", reason="missing_output"), dict(item="1", reason="zero_output"))
+        standby = "/items/1/resources/2/terms/rate_per_hour"
+        for path, figures, open_reason in (("/items/5/resources/0/rate", ["0", None, "5"], "missing_amount"),
+                                           (standby, ["0", "", "5"], "waiting_terms_unknown")):
+            at, (item, resource) = path.split("/resources/")[0] + "/resources/", path.split("/")[2:5:2]
+            place = dict(item=item, resource=fresh()["items"][item]["resources"][int(resource)]["id"])
+            self.held({path: figures}, dict(place, reason=open_reason), dict(place, reason="zero_rate_not_reviewed"))
+            self.held({path: figures, f"{at}{resource}/zero_rate_reason": "Free at first",
+                       f"{at}{resource}/zero_rate_reviewed": True}, dict(place, reason=open_reason))
+        self.held({"/shared_costs/hand-tools/resources/0/rate": ["0", "1", None]},
+                  *(dict(shared_cost="hand-tools", reason=reason)
+                    for reason in ("missing_amount", "zero_rate_not_reviewed")))
+        # Nobody can tell what a resource with no kind needs, so it still gives that reason alone.
+        self.held({"/items/5/resources/0/kind": None, "/items/5/resources/0/rate": ["0", None, "5"]},
+                  dict(item="5", resource="posts", reason="missing_kind"))
+
 
 def random_job(rng):
     """Invent a whole job with nothing open. Every figure is made up as it goes."""
