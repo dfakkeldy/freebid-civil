@@ -7,18 +7,21 @@ import sys
 
 MANIFEST = b"PUBLIC.sha256"
 ARCHIVED = {
+    b"Plan.html": "8ae94a7d00b18b5c78a4734dbf128c86cd250c46e7c9e741fed3c507e3311210",
     b"LICENSE": "2d13f29324d3bb0649c67461937c0a1813ba4b4ffc3abf4b67b6ae0929e3f62b",
     b"Plan.pdf": "3a975a0c1252ac35b30e95a9739c2537bc606c8382e14286a2123e5281fb03a2",
     b"Design.pdf": "80ab97df6b12a9b3f35fd72cb9b9e5ddc94e6307abeb6b6d3b508e22675029b3",
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
-    r"\b[\w.-]+[ \t]+(?:ltd|inc|llc|corp|limited|incorporated)\b"
+    r"\b[\w.-]+[ \t]+(?:ltd|inc|llc|corp|limited(?!\s+to\b)|incorporated)\b"
+    r"|\b[\w.-]+[ \t]+co\."
     r"|\b(?:town|city|municipality|county|village|district)\s+of\s+\w"
-    r"|\b(?:rf[pqt]|itb|itt|tender|bid|solicitation)\s*[-:#_]?[ \t]*[a-z]*[-_]?\d{3,}"
+    r"|\b(?:rf[pqt]|itb|itt|tender|bid|solicitation)\s*(?:no\.?|number)?\s*[-:#_]?[ \t]*[a-z]*[-_]?\d{3,}"
     r"|\b[A-Z]{2,10}[-_]20\d{2}[-_]\d+"
     r"|[\w.+-]+@[\w.-]+\.\w+"
     r"|^(?:[\w -]+[,\t;])*(?:hourly[ _]|unit[ _])?(?:rate|price|wage)s?(?:[,\t;][\w -]+)*$"
+    r"|^[ \t]*\|(?:[^\n|]*\|)*[ \t]*(?:hourly[ _]|unit[ _])?(?:rate|wage)s?[ \t]*\|"
     r"|/(?:Users|home)/[\w.-]+/",
     re.IGNORECASE | re.MULTILINE,
 )

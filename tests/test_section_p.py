@@ -92,6 +92,12 @@ class Examples(unittest.TestCase):
                     self.assertEqual(copies[0]["lines"], copies[1]["lines"][::-1])
                     self.compare(copies[1]["lines"][::-1], case["expected"]["team_rows"])
                     self.assertEqual(copies[1]["totals"]["bid_total"], case["expected"]["bid_total"])
+                    trap = case["discrepancy_check"]
+                    wrong = trap["team_rows_sorted_by_database_key_by_mistake"]
+                    self.assertEqual(trap["bid_total"], copies[0]["totals"]["bid_total"])
+                    mismatches = [a["allocation_id"] for a, b in zip(copies[0]["lines"], wrong)
+                                  if any(a[k] != v for k, v in b.items())]
+                    self.assertEqual(mismatches, trap["expected"]["lines_that_differ"])
                 else:
                     self.check_job(case)
 
@@ -170,6 +176,9 @@ class Examples(unittest.TestCase):
             result = run(spec)
             self.compare({**result["lines"][0], **result["totals"], "reason": result["reason"]},
                          case["after"]["expected"])
+            for stale in case["after"]["never_offer"]:
+                for key in ("offered_rate", "extension"):
+                    self.assertNotEqual(result["lines"][0][key], stale[key])
             if "after_fresh_confirmation" in case:
                 self.check_job(case["after_fresh_confirmation"])
 
@@ -210,3 +219,69 @@ class Examples(unittest.TestCase):
         self.assertIsNone(result["totals"]["bid_total"])
         self.assertIsNone(result["lines"][0]["offered_rate"])
         self.assertIsNone(result["allocation"])
+
+    def test_answer_coverage(self):
+        self.assertEqual(len(DATA["worked_examples"]), 24)
+        for group, count in {"half_up_to_cents": 9, "started_loads": 5, "whole_trucks": 3,
+                             "last_return_under_fixed_charge": 3, "overtime_blocks": 8,
+                             "single_components": 6, "full_lines": 12}.items():
+            cases = BOUNDARY[group]
+            self.assertEqual(len(cases if isinstance(cases, list) else cases["rows"]), count, group)
+        for group, count in {"rows": 13, "job_cases": 4, "changed_quantity": 2}.items():
+            self.assertEqual(len(HOLDS[group]), count, group)
+        self.assertEqual([len(x["steps"]) for x in DATA["approval_cases"]], [2, 2, 4])
+        alternatives = DATA["alternate_selections"]["expected"]
+        self.assertEqual(len(alternatives["lines"]), 3)
+        self.assertEqual(len(alternatives["selections"]), 3)
+        self.assertEqual(len(DATA["fault_checks"]["rows"]), 5)
+
+    def test_shorter_hauls(self):
+        for quantity, count in (("720", "4"), ("1000", "6"), ("1200", "7")):
+            with self.subTest(quantity=quantity):
+                job = deepcopy(CASES["brook.v15_haul"]["inputs"])
+                line = job["lines"][-1]
+                line["pay_quantity"] = line["activity"]["quantity"] = quantity
+                result = run(job)
+                self.assertEqual(result["job_status"], "priced")
+                timing = result["lines"][-1]["haul_timing"]
+                self.assertEqual(timing["trucks"], count)
+                self.assertLessEqual(timing["last_return_minute"], 960)
+                self.assertGreaterEqual(timing["same_truck_interval_minutes"], 48)
+                hourly = deepcopy(CASES["final_trip.hourly_offer"]["inputs"])
+                alt = hourly["lines"][-1]
+                alt["pay_quantity"] = alt["activity"]["quantity"] = quantity
+                alt["resources"][1]["trucks"] = count
+                priced = run(hourly)["lines"][-1]
+                self.assertEqual(priced["status"], "priced")
+                self.assertEqual(max(t["last_return"] for t in priced["trucks"]),
+                                 timing["last_return_minute"])
+
+    def test_known_faults(self):
+        for fault in DATA["fault_checks"]["rows"]:
+            with self.subTest(fault=fault["id"]):
+                result = run(CASES[fault["case"]]["inputs"])
+                row = next(r for r in result["lines"] if r["allocation_id"] in ("crew-a", "haul-17"))
+                values = {**result["totals"], **row, **row["components"]}
+                for key, wrong in fault["wrong"].items():
+                    self.assertNotEqual(Fraction(values[key]), Fraction(wrong), key)
+
+    def test_resource_and_schedule_guards(self):
+        job = CASES["crew.computed"]["inputs"]
+        line = job["lines"][0]
+        haul = CASES["brook.v15_haul"]["inputs"]["lines"][-1]
+        opaque = CASES["mixed.computed"]["inputs"]["lines"][0]
+        for reason, changed in (
+            ("mixed_price_basis", dict(opaque, resources=line["resources"])),
+            ("import_mismatch", dict(opaque, imported_buckets=["1.00"])),
+            ("fractional_cent", dict(opaque, imported_amount="10.001")),
+            ("nothing_selected", dict(line, included=False)),
+            ("missing_unit", dict(line, activity=dict(line["activity"], unit=None))),
+            ("zero_production", dict(line, activity=dict(line["activity"], production_per_hour="-1"))),
+            ("multiple_fleet_quotes", dict(haul, resources=haul["resources"] +
+                                           [dict(haul["resources"][1], id="second")])),
+            ("zero_rate_needs_reason_and_review", dict(line, pay_quantity="1000000")),
+        ):
+            with self.subTest(reason=reason):
+                result = run(dict(single(changed), billing_terms_confirmed=True))
+                self.assertEqual(result["reason"], reason)
+                self.assertIsNone(result["totals"]["bid_total"])

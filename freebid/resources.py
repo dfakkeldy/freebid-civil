@@ -80,10 +80,13 @@ def fleet(loads, cycle, terms):
 def fixed_trucks(loads, interval, cycle, terms):
     result = fleet(loads, cycle, terms)
     count = int(result["trucks"])
-    if count < loads and count * interval < positive(cycle):
-        raise Hold("overlapping_trips")
-    end = (loads - 1) * interval + positive(cycle)
-    result["last_return_minute"] = end
+    # Keep the quoted fleet. Dispatch each truck only after its prior return.
+    spacing = max(count * interval, positive(cycle))
+    rotations, index = divmod(loads - 1, count)
+    start = rotations * spacing + index * interval
+    end = start + positive(cycle)
+    result.update(last_start_minute=start, last_return_minute=end,
+                  same_truck_interval_minutes=spacing)
     if end > positive(terms.get("last_return_allowed_minute")):
         return dict(result, outcome="held", component_cost=None, reason="return_after_quoted_window")
     hours = count * positive(terms["billed_hours_per_truck"])
@@ -106,9 +109,7 @@ def hourly_trucks(loads, interval, cycle, terms):
     if count.denominator != 1 or count > min(loads, 10_000):
         raise Hold("invalid_fleet")
     count = int(count)
-    spacing = interval * count
-    if count < loads and spacing < cycle:
-        raise Hold("overlapping_trips")
+    spacing = max(interval * count, cycle)
     trucks = []
     for index in range(count):
         trips = 1 + (loads - index - 1) // count
@@ -165,5 +166,8 @@ def component(line, resource, billing_confirmed=False):
             raise Hold(charges["reason"])
         cost = charges.pop("component_cost")
         return dict(component_cost=cost, haul_timing={**timing, **charges})
-    timing["same_truck_interval_minutes"] = interval * positive(resource.get("trucks"))
-    return dict(haul_timing=timing, **hourly_trucks(loads, interval, cycle, resource))
+    charges = hourly_trucks(loads, interval, cycle, resource)
+    end = max(truck["last_return"] for truck in charges["trucks"])
+    timing.update(last_start_minute=end - cycle, last_return_minute=end,
+                  same_truck_interval_minutes=max(interval * positive(resource["trucks"]), cycle))
+    return dict(haul_timing=timing, **charges)

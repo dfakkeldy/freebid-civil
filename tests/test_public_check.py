@@ -55,6 +55,8 @@ class PublicCheckTests(unittest.TestCase):
 
     def test_markers_even_with_updated_digest(self):
         for line in (b"Canary Excavation " + b"Ltd.", b"Town " + b"of Canary", b"RFP-" + b"2026-1234",
+                     b"Tender No. " + b"2026-041", b"RFP No. " + b"12345",
+                     b"Canary Paving " + b"Co.", b"| Trade " + b"| Rate |",
                      b"Canary" + b"@example.invalid", b"trade," + b"rate\nCanary,80.00"):
             with self.subTest(line=line):
                 self.write("README.md", line)
@@ -76,3 +78,9 @@ class PublicCheckTests(unittest.TestCase):
             self.write("PUBLIC.sha256", self.digest("README.md") + extra)
             self.git("add", ".")
             self.check(False)
+
+    def test_plain_description(self):
+        self.write("README.md", b"The example is limited to CAD.")
+        self.write("PUBLIC.sha256", self.digest("README.md"))
+        self.git("add", ".")
+        self.check(True)
