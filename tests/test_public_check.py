@@ -56,7 +56,8 @@ class PublicCheckTests(unittest.TestCase):
     def test_markers_even_with_updated_digest(self):
         for line in (b"Canary Excavation " + b"Ltd.", b"Town " + b"of Canary", b"RFP-" + b"2026-1234",
                      b"Tender No. " + b"2026-041", b"RFP No. " + b"12345",
-                     b"Canary Paving " + b"Co.", b"| Trade " + b"| Rate |",
+                     b"Canary Construction " + b"Limited to supply", b"Canary Paving " + b"Co",
+                     b"| Item " + b"| Unit price |", b"Canary Paving " + b"Co.", b"| Trade " + b"| Rate |",
                      b"Canary" + b"@example.invalid", b"trade," + b"rate\nCanary,80.00"):
             with self.subTest(line=line):
                 self.write("README.md", line)

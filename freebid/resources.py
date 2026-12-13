@@ -165,9 +165,13 @@ def component(line, resource, billing_confirmed=False):
         if charges.pop("outcome") == "held":
             raise Hold(charges["reason"])
         cost = charges.pop("component_cost")
-        return dict(component_cost=cost, haul_timing={**timing, **charges})
-    charges = hourly_trucks(loads, interval, cycle, resource)
-    end = max(truck["last_return"] for truck in charges["trucks"])
-    timing.update(last_start_minute=end - cycle, last_return_minute=end,
-                  same_truck_interval_minutes=max(interval * positive(resource["trucks"]), cycle))
+        timing.update(charges)
+        charges = dict(component_cost=cost)
+    else:
+        charges = hourly_trucks(loads, interval, cycle, resource)
+        end = max(truck["last_return"] for truck in charges["trucks"])
+        timing.update(last_start_minute=end - cycle, last_return_minute=end,
+                      same_truck_interval_minutes=max(interval * positive(resource["trucks"]), cycle))
+    # The crew quote covers production hours. Surface delay without assuming a standby rate.
+    timing["unpriced_wait_minutes"] = timing["last_start_minute"] - start
     return dict(haul_timing=timing, **charges)

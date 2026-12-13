@@ -14,14 +14,14 @@ ARCHIVED = {
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
-    r"\b[\w.-]+[ \t]+(?:ltd|inc|llc|corp|limited(?!\s+to\b)|incorporated)\b"
-    r"|\b[\w.-]+[ \t]+co\."
+    r"\b[\w.-]+[ \t]+(?:ltd|inc|llc|corp|(?!(?-i:limited\s+to\b))limited|incorporated)\b"
+    r"|\b[\w.-]+[ \t]+co\b(?!-)"
     r"|\b(?:town|city|municipality|county|village|district)\s+of\s+\w"
     r"|\b(?:rf[pqt]|itb|itt|tender|bid|solicitation)\s*(?:no\.?|number)?\s*[-:#_]?[ \t]*[a-z]*[-_]?\d{3,}"
     r"|\b[A-Z]{2,10}[-_]20\d{2}[-_]\d+"
     r"|[\w.+-]+@[\w.-]+\.\w+"
     r"|^(?:[\w -]+[,\t;])*(?:hourly[ _]|unit[ _])?(?:rate|price|wage)s?(?:[,\t;][\w -]+)*$"
-    r"|^[ \t]*\|(?:[^\n|]*\|)*[ \t]*(?:hourly[ _]|unit[ _])?(?:rate|wage)s?[ \t]*\|"
+    r"|^[ \t]*\|(?:[^\n|]*\|)*[ \t]*(?:(?:hourly[ _]|unit[ _])?(?:rate|wage)|unit[ _]price)s?[ \t]*\|"
     r"|/(?:Users|home)/[\w.-]+/",
     re.IGNORECASE | re.MULTILINE,
 )

@@ -1,5 +1,6 @@
 """Run the independent examples without using expected values as inputs."""
 
+import hashlib
 import json
 import unittest
 from copy import deepcopy
@@ -262,6 +263,9 @@ class Examples(unittest.TestCase):
         self.assertIsNone(result["allocation"])
 
     def test_answer_coverage(self):
+        # A removed expectation weakens a comparison even if case counts stay unchanged.
+        self.assertEqual(hashlib.sha256(Path(__file__).with_name("section_p.json").read_bytes()).hexdigest(),
+                         "076e88c4f2692550d98d43f2b64af83f929c40aa9745bfe7cec9c3757874b829")
         self.assertEqual(len(DATA["worked_examples"]), 24)
         for group, count in {"half_up_to_cents": 9, "started_loads": 5, "whole_trucks": 3,
                              "last_return_under_fixed_charge": 3, "overtime_blocks": 8,
@@ -288,12 +292,17 @@ class Examples(unittest.TestCase):
                 self.assertEqual(timing["trucks"], count)
                 self.assertLessEqual(timing["last_return_minute"], 960)
                 self.assertGreaterEqual(timing["same_truck_interval_minutes"], 48)
+                self.assertEqual(timing["unpriced_wait_minutes"] > 0, count != "7")
+                if quantity == "720":
+                    self.assertEqual(timing["unpriced_wait_minutes"], (number("14.76") - 9) * 60)
+                    self.assertEqual(timing["crew_hours"], 9)
                 hourly = deepcopy(CASES["final_trip.hourly_offer"]["inputs"])
                 alt = hourly["lines"][-1]
                 alt["pay_quantity"] = alt["activity"]["quantity"] = quantity
                 alt["resources"][1]["trucks"] = count
                 priced = run(hourly)["lines"][-1]
                 self.assertEqual(priced["status"], "priced")
+                self.assertEqual(timing["unpriced_wait_minutes"], priced["haul_timing"]["unpriced_wait_minutes"])
                 self.assertEqual(max(t["last_return"] for t in priced["trucks"]),
                                  timing["last_return_minute"])
 
