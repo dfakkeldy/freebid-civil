@@ -4,6 +4,10 @@ The caller supplies place-to-parent and sector-to-clarity maps, firm evidence
 by trade and required components by kind. Each item identifies one kind, unit
 and trade. A known firm with no trade evidence has an empty mapping.
 
+A payroll row can cover several parts of a wage at one rate. It lists them in
+covers. The wage row names that item in supplied_by for exactly those parts.
+It is charged once and shown in added under its item name.
+
 Use pick for the quoted row and cost for the full line. Exact amounts are
 Fractions and the rounded total is decimal text. Only a priced result is
 complete. A needs_confirmation total is provisional. Malformed inputs raise
@@ -98,12 +102,21 @@ def _validate_row(key, row, places, sectors, must_state):
     require(isinstance(suppliers, dict) and suppliers.keys() <= missing, "invalid_supplier")
     targets = {_name(suppliers.get(name, name)) for name in missing}
     included = inside | {"base"} if kind == "wage" else inside
-    require(len(targets) == len(missing) and targets.isdisjoint(included), "duplicate_component")
+    require(targets.isdisjoint(included), "duplicate_component")
+
+    if "covers" in row:
+        parts = must_state.get("wage", set())
+        covers = _names(row["covers"])
+        # A different part's name would hide one of two charges in the result.
+        require(kind == "payroll" and not required and len(covers) > 1 and covers <= parts
+                and row["item"] not in (parts | {"base"}) - covers, "invalid_covers")
+        fields.add("covers")
 
     if "percent" in row:
         require(kind == "payroll" and "amount" not in row and not required, "invalid_percentage")
         basis = _names(row.get("of"))
         require(basis and basis <= must_state.get("wage", set()) | {"base"}, "invalid_basis")
+        require(basis.isdisjoint(row.get("covers", [])), "invalid_basis")
         row["percent"] = rate(row, "percent")
         fields.update(("percent", "of"))
     else:
@@ -134,6 +147,23 @@ def _validate_row(key, row, places, sectors, must_state):
         require(sum(row["parts"].values()) == row["amount"], "parts_do_not_add_up")
         fields.update(("trade", "wage_set", "sectors", "parts"))
     require(row.keys() <= fields, "unexpected_row_field")
+
+
+def _supply(row):
+    """Group the missing parts by the item that supplies them."""
+    groups = {}
+    for name in row["missing"]:
+        groups.setdefault(row.get("supplied_by", {}).get(name, name), []).append(name)
+    return groups
+
+
+def _check_supply(rows, items):
+    """One item supplies one part, or exactly the parts it covers."""
+    for key, row in rows.items():
+        for target, names in _supply(row).items():
+            covers = items[target][-1] if target in items else None
+            if set(names) != set(covers or names[:1]):
+                raise BookError("duplicate_component", key, components=sorted(names))
 
 
 def _check_dates(rows, series):
@@ -197,7 +227,8 @@ class Book:
             try:
                 _validate_row(key, row, places, sectors, required)
                 item = row["item"]
-                identity = row["kind"], row["unit"], row.get("trade")
+                covered = tuple(sorted(row["covers"])) if "covers" in row else None
+                identity = row["kind"], row["unit"], row.get("trade"), covered
                 require(self._items.setdefault(item, identity) == identity, "inconsistent_item")
             except BookError:
                 raise
@@ -208,6 +239,7 @@ class Book:
                 by_sector = sets.setdefault(row.get("wage_set"), {})
                 for sector in row.get("sectors", [None]):
                     by_sector.setdefault(sector, []).append(key)
+        _check_supply(self._rows, self._items)
         streams = (keys for sets in self._series.values()
                    for by_sector in sets.values() for keys in by_sector.values())
         self._gaps = _check_dates(self._rows, streams)
@@ -234,7 +266,7 @@ class Book:
         sets = self._series.get((item, place))
         if not sets:
             return dict(status="missing", row=None, reason="place_not_covered")
-        kind, unit, trade = self._items[item]
+        kind, unit, trade, _ = self._items[item]
         warnings = []
         wage_set = None
         provisional = False
@@ -315,21 +347,22 @@ class Book:
             if not charges.isdisjoint(declared):
                 return dict(status="refused", reason="duplicate_component", total=None)
             charges.update(declared)
-            for name in row["missing"]:
-                target = row.get("supplied_by", {}).get(name, name)
+            for target, names in _supply(row).items():
                 part = self.pick(target, **query)
                 child = part["row"]
                 if child is None:
                     if part["status"] == "refused":
                         blocked.update(part["blocked_rows"])
                     elif part["status"] == "needs_confirmation":
-                        unconfirmed.add(name)
+                        unconfirmed.update(names)
                     elif part["status"] == "missing":
-                        missing.add(name)
+                        missing.update(names)
                     continue
                 provisional |= part["status"] == "needs_confirmation"
                 if child in children:
                     return dict(status="refused", reason="duplicate_component", total=None)
+                # A combined charge has no separate amount for any one part.
+                name = target if len(names) > 1 else names[0]
                 if not _compatible(row, name, self._rows[child]):
                     return dict(status="refused", reason="incompatible_component", total=None)
                 warnings.update(part["warnings"])
@@ -350,6 +383,12 @@ class Book:
         # Parents were inserted before their children. Each operator therefore
         # already includes its payroll when the machine is extended.
         prices, additions = {}, {}
+        for key in children:
+            combined = {part for child in children[key].values()
+                        for part in self._rows[child].get("covers", [])}
+            if any(combined.intersection(self._rows[child].get("of", []))
+                   for child in children[key].values()):
+                return dict(status="refused", reason="combined_basis", total=None)
         try:
             for key in reversed(children):
                 row = self._rows[key]

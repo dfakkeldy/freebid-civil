@@ -309,3 +309,74 @@ class Boundaries(unittest.TestCase):
                          must_state=dict(material=["freight"], freight=["material"]))
         self.assertEqual(book.cost("G2", **DEFAULTS, quantity="1"),
                          dict(status="refused", reason="duplicate_component", total=None))
+
+
+class CombinedPayroll(unittest.TestCase):
+    """One invented rate stands for several payroll parts and is charged once."""
+
+    def setUp(self):
+        parts = ["payroll-a", "payroll-b", "payroll-c"]
+        self.rows = {
+            "w": dict(DATA["rows"]["w01"], supplied_by=dict.fromkeys(parts, "all-in")),
+            "p": dict(DATA["rows"]["p04"], item="all-in", percent="10", of=["base"], covers=parts)}
+        self.query = dict(DEFAULTS, item="T1-C1", firm="firm-u", quantity="2")
+
+    def refused(self, reason):
+        with self.assertRaisesRegex(BookError, reason) as error:
+            make_book(self.rows)
+        return error.exception.details
+
+    def test_charged_once_under_its_own_name(self):
+        result = make_book(self.rows).cost(**self.query)
+        self.assertEqual(result["added"], {"all-in": Fraction("2.4")})
+        self.assertEqual((result["unit_cost"], result["total"]), (Fraction("32.4"), "64.80"))
+        self.assertEqual(result["rows"], ["w", "p"])
+
+    def test_wage_must_name_exactly_the_covered_parts(self):
+        del self.rows["w"]["supplied_by"]["payroll-c"]
+        self.rows["c"] = dict(DATA["rows"]["p04"], item="payroll-c")
+        self.assertEqual(self.refused("duplicate_component")["rows"], ["w"])
+        self.rows["w"]["supplied_by"]["payroll-c"] = "all-in"
+        self.rows["p"]["covers"] = ["payroll-a", "payroll-b"]
+        self.refused("duplicate_component")
+        self.rows["p"]["covers"] = ["payroll-a", "payroll-b", "payroll-c", "vacation"]
+        self.refused("duplicate_component")
+        del self.rows["p"]["covers"]
+        self.refused("duplicate_component")
+
+    def test_covers_is_checked(self):
+        for change in (dict(covers=[]), dict(covers=["payroll-a"]), dict(covers=["payroll-a", "base"]),
+                       dict(covers=["payroll-a", "unknown"]), dict(covers=["payroll-a"] * 2),
+                       dict(covers="payroll-a"), dict(covers=None),
+                       dict(covers=["payroll-a", "payroll-b"], item="payroll-c"),
+                       dict(of=["base", "payroll-a"])):
+            with self.subTest(change=change), self.assertRaises(BookError):
+                make_book(self.rows | {"p": self.rows["p"] | change})
+        self.rows["m"] = dict(DATA["rows"]["m01"], covers=["payroll-a", "payroll-b"])
+        with self.assertRaises(BookError):
+            make_book(self.rows)
+
+    def test_one_item_keeps_the_same_coverage(self):
+        self.rows["p"]["valid_until"] = "2031-06-30"
+        self.rows["q"] = dict(self.rows["p"], starts="2031-07-01", valid_until="2031-12-31",
+                              covers=["payroll-a", "payroll-b"])
+        self.refused("inconsistent_item")
+
+    def test_missing_rate_names_every_part(self):
+        del self.rows["p"]
+        self.refused("duplicate_component")
+        self.rows["p"] = dict(DATA["rows"]["p04"], item="all-in", starts="2040-01-01",
+                              valid_until="2040-12-31", covers=["payroll-a", "payroll-b", "payroll-c"])
+        result = make_book(self.rows).cost(**self.query)
+        self.assertEqual((result["reason"], result["total"]), ("component_not_covered", None))
+        self.assertEqual(result["components"], ["payroll-a", "payroll-b", "payroll-c"])
+
+    def test_no_other_charge_can_use_a_part_without_its_own_amount(self):
+        self.rows["p"]["covers"] = ["payroll-a", "payroll-b"]
+        self.rows["w"]["supplied_by"]["payroll-c"] = "extra"
+        self.rows["x"] = dict(DATA["rows"]["p04"], item="extra", percent="5", of=["base", "payroll-a"])
+        result = make_book(self.rows).cost(**self.query)
+        self.assertEqual(result, dict(status="refused", reason="combined_basis", total=None))
+        self.rows["x"]["of"] = ["base"]
+        self.assertEqual(make_book(self.rows).cost(**self.query)["added"],
+                         {"all-in": Fraction("2.4"), "payroll-c": Fraction("1.2")})
