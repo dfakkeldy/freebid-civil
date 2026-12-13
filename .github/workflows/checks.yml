@@ -48,8 +48,8 @@ jobs:
         shell: bash
         run: |
           node --test --test-reporter=tap tests/part_examples.test.mjs | tee "$RUNNER_TEMP/examples.tap"
-          grep -Fx '# tests 101' "$RUNNER_TEMP/examples.tap"
-          grep -Fx '# pass 101' "$RUNNER_TEMP/examples.tap"
+          grep -Fx '# tests 102' "$RUNNER_TEMP/examples.tap"
+          grep -Fx '# pass 102' "$RUNNER_TEMP/examples.tap"
           node --test --test-reporter=tap tests/parts.test.mjs | tee "$RUNNER_TEMP/parts.tap"
           grep -Fx '# tests 34' "$RUNNER_TEMP/parts.tap"
           grep -Fx '# pass 34' "$RUNNER_TEMP/parts.tap"

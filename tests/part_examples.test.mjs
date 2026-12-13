@@ -188,9 +188,14 @@ function checkWrites(before, after, writes, trusted, symbols) {
         assert.deepEqual(rows, staged.map(row => ({ ...row, version: fields.version })).map(
           ({ id, label, text, position }) => ({ part, version: fields.version, position, id, label, text })));
         if (trusted.rows) assert.deepEqual(rows.map(({ id, label, text }) => ({ id, label, text })), trusted.rows);
+        // Rows given with the publish replace this part's staged rows. Staged
+        // rows stay as they were otherwise, and always for every other part.
         rest.delete('staged_rows');
+        const others = trusted.rows ? row => row.part !== part : () => true;
+        assert.deepEqual(after[store].staged_rows.filter(others), before[store].staged_rows.filter(others), 'staged_rows');
         rest.delete('parts');
-        assert.equal(after[store].parts.find(p => p.id === part).state, fields.state);
+        assert.deepEqual(after[store].parts, before[store].parts.map(p =>
+          p.id === part ? { ...p, state: fields.state } : p));
         break;
       }
       case 'parts update_state':
@@ -306,6 +311,46 @@ async function step(state, { request, trusted_setup, settings, expect, ...rest }
   await checkLeaks(JSON.stringify([wire.headers, wire.text]) + wire.text, { request, expect, published, state });
   return wire;
 }
+
+// A check is only worth having if it fails. Spoil one thing at a time that the
+// step had no business touching, and the same check must notice.
+test('the example checks notice a step that touches another part', async t => {
+  const state = await setup(t);
+  const db = state.stores.STORE_A;
+  const snapshot = async () => ({ STORE_A: await dump(db) });
+  const quantities = { action: 'publish_part', store: 'STORE_A', part: 'quantities', from_staging: true };
+  const documents = { action: 'publish_part', store: 'STORE_A', part: 'documents',
+    rows: [{ id: 'row_a_doc1', label: 'D-01', text: 'ALPHA_V2' }] };
+  const spoils = {
+    'staged rows of another part gone': after => {
+      after.staged_rows = after.staged_rows.filter(row => row.part !== 'price');
+    },
+    'staged rows of another part changed': after => {
+      after.staged_rows.find(row => row.part === 'price').text = 'x';
+    },
+    'another part made ready': after => { after.parts.find(row => row.id === 'price').state = 'ready'; },
+    'another part gone': after => { after.parts = after.parts.filter(row => row.id !== 'price'); },
+    'a comment gone': after => { after.client_saves.pop(); },
+    'its own staged rows gone': (after, part) => {
+      after.staged_rows = after.staged_rows.filter(row => row.part !== part);
+    },
+    'a record gone': after => { after.records.pop(); },
+    'an old row gone': after => { after.part_rows.shift(); },
+  };
+  for (const [trusted, version] of [[quantities, 3], [documents, 2]]) {
+    const before = await snapshot();
+    await runTrusted(trusted, state);
+    const after = await snapshot();
+    const writes = [{ store: 'STORE_A', table: 'parts', op: 'publish', part: trusted.part, version, state: 'ready' }];
+    const check = found => checkWrites(before, found, writes, trusted, new Map());
+    check(after);
+    for (const [what, spoil] of Object.entries(spoils)) {
+      const spoiled = structuredClone(after);
+      spoil(spoiled.STORE_A, trusted.part);
+      assert.throws(() => check(spoiled), assert.AssertionError, trusted.part + ': ' + what);
+    }
+  }
+});
 
 const same = ({ status, headers, text }) => ({ status, headers, text });
 for (const c of cases.values()) {
