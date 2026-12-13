@@ -368,6 +368,8 @@ def _read(job):
     text(job["id"], "id")
     _flag(job["paid"], "paid")
     index = _source_index(job["sources"]) if job["sources"] != [] else {}
+    # A reference must name one of these IDs, so this covers the references as well.
+    require(all(name == name.strip() for key in index for name in key), "outer_spaces")
     docs = {key: (revision, doc["sha256"]) for (key, revision), doc in index.items()}
     require(len(docs) == len(index), "ambiguous_source")
     base, options, fixed = (_table(job[key]) for key in ("items", "optional_items", "buyer_fixed"))
