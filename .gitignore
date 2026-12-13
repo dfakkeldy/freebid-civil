@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+.env*
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.sqlite*
+*.db
+*.jsonl
+*.json
+!tests/section_p.json

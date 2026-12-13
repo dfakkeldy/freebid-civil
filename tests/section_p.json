@@ -1,0 +1,1202 @@
+{
+  "about": {
+    "title": "FreeBid Civil expected answers for contract section P, computation and independent checks",
+    "data": "Synthetic. Every job, rate, quote and quantity is invented.",
+    "currency": "CAD, before tax",
+    "basis": "Worked from the published acceptance contract, section P, and the illustrated plan, before any implementation existed.",
+    "not_covered": "Quote validity dates, facility acceptance, imports and concurrency have their own contract sections. Treat every rate and quote here as in force and every evidence check as satisfied."
+  },
+  "conventions": [
+    "There are no JSON numbers. Money, quantities, rates and whole counts are all decimal strings.",
+    "A string such as 41899/2400 is an exact fraction in lowest terms. Compare it exactly, never as a rounded decimal. Only these fields can hold one: rate_before_rounding, trucks_before_rounding_up, exact_share_cents, hours and margin_on_sale.",
+    "null means blank, unknown or withheld. It never means 0.00.",
+    "Percentages are decimal fractions: 0.25 is 25 percent.",
+    "Money rounds half-up to cents only at: each resource extension, each allocated indirect cent, each line markup, each offered unit rate, each line extension.",
+    "pricing_target = loaded_cost + markup. It is already in whole cents and has not been through unit-rate rounding.",
+    "variance = extension - pricing_target. contribution = extension - loaded_cost. Both are signed.",
+    "computed_rate and computed_extension appear where an override or hold separates them from the offer.",
+    "status priced means calculated and offered. It does not mean approved. Approval of the revision is always required before close and is not repeated in signoffs.",
+    "signoffs lists what a person must sign in addition to that approval. A loss amount is a positive magnitude.",
+    "bid_total is null whenever an included line is held or rejected. priced_subtotal covers only the lines still priced.",
+    "Hold and reject labels are names used by this file. The contract sets the behaviour, not the spelling.",
+    "A field missing from an expected block is not under test in that case.",
+    "reading points to an entry in readings, where the contract left room and this file chose one meaning."
+  ],
+  "input_guide": {
+    "unit_cost": "quantity x rate",
+    "hourly": "count x hours x rate_per_hour x (1 + burden_rate). hours = activity quantity / production_per_hour, raised to minimum_hours only if that field is present.",
+    "material": "activity quantity x (1 + waste_rate) x rate",
+    "truck_block": "trucks x billed_hours_per_truck x rate_per_hour. trucks = round up(loads x cycle_minutes / 60 / billed_hours_per_truck).",
+    "truck_hourly": "Each truck bills minimum_hours, then every started overtime block, measured from the start of its own first load to its last return. Trucks take loads in rotation.",
+    "started_load": "loads x rate_per_load. loads = round up(bank quantity x swell / loose_m3_per_load).",
+    "start_interval": "Minutes between load starts = loose_m3_per_load / swell / production_per_hour x 60.",
+    "imported_all_in": "imported_amount is the selling price of the whole line. It takes no burden, indirect or markup and its cost is unknown."
+  },
+
+  "worked_examples": [
+    {
+      "id": "brook.v12_original",
+      "contract_row": "Brook Crossing",
+      "title": "Old scope: stockpile on site",
+      "reading": ["R1"],
+      "inputs": {
+        "indirect_pool": "0.00", "markup_rate": "0",
+        "lines": [
+          {"allocation_id": "pipe-02", "owner_item": "02", "pay_quantity": "20", "unit": "m", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "P2", "kind": "unit_cost", "quantity": "20", "rate": "80.00"}]},
+          {"allocation_id": "stockpile-14", "owner_item": "14", "pay_quantity": "1200", "unit": "m3", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "onsite", "kind": "unit_cost", "quantity": "1200", "rate": "3.62"}]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "pipe-02", "status": "priced", "direct_cost": "1600.00", "offered_rate": "80.00", "extension": "1600.00", "variance": "0.00"},
+          {"allocation_id": "stockpile-14", "status": "priced", "direct_cost": "4344.00", "offered_rate": "3.62", "extension": "4344.00", "variance": "0.00"}
+        ],
+        "totals": {"priced_subtotal": "5944.00", "bid_total": "5944.00"},
+        "holds": [], "signoffs": []
+      }
+    },
+    {
+      "id": "brook.v14_fee_missing",
+      "contract_row": "Brook Crossing",
+      "title": "New scope, disposal fee still blank: the haul is held and the bid total is withheld",
+      "reading": ["R1", "R2", "R6"],
+      "inputs": {
+        "indirect_pool": "0.00", "markup_rate": "0",
+        "billing_terms_confirmed": true,
+        "lines": [
+          {"allocation_id": "pipe-02", "owner_item": "02", "pay_quantity": "20", "unit": "m", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "P2", "kind": "unit_cost", "quantity": "20", "rate": "80.00"}]},
+          {"allocation_id": "stockpile-14", "owner_item": "14", "pay_quantity": "1200", "unit": "m3", "included": false, "price_basis": "build_up",
+            "resources": [{"id": "onsite", "kind": "unit_cost", "quantity": "1200", "rate": "3.62"}]},
+          {"allocation_id": "haul-17", "owner_item": "17", "pay_quantity": "1200", "unit": "m3", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "1200", "unit": "bank m3", "production_per_hour": "80"},
+            "haul": {"swell": "1.25", "loose_m3_per_load": "12", "cycle_minutes": "48"},
+            "resources": [
+              {"id": "excavation", "kind": "hourly", "count": "1", "rate_per_hour": "289.35", "burden_rate": "0"},
+              {"id": "trucks", "kind": "truck_block", "billed_hours_per_truck": "15", "rate_per_hour": "112.35", "last_return_allowed_minute": "960"},
+              {"id": "disposal", "kind": "started_load", "rate_per_load": null}
+            ]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "pipe-02", "status": "priced", "offered_rate": "80.00", "extension": "1600.00"},
+          {"allocation_id": "stockpile-14", "status": "excluded", "offered_rate": null, "extension": null},
+          {"allocation_id": "haul-17", "status": "held", "components": {"excavation": "4340.25", "trucks": "11796.75", "disposal": null}, "direct_cost": null, "offered_rate": null, "extension": null}
+        ],
+        "totals": {"priced_subtotal": "1600.00", "bid_total": null},
+        "holds": [{"line": "haul-17", "reason": "missing_amount", "resource": "disposal"}]
+      }
+    },
+    {
+      "id": "brook.v15_haul",
+      "contract_row": "Brook Crossing",
+      "title": "Haul at 38.50 a load, fixed 15-hour truck charge",
+      "reading": ["R1", "R2", "R6"],
+      "inputs": {
+        "indirect_pool": "0.00", "markup_rate": "0",
+        "billing_terms_confirmed": true,
+        "lines": [
+          {"allocation_id": "pipe-02", "owner_item": "02", "pay_quantity": "20", "unit": "m", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "P2", "kind": "unit_cost", "quantity": "20", "rate": "80.00"}]},
+          {"allocation_id": "stockpile-14", "owner_item": "14", "pay_quantity": "1200", "unit": "m3", "included": false, "price_basis": "build_up",
+            "resources": [{"id": "onsite", "kind": "unit_cost", "quantity": "1200", "rate": "3.62"}]},
+          {"allocation_id": "haul-17", "owner_item": "17", "pay_quantity": "1200", "unit": "m3", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "1200", "unit": "bank m3", "production_per_hour": "80"},
+            "haul": {"swell": "1.25", "loose_m3_per_load": "12", "cycle_minutes": "48"},
+            "resources": [
+              {"id": "excavation", "kind": "hourly", "count": "1", "rate_per_hour": "289.35", "burden_rate": "0"},
+              {"id": "trucks", "kind": "truck_block", "billed_hours_per_truck": "15", "rate_per_hour": "112.35", "last_return_allowed_minute": "960"},
+              {"id": "disposal", "kind": "started_load", "rate_per_load": "38.50"}
+            ]}
+        ]
+      },
+      "expected": {
+        "haul_timing": {
+          "crew_hours": "15", "loose_m3": "1500", "loads": "125",
+          "truck_hours_required": "100", "trucks_before_rounding_up": "20/3", "trucks": "7", "truck_hours_paid": "105",
+          "start_interval_minutes": "7.2", "last_start_minute": "892.8", "last_return_minute": "940.8"
+        },
+        "lines": [
+          {"allocation_id": "pipe-02", "status": "priced", "direct_cost": "1600.00", "offered_rate": "80.00", "extension": "1600.00", "variance": "0.00", "contribution": "0.00"},
+          {"allocation_id": "stockpile-14", "status": "excluded", "offered_rate": null, "extension": null},
+          {"allocation_id": "haul-17", "status": "priced", "components": {"excavation": "4340.25", "trucks": "11796.75", "disposal": "4812.50"},
+            "direct_cost": "20949.50", "allocated_indirect": "0.00", "loaded_cost": "20949.50", "markup": "0.00", "pricing_target": "20949.50",
+            "rate_before_rounding": "41899/2400", "offered_rate": "17.46", "extension": "20952.00", "variance": "2.50", "contribution": "2.50"}
+        ],
+        "totals": {"direct_cost": "22549.50", "priced_subtotal": "22552.00", "bid_total": "22552.00", "known_contribution": "2.50", "margin_on_sale": "5/45104"},
+        "holds": [],
+        "signoffs": [{"type": "variance_signature", "line": "haul-17", "amount": "2.50"}],
+        "change_in_bid_from": {"case": "brook.v12_original", "amount": "16608.00"}
+      }
+    },
+    {
+      "id": "brook.v16_fee_up_one_dollar",
+      "contract_row": "Brook Crossing",
+      "title": "Alternative: disposal rises to 39.50 a load and rounding turns the line into a loss",
+      "reading": ["R1", "R2"],
+      "inputs": {
+        "indirect_pool": "0.00", "markup_rate": "0",
+        "billing_terms_confirmed": true,
+        "lines": [
+          {"allocation_id": "pipe-02", "owner_item": "02", "pay_quantity": "20", "unit": "m", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "P2", "kind": "unit_cost", "quantity": "20", "rate": "80.00"}]},
+          {"allocation_id": "haul-17", "owner_item": "17", "pay_quantity": "1200", "unit": "m3", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "1200", "unit": "bank m3", "production_per_hour": "80"},
+            "haul": {"swell": "1.25", "loose_m3_per_load": "12", "cycle_minutes": "48"},
+            "resources": [
+              {"id": "excavation", "kind": "hourly", "count": "1", "rate_per_hour": "289.35", "burden_rate": "0"},
+              {"id": "trucks", "kind": "truck_block", "billed_hours_per_truck": "15", "rate_per_hour": "112.35", "last_return_allowed_minute": "960"},
+              {"id": "disposal", "kind": "started_load", "rate_per_load": "39.50"}
+            ]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "pipe-02", "status": "priced", "offered_rate": "80.00", "extension": "1600.00", "variance": "0.00"},
+          {"allocation_id": "haul-17", "status": "priced", "components": {"excavation": "4340.25", "trucks": "11796.75", "disposal": "4937.50"},
+            "direct_cost": "21074.50", "allocated_indirect": "0.00", "loaded_cost": "21074.50", "markup": "0.00", "pricing_target": "21074.50",
+            "rate_before_rounding": "42149/2400", "offered_rate": "17.56", "extension": "21072.00", "variance": "-2.50", "contribution": "-2.50"}
+        ],
+        "totals": {"direct_cost": "22674.50", "priced_subtotal": "22672.00", "bid_total": "22672.00", "known_contribution": "-2.50", "margin_on_sale": "-5/45344"},
+        "holds": [],
+        "signoffs": [
+          {"type": "variance_signature", "line": "haul-17", "amount": "-2.50"},
+          {"type": "loss_acknowledgement", "line": "haul-17", "amount": "2.50"}
+        ],
+        "change_in_bid_from": {"case": "brook.v15_haul", "amount": "120.00"}
+      }
+    },
+    {
+      "id": "partial_load.ten_bank",
+      "contract_row": "Partial load",
+      "title": "Ten bank m3 becomes 12.5 loose m3: a full load and a half-cubic-metre load, both billed",
+      "inputs": {
+        "haul_quantity": {"quantity": "10", "unit": "bank m3"},
+        "haul": {"swell": "1.25", "loose_m3_per_load": "12"},
+        "resource": {"id": "disposal", "kind": "started_load", "rate_per_load": "38.50"}
+      },
+      "expected": {"loose_m3": "12.5", "load_sizes_loose_m3": ["12", "0.5"], "loads": "2", "component_cost": "77.00"},
+      "wrong_answers": [
+        {"mistake": "prorate the last 0.5 m3", "component_cost": "40.10"},
+        {"mistake": "discard the last 0.5 m3", "component_cost": "38.50"}
+      ]
+    },
+    {
+      "id": "partial_load.exactly_full",
+      "contract_row": "Partial load",
+      "title": "Boundary: exactly 12 loose m3 is one load",
+      "inputs": {
+        "haul_quantity": {"quantity": "9.6", "unit": "bank m3"},
+        "haul": {"swell": "1.25", "loose_m3_per_load": "12"},
+        "resource": {"id": "disposal", "kind": "started_load", "rate_per_load": "38.50"}
+      },
+      "expected": {"loose_m3": "12", "load_sizes_loose_m3": ["12"], "loads": "1", "component_cost": "38.50"}
+    },
+    {
+      "id": "final_trip.hourly_offer",
+      "contract_row": "Final trip",
+      "title": "Alternative truck offer: hourly, 15-hour minimum per truck, overtime per started quarter-hour",
+      "reading": ["R1", "R2", "R3"],
+      "inputs": {
+        "indirect_pool": "0.00", "markup_rate": "0",
+        "billing_terms_confirmed": true,
+        "lines": [
+          {"allocation_id": "pipe-02", "owner_item": "02", "pay_quantity": "20", "unit": "m", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "P2", "kind": "unit_cost", "quantity": "20", "rate": "80.00"}]},
+          {"allocation_id": "haul-17", "owner_item": "17", "pay_quantity": "1200", "unit": "m3", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "1200", "unit": "bank m3", "production_per_hour": "80"},
+            "haul": {"swell": "1.25", "loose_m3_per_load": "12", "cycle_minutes": "48"},
+            "resources": [
+              {"id": "excavation", "kind": "hourly", "count": "1", "rate_per_hour": "289.35", "burden_rate": "0"},
+              {"id": "trucks", "kind": "truck_hourly", "trucks": "7", "minimum_hours": "15", "rate_per_hour": "112.35", "overtime_block_minutes": "15"},
+              {"id": "disposal", "kind": "started_load", "rate_per_load": "38.50"}
+            ]}
+        ]
+      },
+      "expected": {
+        "haul_timing": {"loads": "125", "start_interval_minutes": "7.2", "same_truck_interval_minutes": "50.4", "last_start_minute": "892.8", "last_return_minute": "940.8"},
+        "trucks": [
+          {"truck": "1", "loads": "18", "first_start": "0",    "last_return": "904.8", "span_minutes": "904.8", "overtime_blocks": "1", "overtime": "28.09", "cost": "1713.34"},
+          {"truck": "2", "loads": "18", "first_start": "7.2",  "last_return": "912",   "span_minutes": "904.8", "overtime_blocks": "1", "overtime": "28.09", "cost": "1713.34"},
+          {"truck": "3", "loads": "18", "first_start": "14.4", "last_return": "919.2", "span_minutes": "904.8", "overtime_blocks": "1", "overtime": "28.09", "cost": "1713.34"},
+          {"truck": "4", "loads": "18", "first_start": "21.6", "last_return": "926.4", "span_minutes": "904.8", "overtime_blocks": "1", "overtime": "28.09", "cost": "1713.34"},
+          {"truck": "5", "loads": "18", "first_start": "28.8", "last_return": "933.6", "span_minutes": "904.8", "overtime_blocks": "1", "overtime": "28.09", "cost": "1713.34"},
+          {"truck": "6", "loads": "18", "first_start": "36",   "last_return": "940.8", "span_minutes": "904.8", "overtime_blocks": "1", "overtime": "28.09", "cost": "1713.34"},
+          {"truck": "7", "loads": "17", "first_start": "43.2", "last_return": "897.6", "span_minutes": "854.4", "overtime_blocks": "0", "overtime": "0.00",  "cost": "1685.25"}
+        ],
+        "overtime_total": "168.54",
+        "lines": [
+          {"allocation_id": "pipe-02", "status": "priced", "offered_rate": "80.00", "extension": "1600.00", "variance": "0.00"},
+          {"allocation_id": "haul-17", "status": "priced", "components": {"excavation": "4340.25", "trucks": "11965.29", "disposal": "4812.50"},
+            "direct_cost": "21118.04", "allocated_indirect": "0.00", "loaded_cost": "21118.04", "markup": "0.00", "pricing_target": "21118.04",
+            "rate_before_rounding": "527951/30000", "offered_rate": "17.60", "extension": "21120.00", "variance": "1.96", "contribution": "1.96"}
+        ],
+        "totals": {"direct_cost": "22718.04", "priced_subtotal": "22720.00", "bid_total": "22720.00", "known_contribution": "1.96", "margin_on_sale": "49/568000"},
+        "holds": [],
+        "signoffs": [{"type": "variance_signature", "line": "haul-17", "amount": "1.96"}],
+        "change_in_bid_from": {"case": "brook.v15_haul", "amount": "168.00"}
+      }
+    },
+    {
+      "id": "crew.computed",
+      "contract_row": "Crew and markup",
+      "title": "Crew, machine, material with waste, indirect and markup",
+      "inputs": {
+        "indirect_pool": "40.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ]}
+        ]
+      },
+      "expected": {
+        "crew_hours": "5",
+        "lines": [
+          {"allocation_id": "crew-a", "status": "priced", "components": {"labour": "500.00", "machine": "450.00", "material": "210.00"},
+            "direct_cost": "1160.00", "allocated_indirect": "40.00", "loaded_cost": "1200.00", "markup": "120.00", "pricing_target": "1320.00",
+            "rate_before_rounding": "66/5", "offered_rate": "13.20", "extension": "1320.00", "variance": "0.00", "contribution": "120.00"}
+        ],
+        "totals": {"direct_cost": "1160.00", "priced_subtotal": "1320.00", "bid_total": "1320.00", "known_contribution": "120.00", "margin_on_sale": "1/11"},
+        "holds": [], "signoffs": [],
+        "label_check": "Markup on cost is 10 percent. Margin on sale is one eleventh. They must carry different labels."
+      }
+    },
+    {
+      "id": "crew.override",
+      "contract_row": "Crew and markup",
+      "title": "Alternative: the same line offered at 13.00 a metre",
+      "reading": ["R4"],
+      "inputs": {
+        "indirect_pool": "40.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ],
+            "override": {"offered_rate": "13.00", "reason": "Synthetic competitive adjustment", "reviewed": true,
+              "bound_to": {"loaded_cost": "1200.00", "allocated_indirect": "40.00", "pay_quantity": "100"}}}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "crew-a", "status": "priced", "direct_cost": "1160.00", "allocated_indirect": "40.00", "loaded_cost": "1200.00", "markup": "120.00", "pricing_target": "1320.00",
+            "computed_rate": "13.20", "computed_extension": "1320.00", "offered_rate": "13.00", "extension": "1300.00", "variance": "-20.00", "contribution": "100.00"}
+        ],
+        "totals": {"priced_subtotal": "1300.00", "bid_total": "1300.00", "known_contribution": "100.00", "margin_on_sale": "1/13"},
+        "holds": [],
+        "signoffs": [
+          {"type": "override_review", "line": "crew-a"},
+          {"type": "variance_signature", "line": "crew-a", "amount": "-20.00"}
+        ]
+      }
+    },
+    {
+      "id": "crew.override_with_neighbour",
+      "contract_row": "Crew and markup, rule 4",
+      "title": "Starting point for the stale-override cases: a second line shares the pool",
+      "reading": ["R4"],
+      "inputs": {
+        "indirect_pool": "160.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ],
+            "override": {"offered_rate": "13.00", "reason": "Synthetic competitive adjustment", "reviewed": true,
+              "bound_to": {"loaded_cost": "1200.00", "allocated_indirect": "40.00", "pay_quantity": "100"}}},
+          {"allocation_id": "neighbour-b", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "work", "kind": "unit_cost", "quantity": "1", "rate": "3480.00"}]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "crew-a", "status": "priced", "direct_cost": "1160.00", "allocated_indirect": "40.00", "loaded_cost": "1200.00", "markup": "120.00", "pricing_target": "1320.00",
+            "computed_rate": "13.20", "computed_extension": "1320.00", "offered_rate": "13.00", "extension": "1300.00", "variance": "-20.00", "contribution": "100.00"},
+          {"allocation_id": "neighbour-b", "status": "priced", "direct_cost": "3480.00", "allocated_indirect": "120.00", "loaded_cost": "3600.00", "markup": "360.00", "pricing_target": "3960.00",
+            "offered_rate": "3960.00", "extension": "3960.00", "variance": "0.00", "contribution": "360.00"}
+        ],
+        "totals": {"direct_cost": "4640.00", "priced_subtotal": "5260.00", "bid_total": "5260.00", "known_contribution": "460.00", "margin_on_sale": "23/263"},
+        "holds": []
+      }
+    },
+    {
+      "id": "crew.stale_override_loss",
+      "contract_row": "Crew and markup, rule 4",
+      "title": "The neighbour is excluded, the whole pool lands on crew-a, and the old 1,300.00 offer would lose 20.00",
+      "reading": ["R5", "R6"],
+      "inputs": {
+        "indirect_pool": "160.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ],
+            "override": {"offered_rate": "13.00", "reason": "Synthetic competitive adjustment", "reviewed": true,
+              "bound_to": {"loaded_cost": "1200.00", "allocated_indirect": "40.00", "pay_quantity": "100"}}},
+          {"allocation_id": "neighbour-b", "pay_quantity": "1", "unit": "lump sum", "included": false, "price_basis": "build_up",
+            "resources": [{"id": "work", "kind": "unit_cost", "quantity": "1", "rate": "3480.00"}]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "crew-a", "status": "held", "direct_cost": "1160.00", "allocated_indirect": "160.00", "loaded_cost": "1320.00", "markup": "132.00", "pricing_target": "1452.00",
+            "computed_rate": "14.52", "computed_extension": "1452.00", "offered_rate": null, "extension": null,
+            "withdrawn_offer": {"offered_rate": "13.00", "extension": "1300.00", "contribution_at_new_cost": "-20.00"}},
+          {"allocation_id": "neighbour-b", "status": "excluded", "allocated_indirect": null, "offered_rate": null, "extension": null}
+        ],
+        "totals": {"bid_total": null},
+        "holds": [{"line": "crew-a", "reason": "stale_override", "loss_if_kept": "20.00"}]
+      }
+    },
+    {
+      "id": "crew.stale_override_still_profitable",
+      "contract_row": "Crew and markup, rule 4",
+      "title": "The neighbour gets cheaper. The old offer would still make 60.00, but it is withdrawn all the same",
+      "reading": ["R5"],
+      "inputs": {
+        "indirect_pool": "160.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ],
+            "override": {"offered_rate": "13.00", "reason": "Synthetic competitive adjustment", "reviewed": true,
+              "bound_to": {"loaded_cost": "1200.00", "allocated_indirect": "40.00", "pay_quantity": "100"}}},
+          {"allocation_id": "neighbour-b", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "work", "kind": "unit_cost", "quantity": "1", "rate": "1160.00"}]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "crew-a", "status": "held", "direct_cost": "1160.00", "allocated_indirect": "80.00", "loaded_cost": "1240.00", "markup": "124.00", "pricing_target": "1364.00",
+            "computed_rate": "13.64", "computed_extension": "1364.00", "offered_rate": null, "extension": null,
+            "withdrawn_offer": {"offered_rate": "13.00", "extension": "1300.00", "contribution_at_new_cost": "60.00"}},
+          {"allocation_id": "neighbour-b", "status": "priced", "direct_cost": "1160.00", "allocated_indirect": "80.00", "loaded_cost": "1240.00", "markup": "124.00", "pricing_target": "1364.00",
+            "offered_rate": "1364.00", "extension": "1364.00", "variance": "0.00", "contribution": "124.00"}
+        ],
+        "totals": {"priced_subtotal": "1364.00", "bid_total": null},
+        "holds": [{"line": "crew-a", "reason": "stale_override"}]
+      }
+    },
+    {
+      "id": "crew.loss_offered_again",
+      "contract_row": "Crew and markup, rule 4",
+      "title": "The estimator re-enters 13.00 against the new cost. It prices, but the 20.00 loss needs its own acknowledgement",
+      "reading": ["R4"],
+      "inputs": {
+        "indirect_pool": "160.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ],
+            "override": {"offered_rate": "13.00", "reason": "Synthetic decision to keep the offer", "reviewed": true,
+              "bound_to": {"loaded_cost": "1320.00", "allocated_indirect": "160.00", "pay_quantity": "100"}}}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "crew-a", "status": "priced", "direct_cost": "1160.00", "allocated_indirect": "160.00", "loaded_cost": "1320.00", "markup": "132.00", "pricing_target": "1452.00",
+            "computed_rate": "14.52", "computed_extension": "1452.00", "offered_rate": "13.00", "extension": "1300.00", "variance": "-152.00", "contribution": "-20.00"}
+        ],
+        "totals": {"priced_subtotal": "1300.00", "bid_total": "1300.00", "known_contribution": "-20.00", "margin_on_sale": "-1/65"},
+        "holds": [],
+        "signoffs": [
+          {"type": "override_review", "line": "crew-a"},
+          {"type": "variance_signature", "line": "crew-a", "amount": "-152.00"},
+          {"type": "loss_acknowledgement", "line": "crew-a", "amount": "20.00"}
+        ]
+      }
+    },
+    {
+      "id": "allocation.three_way_tie",
+      "contract_row": "Allocation tie",
+      "title": "Two cents over three equal lines. Repeat with the lines supplied in the order C, B, A and require the same rows",
+      "inputs": {
+        "indirect_pool": "0.02", "markup_rate": "0",
+        "lines": [
+          {"allocation_id": "A", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+          {"allocation_id": "B", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+          {"allocation_id": "C", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]}
+        ]
+      },
+      "also_run_in_order": ["C", "B", "A"],
+      "expected": {
+        "exact_share_cents": {"A": "2/3", "B": "2/3", "C": "2/3"},
+        "lines": [
+          {"allocation_id": "A", "status": "priced", "direct_cost": "1.00", "allocated_indirect": "0.01", "loaded_cost": "1.01", "offered_rate": "1.01", "extension": "1.01", "variance": "0.00"},
+          {"allocation_id": "B", "status": "priced", "direct_cost": "1.00", "allocated_indirect": "0.01", "loaded_cost": "1.01", "offered_rate": "1.01", "extension": "1.01", "variance": "0.00"},
+          {"allocation_id": "C", "status": "priced", "direct_cost": "1.00", "allocated_indirect": "0.00", "loaded_cost": "1.00", "offered_rate": "1.00", "extension": "1.00", "variance": "0.00"}
+        ],
+        "totals": {"direct_cost": "3.00", "bid_total": "3.02"},
+        "holds": []
+      }
+    },
+    {
+      "id": "allocation.exclude_c",
+      "contract_row": "Allocation tie",
+      "title": "C is excluded. Each remaining share is a whole cent",
+      "reading": ["R6"],
+      "inputs": {
+        "indirect_pool": "0.02", "markup_rate": "0",
+        "lines": [
+          {"allocation_id": "A", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+          {"allocation_id": "B", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+          {"allocation_id": "C", "pay_quantity": "1", "unit": "each", "included": false, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]}
+        ]
+      },
+      "expected": {
+        "exact_share_cents": {"A": "1", "B": "1"},
+        "lines": [
+          {"allocation_id": "A", "status": "priced", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"},
+          {"allocation_id": "B", "status": "priced", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"},
+          {"allocation_id": "C", "status": "excluded", "allocated_indirect": null, "offered_rate": null, "extension": null}
+        ],
+        "totals": {"direct_cost": "2.00", "bid_total": "2.02"},
+        "holds": []
+      }
+    },
+    {
+      "id": "allocation.exclude_a",
+      "contract_row": "Allocation tie",
+      "title": "A is excluded instead, so C must now receive a cent. This proves the pool really was recomputed",
+      "reading": ["R6"],
+      "inputs": {
+        "indirect_pool": "0.02", "markup_rate": "0",
+        "lines": [
+          {"allocation_id": "A", "pay_quantity": "1", "unit": "each", "included": false, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+          {"allocation_id": "B", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+          {"allocation_id": "C", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "A", "status": "excluded", "allocated_indirect": null, "offered_rate": null, "extension": null},
+          {"allocation_id": "B", "status": "priced", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"},
+          {"allocation_id": "C", "status": "priced", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"}
+        ],
+        "totals": {"direct_cost": "2.00", "bid_total": "2.02"},
+        "holds": []
+      }
+    },
+    {
+      "id": "allocation.transfer",
+      "contract_row": "Allocation tie",
+      "title": "Move the three-way tie into team storage whose database keys sort the other way",
+      "inputs": {
+        "source_case": "allocation.three_way_tie",
+        "database_keys": {"local": {"A": "1", "B": "2", "C": "3"}, "team": {"A": "3", "B": "2", "C": "1"}}
+      },
+      "expected": {
+        "transfer": "allowed",
+        "team_rows": [
+          {"allocation_id": "A", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"},
+          {"allocation_id": "B", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"},
+          {"allocation_id": "C", "allocated_indirect": "0.00", "offered_rate": "1.00", "extension": "1.00"}
+        ],
+        "bid_total": "3.02"
+      },
+      "discrepancy_check": {
+        "team_rows_sorted_by_database_key_by_mistake": [
+          {"allocation_id": "A", "allocated_indirect": "0.00", "offered_rate": "1.00", "extension": "1.00"},
+          {"allocation_id": "B", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"},
+          {"allocation_id": "C", "allocated_indirect": "0.01", "offered_rate": "1.01", "extension": "1.01"}
+        ],
+        "bid_total": "3.02",
+        "expected": {"transfer": "held", "reason": "line_discrepancy", "lines_that_differ": ["A", "C"], "committed_rows": "0"}
+      }
+    },
+    {
+      "id": "mixed.computed",
+      "contract_row": "Mixed costs",
+      "title": "An imported lump sum with no known cost beside a line with a known cost",
+      "inputs": {
+        "indirect_pool": "40.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "import-1", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "imported_all_in", "imported_amount": "10000.00", "source_revision": "import-r1"},
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "import-1", "status": "priced", "direct_cost": null, "allocated_indirect": null, "loaded_cost": null, "markup": null, "offered_rate": "10000.00", "extension": "10000.00", "variance": "0.00", "contribution": null},
+          {"allocation_id": "crew-a", "status": "priced", "direct_cost": "1160.00", "allocated_indirect": "40.00", "loaded_cost": "1200.00", "markup": "120.00", "offered_rate": "13.20", "extension": "1320.00", "variance": "0.00", "contribution": "120.00"}
+        ],
+        "totals": {"priced_subtotal": "11320.00", "bid_total": "11320.00", "known_contribution": "120.00", "margin_on_sale": null, "margin_label": "unknown"},
+        "holds": [], "signoffs": []
+      }
+    },
+    {
+      "id": "mixed.override_known_line",
+      "contract_row": "Mixed costs",
+      "title": "Alternative: offer the known line at 13.00 a metre",
+      "reading": ["R4"],
+      "inputs": {
+        "indirect_pool": "40.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "import-1", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "imported_all_in", "imported_amount": "10000.00", "source_revision": "import-r1"},
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ],
+            "override": {"offered_rate": "13.00", "reason": "Synthetic competitive adjustment", "reviewed": true,
+              "bound_to": {"loaded_cost": "1200.00", "allocated_indirect": "40.00", "pay_quantity": "100"}}}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "import-1", "status": "priced", "offered_rate": "10000.00", "extension": "10000.00", "contribution": null},
+          {"allocation_id": "crew-a", "status": "priced", "loaded_cost": "1200.00", "computed_rate": "13.20", "computed_extension": "1320.00", "offered_rate": "13.00", "extension": "1300.00", "variance": "-20.00", "contribution": "100.00"}
+        ],
+        "totals": {"priced_subtotal": "11300.00", "bid_total": "11300.00", "known_contribution": "100.00", "margin_on_sale": null, "margin_label": "unknown"},
+        "holds": [],
+        "signoffs": [
+          {"type": "override_review", "line": "crew-a"},
+          {"type": "variance_signature", "line": "crew-a", "amount": "-20.00"}
+        ]
+      }
+    },
+    {
+      "id": "mixed.override_opaque_pending",
+      "contract_row": "Mixed costs",
+      "title": "Alternative: someone types 9,900.00 over the imported lump sum without accepting that its cost is unknown",
+      "reading": ["R11"],
+      "inputs": {
+        "indirect_pool": "40.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "import-1", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "imported_all_in", "imported_amount": "10000.00", "source_revision": "import-r1",
+            "override": {"offered_rate": "9900.00", "reason": "Synthetic competitive adjustment", "reviewed": false, "unknown_cost_acknowledged": false,
+              "bound_to": {"loaded_cost": null, "source_revision": "import-r1", "pay_quantity": "1"}}},
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "import-1", "status": "held", "loaded_cost": null, "computed_rate": "10000.00", "computed_extension": "10000.00", "offered_rate": null, "extension": null, "contribution": null},
+          {"allocation_id": "crew-a", "status": "priced", "offered_rate": "13.20", "extension": "1320.00", "contribution": "120.00"}
+        ],
+        "totals": {"priced_subtotal": "1320.00", "bid_total": null, "margin_on_sale": null, "margin_label": "unknown"},
+        "holds": [
+          {"line": "import-1", "reason": "unknown_cost_not_acknowledged"},
+          {"line": "import-1", "reason": "override_not_reviewed"}
+        ]
+      }
+    },
+    {
+      "id": "mixed.override_opaque_accepted",
+      "contract_row": "Mixed costs",
+      "title": "The unknown cost is acknowledged and the override reviewed. Total margin is still unknown",
+      "reading": ["R7"],
+      "inputs": {
+        "indirect_pool": "40.00", "markup_rate": "0.10",
+        "lines": [
+          {"allocation_id": "import-1", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "imported_all_in", "imported_amount": "10000.00", "source_revision": "import-r1",
+            "override": {"offered_rate": "9900.00", "reason": "Synthetic competitive adjustment", "reviewed": true, "unknown_cost_acknowledged": true,
+              "bound_to": {"loaded_cost": null, "source_revision": "import-r1", "pay_quantity": "1"}}},
+          {"allocation_id": "crew-a", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up",
+            "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+            "resources": [
+              {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+              {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+              {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+            ]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "import-1", "status": "priced", "loaded_cost": null, "computed_rate": "10000.00", "computed_extension": "10000.00", "offered_rate": "9900.00", "extension": "9900.00", "variance": "-100.00", "contribution": null},
+          {"allocation_id": "crew-a", "status": "priced", "offered_rate": "13.20", "extension": "1320.00", "contribution": "120.00"}
+        ],
+        "totals": {"priced_subtotal": "11220.00", "bid_total": "11220.00", "known_contribution": "120.00", "margin_on_sale": null, "margin_label": "unknown"},
+        "holds": [],
+        "signoffs": [
+          {"type": "unknown_cost_acknowledgement", "line": "import-1"},
+          {"type": "override_review", "line": "import-1"},
+          {"type": "variance_signature", "line": "import-1", "amount": "-100.00"}
+        ]
+      }
+    },
+    {
+      "id": "mixed.opaque_cost_becomes_known",
+      "contract_row": "Mixed costs, rule 4",
+      "title": "A cost of 9,500.00 turns up for the imported line after its override was accepted. The override is withdrawn",
+      "inputs": {
+        "source_case": "mixed.override_opaque_accepted",
+        "change": {"line": "import-1", "loaded_cost_from": null, "loaded_cost_to": "9500.00"}
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "import-1", "status": "held", "loaded_cost": "9500.00", "offered_rate": null, "extension": null},
+          {"allocation_id": "crew-a", "status": "priced", "offered_rate": "13.20", "extension": "1320.00"}
+        ],
+        "totals": {"priced_subtotal": "1320.00", "bid_total": null},
+        "holds": [{"line": "import-1", "reason": "stale_override"}]
+      }
+    },
+    {
+      "id": "rounding.split_cent",
+      "contract_row": "Rounding boundary",
+      "title": "2.01 over two units",
+      "inputs": {
+        "indirect_pool": "0.00", "markup_rate": "0",
+        "lines": [
+          {"allocation_id": "split", "pay_quantity": "2", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "2.01"}]}
+        ]
+      },
+      "expected": {
+        "lines": [
+          {"allocation_id": "split", "status": "priced", "direct_cost": "2.01", "loaded_cost": "2.01", "pricing_target": "2.01", "rate_before_rounding": "201/200", "offered_rate": "1.01", "extension": "2.02", "variance": "0.01", "contribution": "0.01"}
+        ],
+        "totals": {"bid_total": "2.02"},
+        "holds": [],
+        "signoffs": [{"type": "variance_signature", "line": "split", "amount": "0.01"}]
+      }
+    },
+    {
+      "id": "rounding.blank_is_not_zero",
+      "contract_row": "Rounding boundary",
+      "title": "The same line with the amount left blank",
+      "inputs": {
+        "indirect_pool": "0.00", "markup_rate": "0",
+        "lines": [
+          {"allocation_id": "split", "pay_quantity": "2", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": null}]}
+        ]
+      },
+      "expected": {
+        "lines": [{"allocation_id": "split", "status": "held", "direct_cost": null, "offered_rate": null, "extension": null}],
+        "totals": {"bid_total": null},
+        "holds": [{"line": "split", "reason": "missing_amount", "resource": "r"}],
+        "must_not_display": ["0.00", "$0.00"]
+      }
+    }
+  ],
+
+  "alternate_selections": {
+    "title": "One base line and two alternates, priced separately. Only the chosen set reaches the bid total",
+    "inputs": {
+      "indirect_pool": "0.00", "markup_rate": "0",
+      "lines": [
+        {"allocation_id": "base-1", "schedule": "base", "pay_quantity": "10", "unit": "m", "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "10", "rate": "100.00"}]},
+        {"allocation_id": "alt-1", "schedule": "alternate", "pay_quantity": "5", "unit": "m", "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "5", "rate": "101.00"}]},
+        {"allocation_id": "alt-2", "schedule": "alternate", "pay_quantity": "3", "unit": "each", "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "100.00"}]}
+      ]
+    },
+    "expected": {
+      "lines": [
+        {"allocation_id": "base-1", "direct_cost": "1000.00", "offered_rate": "100.00", "extension": "1000.00", "variance": "0.00", "contribution": "0.00"},
+        {"allocation_id": "alt-1", "direct_cost": "505.00", "offered_rate": "101.00", "extension": "505.00", "variance": "0.00", "contribution": "0.00"},
+        {"allocation_id": "alt-2", "direct_cost": "100.00", "offered_rate": "33.33", "extension": "99.99", "variance": "-0.01", "contribution": "-0.01"}
+      ],
+      "selections": [
+        {"selected_alternates": [], "base_total": "1000.00", "bid_total": "1000.00", "frozen_lines": ["base-1"], "signoffs": []},
+        {"selected_alternates": ["alt-1"], "base_total": "1000.00", "bid_total": "1505.00", "frozen_lines": ["base-1", "alt-1"], "signoffs": []},
+        {"selected_alternates": ["alt-1", "alt-2"], "base_total": "1000.00", "bid_total": "1604.99", "frozen_lines": ["base-1", "alt-1", "alt-2"],
+          "signoffs": [
+            {"type": "variance_signature", "line": "alt-2", "amount": "-0.01"},
+            {"type": "loss_acknowledgement", "line": "alt-2", "amount": "0.01"}
+          ]}
+      ]
+    }
+  },
+
+  "boundary_cases": {
+    "half_up_to_cents": [
+      {"exact": "0.004999", "rounded": "0.00"},
+      {"exact": "0.005", "rounded": "0.01"},
+      {"exact": "0.125", "rounded": "0.13", "catches": "half-to-even gives 0.12"},
+      {"exact": "1.0049", "rounded": "1.00"},
+      {"exact": "1.005", "rounded": "1.01", "catches": "binary floating point gives 1.00"},
+      {"exact": "2.675", "rounded": "2.68", "catches": "binary floating point gives 2.67"},
+      {"exact": "28.0875", "rounded": "28.09"},
+      {"exact": "37.505", "rounded": "37.51"},
+      {"exact": "50.005", "rounded": "50.01"}
+    ],
+    "started_loads": {
+      "inputs": {"loose_m3_per_load": "12", "rate_per_load": "38.50"},
+      "rows": [
+        {"bank_m3": "0.01", "swell": "1.25", "loose_m3": "0.0125", "loads": "1", "component_cost": "38.50"},
+        {"bank_m3": "9.6", "swell": "1.25", "loose_m3": "12", "loads": "1", "component_cost": "38.50"},
+        {"bank_m3": "9.61", "swell": "1.25", "loose_m3": "12.0125", "loads": "2", "component_cost": "77.00"},
+        {"bank_m3": "19.2", "swell": "1.25", "loose_m3": "24", "loads": "2", "component_cost": "77.00"},
+        {"bank_m3": "1200", "swell": "1.25", "loose_m3": "1500", "loads": "125", "component_cost": "4812.50"}
+      ]
+    },
+    "whole_trucks": {
+      "inputs": {"cycle_minutes": "48", "billed_hours_per_truck": "15"},
+      "rows": [
+        {"loads": "75", "truck_hours_required": "60", "trucks_before_rounding_up": "4", "trucks": "4"},
+        {"loads": "76", "truck_hours_required": "60.8", "trucks_before_rounding_up": "304/75", "trucks": "5"},
+        {"loads": "125", "truck_hours_required": "100", "trucks_before_rounding_up": "20/3", "trucks": "7"}
+      ]
+    },
+    "last_return_under_fixed_charge": {
+      "inputs": {"loads": "125", "start_interval_minutes": "7.2", "last_start_minute": "892.8", "last_return_allowed_minute": "960", "billed_hours_per_truck": "15", "rate_per_hour": "112.35"},
+      "rows": [
+        {"cycle_minutes": "48", "trucks": "7", "last_return_minute": "940.8", "outcome": "included", "component_cost": "11796.75"},
+        {"cycle_minutes": "67.2", "trucks": "10", "last_return_minute": "960", "outcome": "included", "component_cost": "16852.50"},
+        {"cycle_minutes": "67.3", "trucks": "10", "last_return_minute": "960.1", "outcome": "held", "component_cost": null, "reason": "return_after_quoted_window"}
+      ]
+    },
+    "overtime_blocks": {
+      "reading": ["R3"],
+      "inputs": {"minimum_hours": "15", "rate_per_hour": "112.35", "overtime_block_minutes": "15"},
+      "rows": [
+        {"span_minutes": "854.4", "overtime_blocks": "0", "overtime": "0.00", "truck_cost": "1685.25"},
+        {"span_minutes": "900", "overtime_blocks": "0", "overtime": "0.00", "truck_cost": "1685.25"},
+        {"span_minutes": "900.1", "overtime_blocks": "1", "overtime": "28.09", "truck_cost": "1713.34"},
+        {"span_minutes": "904.8", "overtime_blocks": "1", "overtime": "28.09", "truck_cost": "1713.34"},
+        {"span_minutes": "915", "overtime_blocks": "1", "overtime": "28.09", "truck_cost": "1713.34"},
+        {"span_minutes": "915.1", "overtime_blocks": "2", "overtime": "56.18", "truck_cost": "1741.43"},
+        {"span_minutes": "945", "overtime_blocks": "3", "overtime": "84.26", "truck_cost": "1769.51", "note": "Rounding each block first would give 84.27."},
+        {"span_minutes": "960", "overtime_blocks": "4", "overtime": "112.35", "truck_cost": "1797.60"}
+      ]
+    },
+    "single_components": [
+      {"id": "hours_stay_exact", "title": "Ten thirds of an hour must not become 3.33",
+        "activity": {"quantity": "100", "unit": "m", "production_per_hour": "30"},
+        "resource": {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+        "expected": {"hours": "10/3", "component_cost": "300.00"}, "wrong_answer": "299.70"},
+      {"id": "burdened_rate_stays_exact", "title": "50.0125 an hour must not become 50.01 before it is extended",
+        "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+        "resource": {"id": "labour", "kind": "hourly", "count": "1", "rate_per_hour": "40.01", "burden_rate": "0.25"},
+        "expected": {"hours": "5", "component_cost": "250.06"}, "wrong_answer": "250.05"},
+      {"id": "burden_already_in_rate", "title": "A rate that already includes burden gets none added",
+        "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+        "resource": {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "50.00", "burden_rate": "0"},
+        "expected": {"hours": "5", "component_cost": "500.00"}, "wrong_answer": "625.00"},
+      {"id": "no_minimum_stated", "title": "Five hours stay five hours",
+        "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+        "resource": {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+        "expected": {"hours": "5", "component_cost": "450.00"}, "wrong_answer": "720.00"},
+      {"id": "minimum_stated", "title": "The pricing basis states an eight-hour minimum",
+        "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+        "resource": {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0", "minimum_hours": "8"},
+        "expected": {"hours": "8", "component_cost": "720.00"}, "wrong_answer": "450.00"},
+      {"id": "no_waste_stated", "title": "No waste is assumed when none is given",
+        "activity": {"quantity": "100", "unit": "m", "production_per_hour": "20"},
+        "resource": {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0"},
+        "expected": {"component_cost": "200.00"}, "wrong_answer": "210.00"}
+    ],
+    "full_lines": [
+      {
+        "id": "round_each_resource_before_adding",
+        "title": "Two half-hour charges of 16.665 each",
+        "inputs": {
+          "indirect_pool": "0.00", "markup_rate": "0",
+          "lines": [{"allocation_id": "pair", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "build_up",
+            "resources": [{"id": "r1", "kind": "unit_cost", "quantity": "0.5", "rate": "33.33"}, {"id": "r2", "kind": "unit_cost", "quantity": "0.5", "rate": "33.33"}]}]
+        },
+        "expected": {
+          "lines": [{"allocation_id": "pair", "status": "priced", "components": {"r1": "16.67", "r2": "16.67"}, "direct_cost": "33.34", "offered_rate": "33.34", "extension": "33.34", "variance": "0.00"}],
+          "totals": {"bid_total": "33.34"}, "holds": [], "signoffs": []
+        },
+        "wrong_answer": "33.33"
+      },
+      {
+        "id": "round_markup_on_each_line",
+        "title": "Half a cent of markup on each of two lines",
+        "inputs": {
+          "indirect_pool": "0.00", "markup_rate": "0.10",
+          "lines": [
+            {"allocation_id": "m1", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.05"}]},
+            {"allocation_id": "m2", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.05"}]}
+          ]
+        },
+        "expected": {
+          "lines": [
+            {"allocation_id": "m1", "status": "priced", "loaded_cost": "1.05", "markup": "0.11", "pricing_target": "1.16", "offered_rate": "1.16", "extension": "1.16", "variance": "0.00"},
+            {"allocation_id": "m2", "status": "priced", "loaded_cost": "1.05", "markup": "0.11", "pricing_target": "1.16", "offered_rate": "1.16", "extension": "1.16", "variance": "0.00"}
+          ],
+          "totals": {"bid_total": "2.32"}, "holds": [], "signoffs": []
+        },
+        "wrong_answer": "2.31"
+      },
+      {
+        "id": "negative_variance_without_loss",
+        "title": "Rounding takes three cents but the line still makes money",
+        "inputs": {
+          "indirect_pool": "0.00", "markup_rate": "0.10",
+          "lines": [{"allocation_id": "seven", "pay_quantity": "7", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "100.00"}]}]
+        },
+        "expected": {
+          "lines": [{"allocation_id": "seven", "status": "priced", "loaded_cost": "100.00", "markup": "10.00", "pricing_target": "110.00", "rate_before_rounding": "110/7", "offered_rate": "15.71", "extension": "109.97", "variance": "-0.03", "contribution": "9.97"}],
+          "totals": {"bid_total": "109.97"}, "holds": [],
+          "signoffs": [{"type": "variance_signature", "line": "seven", "amount": "-0.03"}]
+        }
+      },
+      {
+        "id": "negative_variance_with_loss",
+        "title": "One cent of rounding becomes a one-cent loss",
+        "inputs": {
+          "indirect_pool": "0.00", "markup_rate": "0",
+          "lines": [{"allocation_id": "thirds", "pay_quantity": "3", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]}]
+        },
+        "expected": {
+          "lines": [{"allocation_id": "thirds", "status": "priced", "loaded_cost": "1.00", "markup": "0.00", "pricing_target": "1.00", "rate_before_rounding": "1/3", "offered_rate": "0.33", "extension": "0.99", "variance": "-0.01", "contribution": "-0.01"}],
+          "totals": {"bid_total": "0.99"}, "holds": [],
+          "signoffs": [
+            {"type": "variance_signature", "line": "thirds", "amount": "-0.01"},
+            {"type": "loss_acknowledgement", "line": "thirds", "amount": "0.01"}
+          ]
+        }
+      },
+      {
+        "id": "fractional_pay_quantity",
+        "title": "9.6 m3 at 4.01 is 38.496, which rounds up to the target",
+        "inputs": {
+          "indirect_pool": "0.00", "markup_rate": "0",
+          "lines": [{"allocation_id": "frac", "pay_quantity": "9.6", "unit": "m3", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "38.50"}]}]
+        },
+        "expected": {
+          "lines": [{"allocation_id": "frac", "status": "priced", "pricing_target": "38.50", "rate_before_rounding": "385/96", "offered_rate": "4.01", "extension": "38.50", "variance": "0.00", "contribution": "0.00"}],
+          "totals": {"bid_total": "38.50"}, "holds": [], "signoffs": []
+        }
+      },
+      {
+        "id": "override_exactly_at_cost",
+        "title": "Offered at loaded cost: no profit, no loss",
+        "reading": ["R4"],
+        "inputs": {
+          "indirect_pool": "0.00", "markup_rate": "0.10",
+          "lines": [{"allocation_id": "even", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "100", "rate": "12.00"}],
+            "override": {"offered_rate": "12.00", "reason": "Synthetic break-even offer", "reviewed": true, "bound_to": {"loaded_cost": "1200.00", "allocated_indirect": "0.00", "pay_quantity": "100"}}}]
+        },
+        "expected": {
+          "lines": [{"allocation_id": "even", "status": "priced", "loaded_cost": "1200.00", "pricing_target": "1320.00", "computed_rate": "13.20", "computed_extension": "1320.00", "offered_rate": "12.00", "extension": "1200.00", "variance": "-120.00", "contribution": "0.00"}],
+          "totals": {"bid_total": "1200.00", "known_contribution": "0.00", "margin_on_sale": "0"}, "holds": [],
+          "signoffs": [{"type": "override_review", "line": "even"}, {"type": "variance_signature", "line": "even", "amount": "-120.00"}]
+        }
+      },
+      {
+        "id": "override_one_cent_below_cost",
+        "title": "One cent a metre lower is a one-dollar loss",
+        "reading": ["R4"],
+        "inputs": {
+          "indirect_pool": "0.00", "markup_rate": "0.10",
+          "lines": [{"allocation_id": "even", "pay_quantity": "100", "unit": "m", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "100", "rate": "12.00"}],
+            "override": {"offered_rate": "11.99", "reason": "Synthetic below-cost offer", "reviewed": true, "bound_to": {"loaded_cost": "1200.00", "allocated_indirect": "0.00", "pay_quantity": "100"}}}]
+        },
+        "expected": {
+          "lines": [{"allocation_id": "even", "status": "priced", "loaded_cost": "1200.00", "pricing_target": "1320.00", "computed_rate": "13.20", "computed_extension": "1320.00", "offered_rate": "11.99", "extension": "1199.00", "variance": "-121.00", "contribution": "-1.00"}],
+          "totals": {"bid_total": "1199.00", "known_contribution": "-1.00", "margin_on_sale": "-1/1199"}, "holds": [],
+          "signoffs": [{"type": "override_review", "line": "even"}, {"type": "variance_signature", "line": "even", "amount": "-121.00"}, {"type": "loss_acknowledgement", "line": "even", "amount": "1.00"}]
+        }
+      },
+      {
+        "id": "allocation_largest_remainder",
+        "title": "Five cents over unequal lines. Leftover cents follow the remainder, not the ID",
+        "inputs": {
+          "indirect_pool": "0.05", "markup_rate": "0",
+          "lines": [
+            {"allocation_id": "x", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+            {"allocation_id": "y", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "2.00"}]},
+            {"allocation_id": "z", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "4.00"}]}
+          ]
+        },
+        "expected": {
+          "exact_share_cents": {"x": "5/7", "y": "10/7", "z": "20/7"},
+          "lines": [
+            {"allocation_id": "x", "status": "priced", "allocated_indirect": "0.01", "loaded_cost": "1.01", "extension": "1.01"},
+            {"allocation_id": "y", "status": "priced", "allocated_indirect": "0.01", "loaded_cost": "2.01", "extension": "2.01"},
+            {"allocation_id": "z", "status": "priced", "allocated_indirect": "0.03", "loaded_cost": "4.03", "extension": "4.03"}
+          ],
+          "totals": {"bid_total": "7.05"}, "holds": []
+        }
+      },
+      {
+        "id": "allocation_exclusion_moves_money",
+        "title": "The pool before a line is excluded",
+        "inputs": {
+          "indirect_pool": "40.00", "markup_rate": "0",
+          "lines": [
+            {"allocation_id": "p", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "200.00"}]},
+            {"allocation_id": "q", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "600.00"}]}
+          ]
+        },
+        "expected": {
+          "lines": [
+            {"allocation_id": "p", "status": "priced", "allocated_indirect": "10.00", "extension": "210.00"},
+            {"allocation_id": "q", "status": "priced", "allocated_indirect": "30.00", "extension": "630.00"}
+          ],
+          "totals": {"bid_total": "840.00"}, "holds": []
+        }
+      },
+      {
+        "id": "allocation_exclusion_moves_money_after",
+        "title": "The same pool after q is excluded",
+        "reading": ["R6"],
+        "inputs": {
+          "indirect_pool": "40.00", "markup_rate": "0",
+          "lines": [
+            {"allocation_id": "p", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "200.00"}]},
+            {"allocation_id": "q", "pay_quantity": "1", "unit": "each", "included": false, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "600.00"}]}
+          ]
+        },
+        "expected": {
+          "lines": [
+            {"allocation_id": "p", "status": "priced", "allocated_indirect": "40.00", "extension": "240.00"},
+            {"allocation_id": "q", "status": "excluded", "allocated_indirect": null, "extension": null}
+          ],
+          "totals": {"bid_total": "240.00"}, "holds": []
+        }
+      },
+      {
+        "id": "allocation_digits_sort_as_bytes",
+        "title": "One cent, three equal lines. line-10 sorts before line-2 in byte order",
+        "inputs": {
+          "indirect_pool": "0.01", "markup_rate": "0",
+          "lines": [
+            {"allocation_id": "line-2", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+            {"allocation_id": "line-9", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+            {"allocation_id": "line-10", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]}
+          ]
+        },
+        "expected": {
+          "lines": [
+            {"allocation_id": "line-2", "status": "priced", "allocated_indirect": "0.00", "extension": "1.00"},
+            {"allocation_id": "line-9", "status": "priced", "allocated_indirect": "0.00", "extension": "1.00"},
+            {"allocation_id": "line-10", "status": "priced", "allocated_indirect": "0.01", "extension": "1.01"}
+          ],
+          "totals": {"bid_total": "3.01"}, "holds": []
+        }
+      },
+      {
+        "id": "allocate_mark_up_extend",
+        "title": "The three-step penny check from page 18 of the plan. Capital B sorts before a and c",
+        "inputs": {
+          "indirect_pool": "0.04", "markup_rate": "0.50",
+          "lines": [
+            {"allocation_id": "a", "pay_quantity": "4", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "100.00"}]},
+            {"allocation_id": "B", "pay_quantity": "4", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "100.00"}]},
+            {"allocation_id": "c", "pay_quantity": "4", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "100.00"}]}
+          ]
+        },
+        "expected": {
+          "exact_share_cents": {"a": "4/3", "B": "4/3", "c": "4/3"},
+          "lines": [
+            {"allocation_id": "a", "status": "priced", "allocated_indirect": "0.01", "loaded_cost": "100.01", "markup": "50.01", "pricing_target": "150.02", "rate_before_rounding": "7501/200", "offered_rate": "37.51", "extension": "150.04", "variance": "0.02", "contribution": "50.03"},
+            {"allocation_id": "B", "status": "priced", "allocated_indirect": "0.02", "loaded_cost": "100.02", "markup": "50.01", "pricing_target": "150.03", "rate_before_rounding": "15003/400", "offered_rate": "37.51", "extension": "150.04", "variance": "0.01", "contribution": "50.02"},
+            {"allocation_id": "c", "status": "priced", "allocated_indirect": "0.01", "loaded_cost": "100.01", "markup": "50.01", "pricing_target": "150.02", "rate_before_rounding": "7501/200", "offered_rate": "37.51", "extension": "150.04", "variance": "0.02", "contribution": "50.03"}
+          ],
+          "totals": {"bid_total": "450.12", "known_contribution": "150.08"}, "holds": [],
+          "signoffs": [
+            {"type": "variance_signature", "line": "a", "amount": "0.02"},
+            {"type": "variance_signature", "line": "B", "amount": "0.01"},
+            {"type": "variance_signature", "line": "c", "amount": "0.02"}
+          ]
+        }
+      }
+    ]
+  },
+
+  "hold_cases": {
+    "note": "The first row is a valid control worth 50.00. Each other row breaks exactly one thing. Pool and markup are zero unless shown.",
+    "rows": [
+      {"id": "control", "inputs": {"pay_quantity": "10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "priced", "reason": null, "offered_rate": "5.00", "extension": "50.00", "bid_total": "50.00"}},
+      {"id": "missing_amount", "inputs": {"pay_quantity": "10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": null, "burden_rate": "0"}},
+        "expected": {"status": "held", "reason": "missing_amount", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "missing_unit", "inputs": {"pay_quantity": "10", "unit": null, "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "held", "reason": "missing_unit", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "zero_production", "inputs": {"pay_quantity": "10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "0"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "held", "reason": "zero_production", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "zero_pay_quantity", "inputs": {"pay_quantity": "0", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "held", "reason": "nonpositive_pay_quantity", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "negative_pay_quantity", "inputs": {"pay_quantity": "-10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "held", "reason": "nonpositive_pay_quantity", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "smallest_positive_quantity", "inputs": {"pay_quantity": "0.01", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "priced", "reason": null, "offered_rate": "5000.00", "extension": "50.00", "bid_total": "50.00"}},
+      {"id": "zero_rate_without_reason", "inputs": {"pay_quantity": "10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "0.00", "burden_rate": "0", "zero_rate_reason": null, "zero_rate_reviewed": false}},
+        "expected": {"status": "held", "reason": "zero_rate_needs_reason_and_review", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "zero_rate_reason_but_no_review", "inputs": {"pay_quantity": "10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "0.00", "burden_rate": "0", "zero_rate_reason": "Owner supplies the machine", "zero_rate_reviewed": false}},
+        "expected": {"status": "held", "reason": "zero_rate_needs_reason_and_review", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "zero_rate_accepted", "inputs": {"pay_quantity": "10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "0.00", "burden_rate": "0", "zero_rate_reason": "Owner supplies the machine", "zero_rate_reviewed": true}},
+        "expected": {"status": "priced", "reason": null, "offered_rate": "0.00", "extension": "0.00", "bid_total": "0.00", "margin_on_sale": null}},
+      {"id": "negative_charge", "reading": ["R8"], "inputs": {"pay_quantity": "10", "unit": "m", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "-25.00", "burden_rate": "0"}},
+        "expected": {"status": "rejected", "reason": "negative_charge", "offered_rate": null, "extension": null, "bid_total": null, "rejected_rows_recorded": "1"}},
+      {"id": "lump_sum_not_one", "reading": ["R9"], "inputs": {"pay_quantity": "2", "unit": "lump sum", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "held", "reason": "lump_sum_quantity_must_be_one", "offered_rate": null, "extension": null, "bid_total": null}},
+      {"id": "lump_sum_one", "inputs": {"pay_quantity": "1", "unit": "lump sum", "activity": {"quantity": "10", "unit": "m", "production_per_hour": "5"}, "resource": {"id": "r", "kind": "hourly", "count": "1", "rate_per_hour": "25.00", "burden_rate": "0"}},
+        "expected": {"status": "priced", "reason": null, "offered_rate": "50.00", "extension": "50.00", "bid_total": "50.00"}}
+    ],
+    "job_cases": [
+      {
+        "id": "duplicate_allocation_ids",
+        "reading": ["R8"],
+        "inputs": {
+          "indirect_pool": "0.02", "markup_rate": "0",
+          "lines": [
+            {"allocation_id": "A", "owner_item": "1", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]},
+            {"allocation_id": "A", "owner_item": "2", "pay_quantity": "1", "unit": "each", "included": true, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]}
+          ]
+        },
+        "expected": {"allocation": null, "bid_total": null, "job_status": "rejected", "reason": "duplicate_allocation_id"}
+      },
+      {
+        "id": "pool_with_only_imported_prices",
+        "inputs": {
+          "indirect_pool": "40.00", "markup_rate": "0.10",
+          "lines": [{"allocation_id": "import-1", "pay_quantity": "1", "unit": "lump sum", "included": true, "price_basis": "imported_all_in", "imported_amount": "10000.00", "source_revision": "import-r1"}]
+        },
+        "expected": {"allocation": null, "bid_total": null, "job_status": "held", "reason": "indirect_pool_without_positive_base"}
+      },
+      {
+        "id": "pool_with_every_line_excluded",
+        "inputs": {
+          "indirect_pool": "0.01", "markup_rate": "0",
+          "lines": [{"allocation_id": "A", "pay_quantity": "1", "unit": "each", "included": false, "price_basis": "build_up", "resources": [{"id": "r", "kind": "unit_cost", "quantity": "1", "rate": "1.00"}]}]
+        },
+        "expected": {"allocation": null, "bid_total": null, "job_status": "held", "reason": "indirect_pool_without_positive_base"}
+      },
+      {
+        "id": "truck_billing_terms_unconfirmed",
+        "inputs": {"source_case": "final_trip.hourly_offer", "change": {"billing_terms_confirmed": false}},
+        "expected": {"bid_total": null, "priced_subtotal": "1600.00", "job_status": "held", "held_line": "haul-17", "reason": "billing_terms_unconfirmed"}
+      }
+    ],
+    "changed_quantity": [
+      {
+        "id": "parent_203_doubled",
+        "title": "The issued quantity doubles. The old imported total stays as history and no rate is offered",
+        "before": {
+          "inputs": {"allocation_id": "parent-203", "owner_item": "203", "pay_quantity": "351", "unit": "yd3", "price_basis": "imported_all_in", "imported_buckets": ["4200.00", "3300.00", "2500.00"], "imported_amount": "10000.00"},
+          "expected": {"status": "priced", "rate_before_rounding": "10000/351", "offered_rate": "28.49", "extension": "9999.99", "variance": "-0.01", "contribution": null}
+        },
+        "after": {
+          "inputs": {"pay_quantity": "702", "imported_amount_bound_to_quantity": "351", "fresh_basis_confirmed": false},
+          "expected": {"status": "held", "reason": "quantity_changed_since_basis", "original_quantity": "351", "proposed_quantity": "702", "history_amount": "10000.00", "offered_rate": null, "extension": null, "bid_total": null},
+          "never_offer": [
+            {"shortcut": "carry the old total", "offered_rate": "14.25", "extension": "10003.50"},
+            {"shortcut": "carry the old rate", "offered_rate": "28.49", "extension": "19999.98"}
+          ]
+        }
+      },
+      {
+        "id": "crew_quantity_doubled",
+        "title": "The issued length doubles while the crew activity still says 100 m",
+        "reading": ["R10"],
+        "before": {"source_case": "crew.computed"},
+        "after": {
+          "inputs": {"pay_quantity": "200", "activity_quantity": "100", "pool_bound_to_quantity": "100", "fresh_basis_confirmed": false},
+          "expected": {"status": "held", "reason": "quantity_changed_since_basis", "original_quantity": "100", "proposed_quantity": "200", "offered_rate": null, "extension": null, "bid_total": null},
+          "never_offer": [
+            {"shortcut": "carry the old total", "offered_rate": "6.60", "extension": "1320.00"},
+            {"shortcut": "carry the old rate", "offered_rate": "13.20", "extension": "2640.00"}
+          ]
+        },
+        "after_fresh_confirmation": {
+          "inputs": {
+            "fresh_basis_confirmed": true, "indirect_pool": "40.00", "markup_rate": "0.10",
+            "lines": [
+              {"allocation_id": "crew-a", "pay_quantity": "200", "unit": "m", "included": true, "price_basis": "build_up",
+                "activity": {"quantity": "200", "unit": "m", "production_per_hour": "20"},
+                "resources": [
+                  {"id": "labour", "kind": "hourly", "count": "2", "rate_per_hour": "40.00", "burden_rate": "0.25"},
+                  {"id": "machine", "kind": "hourly", "count": "1", "rate_per_hour": "90.00", "burden_rate": "0"},
+                  {"id": "material", "kind": "material", "rate": "2.00", "waste_rate": "0.05"}
+                ]}
+            ]
+          },
+          "expected": {
+            "crew_hours": "10",
+            "lines": [
+              {"allocation_id": "crew-a", "status": "priced", "components": {"labour": "1000.00", "machine": "900.00", "material": "420.00"},
+                "direct_cost": "2320.00", "allocated_indirect": "40.00", "loaded_cost": "2360.00", "markup": "236.00", "pricing_target": "2596.00",
+                "offered_rate": "12.98", "extension": "2596.00", "variance": "0.00", "contribution": "236.00"}
+            ],
+            "totals": {"bid_total": "2596.00"}, "holds": [], "signoffs": []
+          }
+        }
+      }
+    ]
+  },
+
+  "approval_cases": [
+    {"id": "v15.approval_then_variance", "source_case": "brook.v15_haul", "steps": [
+      {"do": "approve every contribution", "may_freeze": false, "still_missing": ["variance_signature"], "revision": "v15", "digest": "unchanged"},
+      {"do": "sign variance +2.50 on haul-17", "may_freeze": true, "still_missing": [], "revision": "v15", "digest": "unchanged"}
+    ]},
+    {"id": "v15.variance_then_approval", "source_case": "brook.v15_haul", "steps": [
+      {"do": "sign variance +2.50 on haul-17", "may_freeze": false, "still_missing": ["approval"], "revision": "v15", "digest": "unchanged"},
+      {"do": "approve every contribution", "may_freeze": true, "still_missing": [], "revision": "v15", "digest": "unchanged"}
+    ]},
+    {"id": "v16.fee_change_clears_both", "source_case": "brook.v16_fee_up_one_dollar", "start": "v15 fully approved and signed", "steps": [
+      {"do": "change the disposal fee from 38.50 to 39.50", "may_freeze": false, "still_missing": ["approval", "variance_signature", "loss_acknowledgement"], "revision": "v16", "digest": "changed"},
+      {"do": "approve every contribution", "may_freeze": false, "still_missing": ["variance_signature", "loss_acknowledgement"], "revision": "v16", "digest": "unchanged"},
+      {"do": "sign variance -2.50 on haul-17", "may_freeze": false, "still_missing": ["loss_acknowledgement"], "revision": "v16", "digest": "unchanged"},
+      {"do": "acknowledge the 2.50 loss on haul-17 with a reason", "may_freeze": true, "still_missing": [], "revision": "v16", "digest": "unchanged"}
+    ]}
+  ],
+
+  "fault_checks": {
+    "note": "Break the engine on purpose, one fault at a time. Each wrong result must make the named case fail.",
+    "rows": [
+      {"id": "remove_a_truck", "case": "brook.v15_haul", "fault": "Round 20/3 trucks down to 6", "wrong": {"trucks": "10111.50", "direct_cost": "19264.25", "offered_rate": "16.05", "extension": "19260.00", "bid_total": "20860.00"}},
+      {"id": "loose_volume_for_crew", "case": "brook.v15_haul", "fault": "Divide 1500 loose m3 by 80 for excavation hours, leaving trucks and loads alone", "wrong": {"crew_hours": "18.75", "excavation": "5425.31", "direct_cost": "22034.56", "offered_rate": "18.36", "extension": "22032.00", "bid_total": "23632.00"}},
+      {"id": "extend_before_rounding_rate", "case": "brook.v15_haul", "fault": "Extend the unrounded unit rate", "wrong": {"extension": "20949.50", "variance": "0.00", "bid_total": "22549.50"}},
+      {"id": "duplicate_burden", "case": "crew.computed", "fault": "Apply the 25 percent burden twice", "wrong": {"labour": "625.00", "direct_cost": "1285.00", "loaded_cost": "1325.00", "markup": "132.50", "pricing_target": "1457.50", "offered_rate": "14.58", "extension": "1458.00"}},
+      {"id": "sum_overtime_before_rounding", "case": "final_trip.hourly_offer", "fault": "Add six unrounded quarter-hours, then round once", "wrong": {"overtime_total": "168.53", "direct_cost": "21118.03", "variance": "1.97"}, "note": "The bid total stays 22720.00, so a test that checks only the total misses this fault."}
+    ]
+  },
+
+  "readings": [
+    {"id": "R1", "question": "Are the pipe rate of 80.00 and the old stockpile rate of 3.62 costs or selling prices?", "used_here": "Known direct unit costs with no markup. If either is an imported selling price, its prices stand but its cost, contribution and the job margin become unknown."},
+    {"id": "R2", "question": "Does the 289.35 excavation crew rate already include burden?", "used_here": "Yes. The plan gives one hourly figure and no breakdown."},
+    {"id": "R3", "question": "Is truck overtime rounded per quarter-hour or per truck?", "used_here": "Per truck, after adding its quarter-hours exactly. The published example has one quarter per truck and gives the same answer both ways. They first differ at three quarters."},
+    {"id": "R4", "question": "What is the variance of an override, and does it need a variance signature as well as the override review?", "used_here": "Offered extension minus the computed pricing target, and yes, because the contract asks for a signature on each variance."},
+    {"id": "R5", "question": "When an override goes stale, does the line fall back to its computed price?", "used_here": "No. The line is held with a blank offer and the bid total is withheld. The computed price is shown for review only."},
+    {"id": "R6", "question": "Is an excluded line's share of indirect cost 0.00 or blank?", "used_here": "Blank, so it cannot be mistaken for a computed zero."},
+    {"id": "R7", "question": "What is the variance of an override on an imported price?", "used_here": "Offered extension minus the imported amount."},
+    {"id": "R8", "question": "Does a rejected charge or duplicate allocation ID remove the row, or stop the bid?", "used_here": "It stops the bid total and the rejected row is recorded."},
+    {"id": "R9", "question": "What happens to a lump sum entered with a quantity other than one?", "used_here": "The line is held. The quantity is not silently changed to one."},
+    {"id": "R10", "question": "Does a quantity change also reopen the fixed indirect amount?", "used_here": "Yes. In the confirmed example a person has reconfirmed the same 40.00."},
+    {"id": "R11", "question": "While an override on an imported price waits for review, does the bid use the original imported price?", "used_here": "No. The whole line is held with a blank offer and the bid total is withheld. The other reading is that only the override waits, so 10000.00 stands and the bid total is 11320.00."}
+  ],
+
+  "open_questions_without_expected_values": [
+    "How should an indirect pool be shared when alternates are priced but not chosen? The alternate example uses a zero pool to avoid guessing.",
+    "If one included line is held for a missing cost, are the other lines' indirect shares held too? No case here combines a missing cost with a nonzero pool.",
+    "If a positive price divided by a large quantity rounds to a 0.00 unit rate, does the zero-rate rule apply?",
+    "How many digits should a displayed margin percentage show? Margins here are exact fractions.",
+    "Should a blank pay quantity hold the line like zero does? It should surely not price, but the contract names only missing amounts, missing units and nonpositive quantities.",
+    "How are whole shifts counted when the pricing basis asks for them? The contract allows the rule but gives no worked figures, so there is no shift case here.",
+    "May allocation IDs contain characters outside ASCII? If so, the byte order needs a stated encoding."
+  ]
+}

@@ -1,0 +1,71 @@
+"""Check exact staged bytes without reading private data or echoing matches."""
+
+import hashlib
+import re
+import subprocess
+import sys
+
+MANIFEST = b"PUBLIC.sha256"
+ARCHIVED = {
+    b"LICENSE": "2d13f29324d3bb0649c67461937c0a1813ba4b4ffc3abf4b67b6ae0929e3f62b",
+    b"Plan.pdf": "3a975a0c1252ac35b30e95a9739c2537bc606c8382e14286a2123e5281fb03a2",
+    b"Design.pdf": "80ab97df6b12a9b3f35fd72cb9b9e5ddc94e6307abeb6b6d3b508e22675029b3",
+}
+PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
+MARKERS = re.compile(
+    r"\b[\w.-]+[ \t]+(?:ltd|inc|llc|corp|limited|incorporated)\b"
+    r"|\b(?:town|city|municipality|county|village|district)\s+of\s+\w"
+    r"|\b(?:rf[pqt]|itb|itt|tender|bid|solicitation)\s*[-:#_]?[ \t]*[a-z]*[-_]?\d{3,}"
+    r"|\b[A-Z]{2,10}[-_]20\d{2}[-_]\d+"
+    r"|[\w.+-]+@[\w.-]+\.\w+"
+    r"|^(?:[\w -]+[,\t;])*(?:hourly[ _]|unit[ _])?(?:rate|price|wage)s?(?:[,\t;][\w -]+)*$"
+    r"|/(?:Users|home)/[\w.-]+/",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL)
+
+
+def staged_files():
+    files = {}
+    for entry in git("ls-files", "--stage", "-z").split(b"\0"):
+        if not entry:
+            continue
+        meta, path = entry.split(b"\t", 1)
+        mode, oid, stage = meta.split()
+        if mode != b"100644" or stage != b"0" or not PATH.fullmatch(path):
+            raise ValueError("unsupported entry")
+        files[path] = git("cat-file", "blob", oid.decode("ascii"))
+    return files
+
+
+def check(files):
+    manifest = files.pop(MANIFEST, None)
+    if not manifest or not files:
+        return False
+    expected = []
+    for name, data in files.items():
+        digest = hashlib.sha256(data).hexdigest()
+        expected.append(digest.encode() + b"  " + name + b"\n")
+        if name in ARCHIVED:
+            if digest != ARCHIVED[name]:
+                return False
+            continue
+        if not name.endswith(
+            (b".py", b".md", b".html", b".yml", b".yaml", b".gitignore")
+        ) and name != b"tests/section_p.json":
+            return False
+        if b"\0" in data or MARKERS.search(data.decode("utf-8")) or MARKERS.search(name.decode()):
+            return False
+    return sorted(expected) == sorted(manifest.splitlines(keepends=True))
+
+
+if __name__ == "__main__":
+    try:
+        ok = check(staged_files())
+    except (ValueError, subprocess.CalledProcessError):
+        ok = False
+    if not ok:
+        sys.exit("Public file check failed. Review staged paths and contents before publishing.")
