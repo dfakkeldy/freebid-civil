@@ -182,8 +182,9 @@ function checkWrites(before, after, writes, trusted, symbols) {
         assert.deepEqual(more, []);
         assert.equal(version.part, part);
         assert.equal(version.version, fields.version);
-        const staged = after[store].staged_rows.filter(row => row.part === part);
-        const rows = gained('part_rows');
+        const inOrder = (a, b) => a.position - b.position;
+        const staged = after[store].staged_rows.filter(row => row.part === part).sort(inOrder);
+        const rows = gained('part_rows').sort(inOrder);
         assert.deepEqual(rows, staged.map(row => ({ ...row, version: fields.version })).map(
           ({ id, label, text, position }) => ({ part, version: fields.version, position, id, label, text })));
         if (trusted.rows) assert.deepEqual(rows.map(({ id, label, text }) => ({ id, label, text })), trusted.rows);

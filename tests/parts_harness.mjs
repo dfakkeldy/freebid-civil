@@ -235,7 +235,7 @@ export async function openRoom(state, principal, room, intercept) {
       assert.deepEqual([options.mode, options.redirect, options.cache], ['same-origin', 'error', 'no-store']);
       const save = options.method !== undefined && options.method !== 'GET';
       if (save) sent.push({ path, body: JSON.parse(options.body) });
-      const wire = await ((save && intercept?.({ path, options })) || ask(path, options));
+      const wire = (save ? await intercept?.({ path, options }) : null) ?? await ask(path, options);
       return new Response(wire.text, { status: wire.status, headers: wire.headers });
     },
   };

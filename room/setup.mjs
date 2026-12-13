@@ -7,7 +7,8 @@ function checkRows(rows) {
   if (!Array.isArray(rows) || !rows.length) throw new TypeError('A part needs at least one row');
   for (const row of rows) {
     if (row === null || typeof row !== 'object' || Object.keys(row).sort().join() !== 'id,label,text' ||
-        ![row.id, row.label, row.text].every(text) || !row.text.trim()) {
+        ![row.id, row.label, row.text].every(text) ||
+        !row.label.trim() || !row.text.trim()) {
       throw new TypeError('Each row needs exactly an id, a label and some text');
     }
     if (ids.has(row.id)) throw new TypeError('Two rows share the ID ' + row.id);
