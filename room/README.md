@@ -68,7 +68,8 @@ at 8,192. Comments are 1 to 4,000 characters, kept exactly as typed. Nothing
 edits or deletes one, and the store refuses to.
 
 Each save and its key are one row, written by one statement that also checks the
-part is ready at that version. A key belongs to one person. Sent again with the
+part is ready at that version. The answer says only that the save was stored.
+Read the part again for what is true now. A key belongs to one person. Sent again with the
 same content it gives the first answer and saves nothing. With other content it
 is refused. Status 409 means the part changed, the mark is already there, or the
 key was used. Status 404 means no such thing, which includes a working part.

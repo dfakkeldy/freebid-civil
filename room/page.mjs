@@ -104,44 +104,28 @@ function when(saved) {
     time.toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-// Words not yet in the store, by place. They outlive any redraw of a part.
-const typed = new Map();
-// One key for each thing to save. It is used again only to retry that exact thing.
-const keys = new Map();
-// Saves still waiting for the store. A part is not redrawn until they are done.
-const waiting = new Set();
-
-function send(place, path, content) {
-  const answer = sendOnce(place, path, content);
-  waiting.add(answer);
-  return answer.finally(() => waiting.delete(answer));
+async function ask(path, more) {
+  try {
+    const response = await fetch(path, { ...options, ...more });
+    const answer = await response.json();
+    // Status 0 is no answer at all, or one that did not come from the store.
+    return answer !== null && typeof answer === 'object' ? { status: response.status, answer } : { status: 0 };
+  } catch {
+    return { status: 0 };
+  }
 }
 
-async function sendOnce(place, path, content) {
-  const exact = JSON.stringify([path, content]);
-  if (keys.get(place)?.exact !== exact) keys.set(place, { exact, key: crypto.randomUUID() });
-  try {
-    const response = await fetch(path, {
-      ...options, method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...content, save_key: keys.get(place).key }),
-    });
-    const answer = await response.json();
-    if (response.ok && answer.saved === true) {
-      keys.delete(place);
-      typed.delete(place);
-      return answer;
-    }
-    // The store looked and said no, so nothing is saved under this key.
-    if (response.status === 409) keys.delete(place);
-    return {
-      why: response.status === 409 ? answer.error :
-        response.status === 403 ? 'Not saved. Your sign-in may have run out.' :
-        response.status === 404 ? 'Not saved. This is no longer here.' : 'Not saved. Please try again.',
-      moved: response.status === 409 || response.status === 404,
-    };
-  } catch {
-    return { why: 'Not saved. Please try again.' };
-  }
+async function send(path, content) {
+  const { status, answer } = await ask(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(content),
+  });
+  const saved = status === 200 && answer.saved === true;
+  return { status, saved,
+    // The store may have it all the same, so only the same key is safe to send again.
+    unsure: !saved && (status === 0 || status === 200 || status >= 500),
+    why: status === 409 ? answer.error :
+      status === 403 ? 'Not saved. Your sign-in may have run out.' :
+      status === 404 ? 'Not saved. This is no longer here.' : 'Not saved. Please try again.' };
 }
 
 function showComment(comment, words) {
@@ -154,203 +138,353 @@ function showComment(comment, words) {
   return item;
 }
 
-function commentBox(view, row, list) {
-  const place = view.part.id + '/' + (row ? row.id : '');
-  const name = 'Comment on ' + (row ? row.label : view.part.name);
-  const box = make('div', undefined, 'write');
+// Comment boxes by place. A box is made once and outlives every redraw, with
+// its words in it. Only the store's answer that it has the words empties it.
+const boxes = new Map();
+
+function boxFor(view, id) {
+  const place = view.id + '/' + (id ?? '');
+  if (boxes.has(place)) return boxes.get(place);
+  const element = make('div', undefined, 'write');
   const input = make('textarea');
-  input.setAttribute('aria-label', name);
-  input.value = typed.get(place) ?? '';
   const button = makeButton('Save comment');
   const status = statusLine();
-  const look = makeButton('Show this part as it is now', 'quiet');
-  look.hidden = true;
-  look.onclick = () => view.redraw();
-  if (input.value) status.textContent = 'Not saved yet.';
-  view.places.add(place);
-  input.oninput = () => {
-    if (input.value) typed.set(place, input.value);
-    else typed.delete(place);
-    status.textContent = input.value ? 'Not saved yet.' : '';
+  const look = lookButton(view, why => {
+    status.textContent = why + (input.value ? ' Your words are still here, not saved.' : '');
+  });
+  const box = { view, element, input, status, look, placed: false, saving: false, attempt: null };
+  box.lock = () => {
+    input.readOnly = box.saving || !box.placed;
+    button.disabled = box.saving;
+    button.hidden = !box.placed;
+    input.hidden = !box.placed && !input.value;
   };
-  button.onclick = async () => {
-    const text = input.value;
-    const length = [...text].length;
-    if (!text.trim()) {
-      status.textContent = 'Not saved. Write something first.';
-      return;
-    }
-    if (length > 4000) {
-      status.textContent = 'Not saved. The limit is 4,000 characters and this has ' + length.toLocaleString('en-CA') + '.';
-      return;
-    }
-    input.readOnly = button.disabled = true;
-    status.textContent = 'Saving…';
-    const answer = await send(place, '/api/parts/' + view.part.id + '/comments',
-      { version: view.part.version, row_id: row ? row.id : null, text });
-    if (answer.comment) {
-      input.value = '';
-      list.append(showComment(answer.comment, row?.text));
-      status.textContent = 'Comment saved.';
-    } else {
-      status.textContent = answer.why + ' Your words are still here.';
-    }
-    look.hidden = !answer.moved;
-    input.readOnly = button.disabled = false;
-  };
-  box.append(input, button, status, look);
+  input.oninput = () => { status.textContent = input.value ? 'Not saved yet.' : ''; };
+  button.onclick = () => saveComment(view, box, id);
+  element.append(input, button, status, look);
+  boxes.set(place, box);
   return box;
 }
 
+// In its own row, where it can be saved.
+function placeBox(view, id, name) {
+  const box = boxFor(view, id);
+  box.placed = true;
+  box.input.setAttribute('aria-label', name);
+  if (!box.saving) box.status.textContent = box.input.value ? 'Not saved yet.' : '';
+  box.look.hidden = true;
+  box.lock();
+  return box.element;
+}
+
+// Unsaved words with no row to go to now stay on the page, below the rest.
+function keepWords(view, why) {
+  const kept = [...boxes.values()].filter(box => box.view === view && !box.placed &&
+    (box.input.value || box.status.textContent));
+  for (const box of kept) {
+    box.input.setAttribute('aria-label', 'Your words, not saved');
+    box.look.hidden = true;
+    box.lock();
+  }
+  view.kept.hidden = !kept.length;
+  view.kept.replaceChildren(...kept.some(box => box.input.value) ? [make('p', why, 'by')] : [],
+    ...kept.map(box => box.element));
+}
+const noPlace = 'Not saved. What you wrote about is no longer here, so copy your words if you need them.';
+
+async function saveComment(view, box, row_id) {
+  const { input, status } = box;
+  const text = input.value;
+  const length = [...text].length;
+  if (!text.trim()) {
+    status.textContent = 'Not saved. Write something first.';
+    return;
+  }
+  if (length > 4000) {
+    status.textContent = 'Not saved. The limit is 4,000 characters and this has ' + length.toLocaleString('en-CA') + '.';
+    return;
+  }
+  // The same words keep their key, whatever version they end up on.
+  if (box.attempt?.text !== text) box.attempt = { text, key: crypto.randomUUID(), unsure: null };
+  const { attempt } = box;
+  const { version } = view.part;
+  const sendFor = async version => {
+    const answer = await send('/api/parts/' + view.id + '/comments', { version, row_id, text, save_key: attempt.key });
+    if (answer.unsure) attempt.unsure = version;
+    else if (answer.status === 409) attempt.unsure = null;
+    return answer;
+  };
+  box.saving = true;
+  box.lock();
+  box.look.hidden = true;
+  status.textContent = 'Saving…';
+  // If an answer was lost on an older version, ask about that one first. The
+  // store says it has it, or that it can't take it any more. Never both.
+  let answer = attempt.unsure !== null && attempt.unsure !== version ? await sendFor(attempt.unsure) : null;
+  if (!answer || answer.status === 409) answer = await sendFor(version);
+  box.saving = false;
+  if (answer.saved) {
+    box.attempt = null;
+    input.value = '';
+  }
+  status.textContent = answer.saved ? 'Comment saved.' : answer.why + ' Your words are still here.';
+  box.look.hidden = answer.status !== 409;
+  box.lock();
+  await afterSave(view, answer, box.look, more => { status.textContent = 'Comment saved.' + more; });
+}
+
+// A receipt says only that the store has it. What is true now is read again.
+async function afterSave(view, answer, look, say) {
+  if (answer.status === 404) {
+    clearPart(view, 'This is no longer here.');
+    await refresh(view, true);
+    return;
+  }
+  headline(view);
+  if (!answer.saved || view.body.hidden) return;
+  const outcome = await refresh(view);
+  // Said again after the read, which may have drawn the part afresh.
+  say(outcome === 'changed' ? ' This part has changed since you opened it.' :
+    outcome === 'failed' ? ' The page could not show it yet.' : '');
+  look.hidden = outcome !== 'changed' && outcome !== 'failed';
+  return outcome;
+}
+
+function lookButton(view, failed) {
+  const look = makeButton('Show this part as it is now', 'quiet');
+  look.hidden = true;
+  look.onclick = async () => {
+    unfold(view, true);
+    const outcome = await refresh(view, true);
+    if (outcome === 'shown') view.button.focus();
+    if (outcome === 'failed' && view.part) failed('This part could not be opened. Please try again.');
+  };
+  return look;
+}
+
 function markArea(view) {
-  const { part } = view;
   const area = make('div', undefined, 'mark');
   const line = make('p');
   const button = makeButton('');
   const status = statusLine();
-  const look = makeButton('Show this part as it is now', 'quiet');
-  look.hidden = true;
-  look.onclick = () => view.redraw();
+  const look = lookButton(view, why => { status.textContent = why; });
   const history = make('details');
   const acts = make('div');
   history.append(make('summary', 'Who said what, and when'), acts);
-  function show() {
+  let attempt = null;
+  let saving = false;
+  function show(fresh) {
+    const { part } = view;
     button.textContent = part.you_marked ? 'Take it back' : 'Looks right';
     button.className = part.you_marked ? 'quiet' : '';
+    button.hidden = false;
     line.textContent = part.you_marked ? 'You said this looks right.' :
       part.changed_since_you_marked ? 'This part has changed since you said it looks right.' : '';
     line.hidden = !line.textContent;
-    view.note(part);
+    if (fresh) look.hidden = true;
+    if (fresh && !saving) status.textContent = '';
     history.hidden = !part.marks.length;
     acts.replaceChildren(...part.marks.map(mark => make('p', who(mark) +
       (mark.action === 'looks_right' ? ' said version ' + mark.version + ' looks right, ' :
         ' took back the mark on version ' + mark.version + ', ') + when(mark.created_at), 'by')));
   }
   button.onclick = async () => {
-    button.disabled = true;
+    const { version, you_marked } = view.part;
+    const action = you_marked ? 'take-back' : 'looks-right';
+    if (attempt?.action !== action || attempt.version !== version) attempt = { action, version, key: crypto.randomUUID() };
+    saving = button.disabled = true;
+    look.hidden = true;
     status.textContent = 'Saving…';
-    const answer = await send(part.id + '/mark/', '/api/parts/' + part.id +
-      (part.you_marked ? '/take-back' : '/looks-right'), { version: part.version });
-    if (answer.mark) {
-      part.marks.push(answer.mark);
-      part.you_marked = answer.mark.action === 'looks_right';
-      part.changed_since_you_marked = false;
-      status.textContent = part.you_marked ? 'Saved. Thank you.' : 'Saved. Your mark is taken back.';
-      show();
-    } else {
-      status.textContent = answer.why;
+    const answer = await send('/api/parts/' + view.id + '/' + action, { version, save_key: attempt.key });
+    saving = button.disabled = false;
+    if (answer.saved || answer.status === 409) attempt = null;
+    status.textContent = answer.saved ? 'Saved.' : answer.why;
+    look.hidden = answer.status !== 409;
+    if (answer.saved) {
+      // Say nothing about the mark until it has been read again.
+      if (view.part) view.part = { ...view.part, you_marked: false, changed_since_you_marked: false };
+      line.hidden = button.hidden = true;
     }
-    look.hidden = !answer.moved;
-    button.disabled = false;
+    const outcome = await afterSave(view, answer, look, more => { status.textContent = 'Saved.' + more; });
+    if (outcome !== 'shown') return;
+    status.textContent = you_marked ?
+      view.part.you_marked ? 'Saved. You said it looks right again after that.' : 'Saved. Your mark is taken back.' :
+      view.part.you_marked ? 'Saved. Thank you.' : 'Your mark was saved, and was taken back after that.';
   };
-  show();
   area.append(line, button, status, look, history);
-  return area;
+  return { area, show };
 }
 
-function drawPart(view, body) {
+// The line under the name of a ready part.
+function headline(view) {
+  const unsaved = [...boxes.values()].some(box => box.view === view && box.input.value);
+  if (view.part) {
+    view.note = view.part.changed_since_you_marked ? view.part.mark_notice :
+      view.part.you_marked ? 'you said it looks right' : 'ready to look at';
+  }
+  view.line.textContent = view.note + (view.body.hidden && unsaved ? ', and you have words here that are not saved' : '');
+}
+
+// Comments and marks, put in place without moving a box someone may be typing in.
+function fillPart(view) {
   const { part } = view;
   const on = id => part.comments.filter(comment => comment.row_id === id);
-  body.append(make('p', 'Version ' + part.version, 'by'), markArea(view));
-  for (const row of part.rows) {
-    const item = make('div', undefined, 'row');
-    const list = make('div');
-    list.append(...on(row.id).map(comment => showComment(comment, row.text)));
-    const write = make('details');
-    write.append(make('summary', 'Comment on ' + row.label), commentBox(view, row, list));
-    if (typed.has(part.id + '/' + row.id)) write.setAttribute('open', '');
-    item.append(make('h3', row.label), quoted(row.text, 'words'), list, write);
-    body.append(item);
+  for (const { id, words, list } of view.lists) {
+    list.replaceChildren(...on(id).map(comment => showComment(comment, words)));
   }
-  for (const id of new Set(part.comments.filter(comment => comment.row_removed).map(comment => comment.row_id))) {
+  view.gone.replaceChildren(...[...new Set(part.comments.filter(comment => comment.row_removed)
+    .map(comment => comment.row_id))].map(id => {
     const item = make('div', undefined, 'row');
     const [first, ...more] = on(id);
     item.append(make('h3', 'Row removed'), make('p', 'It said:', 'by'), quoted(first.row_words, 'then'),
       showComment(first), ...more.map(comment => showComment(comment, first.row_words)));
-    body.append(item);
+    return item;
+  }));
+}
+
+function drawPart(view, part) {
+  emptyPart(view);
+  view.part = part;
+  showAsReady(view);
+  view.gone = make('div');
+  view.content.append(make('p', 'Version ' + part.version, 'by'), view.mark.area);
+  for (const row of part.rows) {
+    const item = make('div', undefined, 'row');
+    const list = make('div');
+    view.lists.push({ id: row.id, words: row.text, list });
+    const write = make('details');
+    write.append(make('summary', 'Comment on ' + row.label), placeBox(view, row.id, 'Comment on ' + row.label));
+    if (boxFor(view, row.id).input.value) write.setAttribute('open', '');
+    item.append(make('h3', row.label), quoted(row.text, 'words'), list, write);
+    view.content.append(item);
   }
   const whole = make('div', undefined, 'row');
   const list = make('div');
-  list.append(...on(null).map(comment => showComment(comment)));
-  whole.append(make('h3', 'The whole part'), list, commentBox(view, null, list));
-  body.append(whole);
+  view.lists.push({ id: null, list });
+  whole.append(make('h3', 'The whole part'), list, placeBox(view, null, 'Comment on ' + view.name));
+  view.content.append(view.gone, whole);
+  for (const box of boxes.values()) {
+    if (box.view === view && !box.placed && !box.saving && !box.input.value) box.status.textContent = '';
+  }
+  fillPart(view);
+  view.mark.show(true);
+  headline(view);
+  keepWords(view, noPlace);
 }
 
-// Words typed for a row that is gone, or for a part we are working on again.
-function leftOver(view) {
-  for (const [place, text] of typed) {
-    if (!place.startsWith(view.part.id + '/') || view.places.has(place)) continue;
-    const item = make('div', undefined, 'row');
-    const input = make('textarea');
-    input.setAttribute('aria-label', 'Your words, not saved');
-    input.value = text;
-    input.readOnly = true;
-    item.append(make('p', 'Not saved. What you wrote about is no longer here, so copy your words if you need them.', 'by'), input);
-    view.section.append(item);
+// Forget everything that was shown, except the person's own unsaved words.
+function emptyPart(view) {
+  view.part = null;
+  view.lists = [];
+  view.content.replaceChildren();
+  for (const box of boxes.values()) if (box.view === view) box.placed = false;
+}
+
+function clearPart(view, why, ...more) {
+  emptyPart(view);
+  view.note = 'ready to look at';
+  view.content.append(make('p', why), ...more);
+  headline(view);
+  keepWords(view, 'Not saved. Your words go back to their place when this part opens again.');
+}
+
+function unfold(view, open) {
+  view.body.hidden = !open;
+  view.button.setAttribute('aria-expanded', String(open));
+}
+
+function showAsReady(view) {
+  if (view.section.className === 'part') return;
+  view.section.className = 'part';
+  view.title.replaceChildren(view.button);
+  view.section.replaceChildren(view.title, view.line, view.body);
+  view.body.append(view.kept);
+}
+
+function showAsWorking(view, why) {
+  emptyPart(view);
+  view.section.className = 'working';
+  view.title.replaceChildren();
+  view.title.textContent = view.name;
+  keepWords(view, noPlace);
+  const look = lookButton(view, () => {});
+  look.hidden = false;
+  view.section.replaceChildren(view.title, make('p', why), ...view.kept.hidden ? [] : [view.kept, look]);
+}
+
+/**
+ * Read a part again and show it. Only the newest read counts. One that started
+ * before it, so also before the last save ended, is dropped when it answers.
+ * Open is true when the person asked to see the part as it is now. Otherwise a
+ * newer version is only pointed out, never swapped in under what they are doing.
+ */
+async function refresh(view, open = false) {
+  view.opening ||= open;
+  const turn = ++view.turn;
+  const { status, answer } = await ask('/api/parts/' + view.id);
+  if (turn !== view.turn) return 'old';
+  const opening = view.opening;
+  view.opening = false;
+  if (status === 404 || (status === 200 && answer.state === 'working')) {
+    showAsWorking(view, status === 404 ? 'This is not here now.' : answer.status_text);
+    return 'gone';
   }
+  if (status !== 200 || answer.state !== 'ready') {
+    // Words in an open part stay in their boxes. With no part open, say so.
+    if (view.part && status !== 403) return 'failed';
+    const again = makeButton('Try again', 'quiet');
+    again.onclick = () => openPart(view);
+    showAsReady(view);
+    unfold(view, true);
+    clearPart(view, 'This part could not be opened. ' +
+      (status === 403 ? 'Your sign-in may have run out. Sign in again in another tab, then try again.' : 'Please try again.'), again);
+    return 'failed';
+  }
+  if (opening || !view.part) drawPart(view, answer);
+  else if (answer.version !== view.part.version) return 'changed';
+  else {
+    view.part = answer;
+    fillPart(view);
+    view.mark.show();
+    headline(view);
+  }
+  return 'shown';
+}
+
+// Opening always asks the store. What was shown before is never shown again.
+async function openPart(view) {
+  unfold(view, true);
+  clearPart(view, 'Opening…');
+  if (await refresh(view, true) === 'shown') view.button.focus();
+}
+
+function closePart(view) {
+  // A read on its way must not fill a closed part.
+  view.turn++;
+  view.opening = false;
+  unfold(view, false);
+  headline(view);
+  const { note } = view;
+  emptyPart(view);
+  view.note = note;
 }
 
 function showPart(listed, section) {
-  section.replaceChildren();
-  const title = make('h2');
-  const view = { part: listed, section, places: new Set() };
-  if (listed.state !== 'ready') {
-    section.className = 'working';
-    title.textContent = listed.name;
-    section.append(title, make('p', listed.status_text));
-    leftOver(view);
-    return view;
-  }
-  section.className = 'part';
-  const button = makeButton(listed.name, 'open');
-  const note = make('p', '', 'note');
-  const body = make('div');
-  body.id = 'part-' + listed.id;
-  body.hidden = true;
-  button.setAttribute('aria-controls', body.id);
-  button.setAttribute('aria-expanded', 'false');
-  view.note = part => {
-    note.textContent = part.changed_since_you_marked ? part.mark_notice :
-      part.you_marked ? 'you said it looks right' : 'ready to look at';
-  };
-  view.note(listed);
-  view.redraw = async () => {
-    await Promise.all(waiting);
-    const response = await fetch('/api/parts/' + listed.id, options).catch(() => null);
-    const part = response?.ok ? await response.json().catch(() => null) : null;
-    if (!part) {
-      body.replaceChildren(make('p', 'This part could not be opened. Please try again.'));
-      if (typed.size) body.append(make('p', 'Your words are not saved, but the page still has them.'));
-      return;
-    }
-    const fresh = showPart(part, section);
-    if (part.state === 'ready') fresh.open(part);
-  };
-  view.open = part => {
-    view.part = part;
-    body.replaceChildren();
-    drawPart(view, body);
-    leftOver(view);
-    body.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
-    button.focus();
-  };
-  button.onclick = async () => {
-    if (!body.hidden) {
-      body.hidden = true;
-      button.setAttribute('aria-expanded', 'false');
-    } else if (view.part.rows) {
-      body.hidden = false;
-      button.setAttribute('aria-expanded', 'true');
-    } else {
-      body.hidden = false;
-      body.replaceChildren(make('p', 'Opening…'));
-      await view.redraw();
-    }
-  };
-  title.append(button);
-  section.append(title, note, body);
-  return view;
+  const view = { id: listed.id, name: listed.name, section, title: make('h2'), button: makeButton(listed.name, 'open'),
+    line: make('p', '', 'note'), body: make('div'), content: make('div'), kept: make('div', undefined, 'row'),
+    gone: null, part: null, lists: [], mark: null, note: '', turn: 0, opening: false };
+  view.mark = markArea(view);
+  view.body.id = 'part-' + listed.id;
+  view.kept.hidden = true;
+  view.body.append(view.content);
+  view.button.setAttribute('aria-controls', view.body.id);
+  unfold(view, false);
+  view.button.onclick = () => view.body.hidden ? openPart(view) : closePart(view);
+  if (listed.state !== 'ready') return showAsWorking(view, listed.status_text);
+  showAsReady(view);
+  view.note = listed.changed_since_you_marked ? listed.mark_notice :
+    listed.you_marked ? 'you said it looks right' : 'ready to look at';
+  headline(view);
 }
 
 function showParts(parts) {
@@ -362,7 +496,9 @@ function showParts(parts) {
     showPart(part, section);
   }
   // Ask before leaving with words that are not in the store.
-  globalThis.onbeforeunload = event => { if (typed.size) event.preventDefault(); };
+  globalThis.onbeforeunload = event => {
+    if ([...boxes.values()].some(box => box.input.value)) event.preventDefault();
+  };
 }
 
 async function loadRoom() {

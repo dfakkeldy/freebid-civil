@@ -219,7 +219,8 @@ export async function runTrusted({ action, store, part, rows, from_staging, ...r
 
 // Run the exact served page and script as one signed-in person. Intercept may
 // answer a save itself. It gets the page's own request and returns a wire answer.
-export async function openRoom(state, principal, room, intercept) {
+// Reading may do the same for a read. It also gets a way to ask the Worker.
+export async function openRoom(state, principal, room, intercept, reading) {
   const ask = (path, options = {}) => call(state, { principal, room, action: 'list_parts', method: options.method },
     { path, body: options.body, headers: options.headers });
   const html = (await ask('/')).text;
@@ -235,7 +236,7 @@ export async function openRoom(state, principal, room, intercept) {
       assert.deepEqual([options.mode, options.redirect, options.cache], ['same-origin', 'error', 'no-store']);
       const save = options.method !== undefined && options.method !== 'GET';
       if (save) sent.push({ path, body: JSON.parse(options.body) });
-      const wire = (save ? await intercept?.({ path, options }) : null) ?? await ask(path, options);
+      const wire = (save ? await intercept?.({ path, options }) : await reading?.(path, () => ask(path, options))) ?? await ask(path, options);
       return new Response(wire.text, { status: wire.status, headers: wire.headers });
     },
   };
@@ -246,8 +247,19 @@ export async function openRoom(state, principal, room, intercept) {
     assert.equal(found.length, 1, what + ': ' + found.length);
     return found[0];
   };
+  // Words in a box count as on screen only if nothing around the box is hidden
+  // and it is not folded away.
+  function* seen(node) {
+    if (node.hidden) return;
+    yield node;
+    const folded = node.tag === 'details' && !('open' in node.attributes);
+    for (const child of node.children) if (!folded || child.tag === 'summary') yield* seen(child);
+  }
   const ui = {
     page, fixed, sent, all, context,
+    words: () => [...seen(fixed.parts)]
+      .filter(node => node.tag === 'textarea' && node.value).map(node => node.value),
+    look: () => all().find(node => node.textContent === 'Show this part as it is now' && !node.hidden),
     text: () => Object.values(fixed).map(node => node.visible).join('\n'),
     html: () => Object.values(fixed).map(node => node.html).join('\n'),
     section: name => one(all().filter(node => node.tag === 'section' &&
@@ -267,8 +279,10 @@ export async function openRoom(state, principal, room, intercept) {
       return { input, button: ui.button('Save comment', box), box,
         status: one([...box.all()].filter(node => node.attributes.role === 'status'), 'status') };
     },
+    // As a person does: unfold the box, then type in it.
     type(label, words) {
       const write = ui.write(label);
+      all().find(node => node.tag === 'details' && node.children.includes(write.box))?.setAttribute('open', '');
       write.input.value = words;
       write.input.oninput();
       return write;
