@@ -776,7 +776,7 @@ class ReviewFaults(Compare):
                 (dict(work, production_unit=None), shift, ["output_unit_differs"]),
                 (work, None, ["missing_shift"]),
                 (work, dict(shift, hours=None), ["missing_shift"]),
-                (None, dict(shift, round_up_to_shifts=""), ["missing_shift"]),
+                (None, dict(shift, round_up_to_shifts=""), ["missing_activity", "missing_shift"]),
                 (dict(work, quantity=None, production_per_hour=None), dict(shift, hours=None),
                  ["missing_quantity", "missing_output", "missing_shift"])):
             with self.subTest(activity=activity, shift=stated):
