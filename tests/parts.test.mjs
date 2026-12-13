@@ -192,7 +192,7 @@ test('the Worker reads only the views that the one rule guards', () => {
   for (const source of [worker, parts]) assert.doesNotMatch(source, /(?:setup|local|command)\.mjs/);
   const code = (worker + parts).replace(/^\s*(?:\/\/|\/?\*).*$/gm, '');
   const used = [...code.matchAll(/\b(FROM|JOIN|INTO|UPDATE)\s+(\w+)/g)].map(([, verb, table]) => verb + ' ' + table);
-  assert.deepEqual([...new Set(used)].sort(), ['FROM held_marks', 'FROM room', 'FROM shown_parts', 'FROM shown_records',
+  assert.deepEqual([...new Set(used)].sort(), ['FROM held_marks', 'FROM room', 'FROM schema_number', 'FROM shown_parts', 'FROM shown_records',
     'FROM shown_rows', 'FROM shown_saves', 'FROM shown_targets', 'INTO client_saves', 'JOIN held_marks',
     'UPDATE records']);
   assert.doesNotMatch(code, /\b(?:staged_rows|part_rows\s+\w+ ON|part_versions|open_parts)\b/);
@@ -331,6 +331,47 @@ function listening(db) {
   };
 }
 
+test('a search during a publish gives one version, not a mix of two', async t => {
+  const state = await setup(t);
+  const db = state.stores.STORE_A;
+  const look = { principal: 'P_A1', room: 'ROOM_A', action: 'search', text: 'ALPHA' };
+  const words = data => [data.records.row_a_doc1, data.rows.find(row => row.id === 'row_a_doc1').text];
+  const [old] = words((await call(state, look)).data);
+  // Publish after each question to the store in turn, wherever there is a gap.
+  let next = 1;
+  for (let gap = 1; gap < 5; gap++) {
+    const text = 'ALPHA_V' + ++next;
+    let asked = 0;
+    const between = async () => {
+      if (asked++ === gap) await publishPart(db, 'documents', [{ id: 'row_a_doc1', label: 'D-01', text }]);
+    };
+    const wrap = statement => ({ statement, bind: (...values) => wrap(statement.bind(...values)),
+      all: async () => { await between(); return statement.all(); } });
+    state.env.STORE_A = { prepare: query => wrap(db.prepare(query)),
+      batch: async list => { await between(); return db.batch(list.map(item => item.statement)); } };
+    const { data } = await call(state, look);
+    const [record, row] = words(data);
+    assert.equal(record, row, 'gap ' + gap);
+    assert.equal(data.count, Object.keys(data.records).length);
+  }
+  assert.notEqual(words((await call(state, look)).data)[0], old);
+});
+
+test('every read after the room check is one question to the store, so one moment', async t => {
+  const state = await setup(t);
+  const db = state.env.STORE_A = listening(state.stores.STORE_A);
+  const part = 'quantities';
+  for (const input of [{ action: 'list_parts' }, { action: 'read_part', part }, { action: 'list_comments', part },
+    { action: 'read_row', part, row_id: 'row_a_qty1' }, { action: 'list_room_comments' },
+    { action: 'read_comment', comment_id: 'CMT_A_DOC1' }, { action: 'count' }, { action: 'read_records' },
+    { action: 'read_record', record: 'REC_A' }, { action: 'search', text: 'ALPHA' }]) {
+    db.seen.length = 0;
+    assert.equal((await call(state, { principal: 'P_A1', room: 'ROOM_A', ...input })).status, 200, input.action);
+    assert.equal(db.seen.length, 2, input.action);
+    assert.match(db.seen[0][0].query, /FROM room$/);
+  }
+});
+
 // However much is hidden in a part, a read must find that it is hidden first.
 test('every read checks that a part is open before it looks at rows or saves in it', async t => {
   const state = await setup(t);
@@ -463,23 +504,100 @@ test('the queries of the Worker from before the change still work after it', asy
   assert.equal(saved.meta.changes, 1);
 });
 
-test('a second or failed upgrade leaves the room as it was', async t => {
+// Cut the change into the statements a tool would run one by one.
+const change = readFileSync(file('002_parts.sql'), 'utf8');
+const steps = change.split(/(?<=;)\n/).filter(step => step.replace(/^--.*$/gm, '').trim());
+const layoutOf = db => db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name').all();
+const freshLayout = () => {
+  const fresh = new DatabaseSync(':memory:');
+  fresh.exec(readFileSync(file('schema.sql'), 'utf8'));
+  fresh.exec(change);
+  const layout = layoutOf(fresh);
+  fresh.close();
+  return layout;
+};
+
+test('wherever the change stopped, the Worker refuses every address and applying it again finishes it', async t => {
+  const path = join(folder(t), 'stopped.sqlite');
+  const layout = freshLayout();
+  const state = await setup(t);
+  const person = { principal: 'P_A1', room: 'ROOM_A' };
+  const body = { version: 1, save_key: 'KEY_STOP' };
+  const part = 'documents';
+  const save = { ...person, action: 'save_draft', record: 'REC_A', body: { value: 'Next' } };
+  const addresses = [save, { ...person, action: 'read_page' },
+    ...['/room.js', '/room.css', '/api/records/REC_A', '/nowhere'].map(path => [{ ...person, action: 'count' }, { path }]),
+    ...['read_records', 'count', 'list_parts', 'list_room_comments'].map(action => ({ ...person, action })),
+    { ...person, action: 'search', text: 'words' }, { ...person, action: 'read_part', part },
+    { ...person, action: 'mark_looks_right', part, body }, { ...person, action: 'take_back_mark', part, body },
+    { ...person, action: 'add_comment', part, body: { ...body, row_id: null, text: 'Words' } }];
+  assert.ok(steps.length > 30);
+  for (let done = 0; done < steps.length; done++) {
+    rmSync(path, { force: true });
+    const { records } = oldRoom(path);
+    const sqlite = new DatabaseSync(path);
+    for (const step of steps.slice(0, done)) sqlite.exec(step);
+    const stopped = layoutOf(sqlite);
+    const db = state.env.STORE_A = openLocal(path);
+    for (const address of addresses) {
+      const { status, data } = await call(state, ...[address].flat());
+      assert.deepEqual([status, data], [503, { error: 'This room is not available now. Draft not saved.' }],
+        `after ${done}: ${JSON.stringify(address)}`);
+    }
+    assert.deepEqual(layoutOf(sqlite), stopped);
+    const kept = sqlite.prepare('SELECT * FROM records ORDER BY rowid').all().map(Object.values);
+    assert.deepEqual(kept, records);
+    // Again, the way such a tool would, with no transaction around it.
+    for (const step of steps) sqlite.exec(step);
+    assert.deepEqual(layoutOf(sqlite), layout, 'after ' + done);
+    assert.equal((await call(state, save)).status, 200);
+    assert.equal(sqlite.prepare("SELECT value FROM records WHERE id = 'REC_A'").get().value, 'Next');
+    db.close();
+    sqlite.close();
+  }
+});
+
+test('applying the change again to a room in use, stopped anywhere, loses nothing', async t => {
+  const state = await setup(t, { directory: folder(t) });
+  const db = state.stores.STORE_A;
+  const before = await dump(db);
+  const layout = freshLayout();
+  const look = { ...base, action: 'read_part' };
+  const { text } = await call(state, look);
+  for (let done = 1; done <= steps.length; done++) {
+    for (const step of steps.slice(0, done)) await db.prepare(step).run();
+    // A room half done again is closed again.
+    if (done < steps.length) assert.equal((await call(state, look)).status, 503, 'after ' + done);
+    for (const step of steps) await db.prepare(step).run();
+    assert.deepEqual(await dump(db), before);
+    assert.equal((await call(state, look)).text, text);
+  }
+  const { results } = await db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name').all();
+  assert.deepEqual(results, layout);
+});
+
+test('a failed local upgrade leaves the room as it was, and a second one changes nothing', async t => {
   const path = join(folder(t), 'old.sqlite');
   oldRoom(path);
   const sqlite = new DatabaseSync(path);
-  // A clash near the end of the change. Everything before it must go too.
-  sqlite.exec('CREATE VIEW held_marks AS SELECT 1');
-  sqlite.close();
-  const old = openLocal(path);
-  const before = [await dump(old), (await old.prepare('SELECT name FROM sqlite_schema').all()).results.length];
-  old.close();
-  assert.throws(() => upgradeLocal(path), /already exists/);
-  const same = openLocal(path);
-  assert.deepEqual([await dump(same), (await same.prepare('SELECT name FROM sqlite_schema').all()).results.length], before);
-  await same.prepare('DROP VIEW held_marks').run();
-  same.close();
+  t.after(() => sqlite.close());
+  const look = async () => {
+    const db = openLocal(path);
+    try { return [await dump(db), layoutOf(sqlite)]; } finally { db.close(); }
+  };
+  // A view of ours left by something else is put right, not trusted.
+  sqlite.exec('CREATE VIEW open_parts AS SELECT 1');
+  // A table in the way near the end. Everything before it must be undone too.
+  sqlite.exec('CREATE TABLE held_marks (a)');
+  const before = await look();
+  assert.throws(() => upgradeLocal(path), /held_marks/);
+  assert.deepEqual(await look(), before);
+  sqlite.exec('DROP TABLE held_marks');
   upgradeLocal(path);
-  assert.throws(() => upgradeLocal(path), /already exists/);
+  const after = await look();
+  assert.deepEqual(after[1], freshLayout());
+  upgradeLocal(path);
+  assert.deepEqual(await look(), after);
 });
 
 test('the command prints what will be shown and publishes only when told', async t => {
@@ -497,7 +615,7 @@ test('the command prints what will be shown and publishes only when told', async
     try { return await dump(db); } finally { db.close(); }
   };
   assert.equal(run('upgrade').status, 0);
-  assert.equal(run('upgrade').status, 1);
+  assert.equal(run('upgrade').status, 0);
   assert.match(run('add', 'price').out, /as working/);
   writeFileSync(rows, JSON.stringify([{ id: 'p1', label: 'P-01', text: 'Gravel' }, { id: 'p2', label: 'P-02', text: 'Curb' }]));
   const before = await look();

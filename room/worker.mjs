@@ -1,6 +1,6 @@
 import { authorize } from './access.mjs';
 import { page, policy, script, styles } from './page.mjs';
-import { actions, checkSave, readPart, savePart, searchParts } from './parts.mjs';
+import { actions, checkSave, readPart, savePart, searchRoom } from './parts.mjs';
 
 const MAX_BODY_BYTES = 8192;
 // Room for 4,000 characters of any alphabet. Only the comment address has it.
@@ -26,6 +26,8 @@ function reply(status, body, type = json) {
 const deny = () => reply(403, { error: 'Access denied. Draft not saved.' });
 const missing = () => reply(404, { error: 'Record unavailable. Draft not saved.' });
 const refused = (status = 400) => reply(status, { error: 'Request refused. Draft not saved.' });
+// One answer for every address while the store is missing any of its change.
+const unavailable = () => reply(503, { error: 'This room is not available now. Draft not saved.' });
 const partRefused = (status, why) => reply(status, { saved: false, error: why ?? 'Request refused. Not saved.' });
 
 // The addresses for parts, split after /api/. Null for every other address.
@@ -88,10 +90,8 @@ async function read({ database, actor }, url) {
   if (url.pathname === '/api/search') {
     const params = url.searchParams;
     if (params.size !== 1 || !params.has('q')) return refused();
-    const found = await rows(database,
-      'SELECT id, value FROM shown_records WHERE instr(value, ?) > 0 ORDER BY id', params.get('q'));
-    return reply(200, { records: records(found), ...await searchParts(database, actor, params.get('q')),
-      count: found.length });
+    const { found, ...parts } = await searchRoom(database, actor, params.get('q'));
+    return reply(200, { records: records(found), ...parts, count: found.length });
   }
   const path = partPath(url);
   if (path) {
@@ -186,9 +186,18 @@ export default {
     }
     if (!session) return deny();
 
+    // The store must hold this room and the whole of change 2. The view
+    // schema_number is the last thing that change makes.
+    let owners;
     try {
-      const owners = await rows(session.database, 'SELECT origin FROM room');
-      if (owners.length !== 1 || owners[0].origin !== url.origin) return deny();
+      owners = await rows(session.database, 'SELECT origin, (SELECT number FROM schema_number) AS number FROM room');
+    } catch {
+      return unavailable();
+    }
+    if (owners.length !== 1 || owners[0].origin !== url.origin) return deny();
+    if (owners[0].number !== 2) return unavailable();
+
+    try {
       if (Date.now() / 1000 >= session.expires) return deny();
       if (request.method === 'GET') return await read(session, url);
       const path = partPath(url);

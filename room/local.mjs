@@ -20,7 +20,7 @@ function together(sqlite, work) {
   }
 }
 
-// Move one room from schema.sql alone to change 2. Refuses a second time.
+// Move one room from schema.sql alone to change 2. Doing it again is safe.
 export function upgradeLocal(filename) {
   const sqlite = new DatabaseSync(filename);
   try {

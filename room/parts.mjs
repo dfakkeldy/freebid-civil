@@ -78,12 +78,16 @@ export async function readPart(database, actor, [kind, id, inner, row, ...rest])
   return { ...describe(part), rows, comments, marks };
 }
 
-/** Find shown rows and comments that hold these exact words. */
-export async function searchParts(database, actor, words) {
-  const [rows, comments] = await batch(database,
+/**
+ * Find these exact words in records, shown rows and comments. One batch, so a
+ * publish can't land between them and mix two versions in one answer.
+ */
+export async function searchRoom(database, actor, words) {
+  const [found, rows, comments] = await batch(database,
+    ['SELECT id, value FROM shown_records WHERE instr(value, ?) > 0 ORDER BY id', words],
     ['SELECT part, id, label, text FROM shown_rows WHERE instr(text, ?) > 0 ORDER BY part_position, position', words],
     [`${saves} WHERE action = 'comment' AND instr(text, ?) > 0 ORDER BY part_position, seq`, words]);
-  return { rows, comments: comments.map(comment(actor)) };
+  return { found, rows, comments: comments.map(comment(actor)) };
 }
 
 export const actions = { comments: 'comment', 'looks-right': 'looks_right', 'take-back': 'taken_back' };

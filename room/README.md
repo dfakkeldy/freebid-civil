@@ -17,7 +17,7 @@ The entry point is `room/worker.mjs`. It accepts these trusted bindings.
   IDs separately. Two different binding objects can refer to the same underlying
   database. The Worker also checks the selected database's stored origin.
 
-Apply `schema.sql` and then `002_parts.sql`, once each, to an empty database. Trusted setup supplies one row
+Apply `schema.sql` once and then `002_parts.sql` to an empty database. Trusted setup supplies one row
 in `room` with `singleton = 1` and the exact origin, and seeds `records`
 with an ID, kind and text value. Include only client-visible data. The page
 lists every record in that table. Rows of a bid go in parts instead. Use `openLocal(filename, { origin, records })`
@@ -105,13 +105,22 @@ comments in working parts.
 ## Moving a room already in use
 
 `002_parts.sql` only adds. Records and drafts are not touched, and the Worker
-from before it still works after it.
+from before it still works after it. Try all of this on a copy first. Keep this
+order, so no draft can be saved after the copy is made.
 
-1. Take a copy of the database and try the change on the copy first.
-2. Apply `002_parts.sql` once, as one transaction. A second try fails and changes
-   nothing. For a local file use `node room/command.mjs room.sqlite upgrade`.
-   `SELECT number FROM schema_number` gives 2 only when all of it is there. If a
-   tool stopped partway, go back to the copy instead of applying it again.
-3. Deploy the new Worker. It needs the change, so never deploy it first.
+1. **Stop saving.** Close the room's address to everyone, for example by taking
+   its members out of its Access policy. Then try to save a draft and see it
+   refused. Keep the room closed until step 5 is done.
+2. **Take the copy.** Write down how many records it holds.
+3. **Apply the change**, all of `002_parts.sql`, as one transaction if the tool
+   can. For a local file use `node room/command.mjs room.sqlite upgrade`. If it
+   stops partway, apply the whole file again. That is safe from any point and
+   keeps every row, so there is no need to go back to the copy.
+4. **Check it.** `SELECT number FROM schema_number` gives 2 only when the whole
+   change is there. `SELECT count(*) FROM records` gives the number from step 2.
+5. **Deploy the new Worker**, then open the address again.
+
+The new Worker answers every address with "not available" and saves nothing
+until the whole change is there. So deploying it too early can't lose a draft.
 
 To go back, deploy the earlier Worker. Leave the added tables where they are.
