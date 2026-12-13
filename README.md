@@ -118,12 +118,15 @@ is not final. `not_final` says `same_cost_twice` and `warnings` names both place
 Take one out. If they really are two costs, add `same_cost_reason` and
 `"same_cost_reviewed": true` to each resource of the shared cost that is named.
 
-An item and a shared cost match when one of these is equal on both sides:
+An item and a shared cost match when one of these is equal on both sides in all
+three columns:
 
-- the dollars of one resource, or of the whole item or shared cost
-- the goods at one rate, for one resource or added together
+- the quantity of goods at one rate, for one resource or added together
 - the hours at one rate, for one resource or added together
+- the dollars of one resource, of the goods or the hours at one rate added
+  together, or of the whole item or shared cost
 
+Dollars are compared as shown, after each resource is rounded to the cent.
 Nothing else is found. A cost split between two items gives no warning, and
 neither does one split into parts at different rates beside other costs.
 

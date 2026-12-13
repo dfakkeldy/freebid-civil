@@ -742,8 +742,9 @@ def _cost_facts(resources, work):
             like.setdefault(("goods", r["rate"]), {})[r["id"]] = (
                 r["quantity"] if r["kind"] == "unit_cost" else work["quantity"])
     for sort, parts in like.items():
+        together = {(*sort, _sum(parts.values())), ("dollars", _sum(amounts[key] for key in parts))}
         for key, part in parts.items():
-            facts[key] |= {(*sort, part), (*sort, _sum(parts.values()))}
+            facts[key] |= {(*sort, part)} | together
     if None not in amounts.values():
         for r in charged:
             facts[r["id"]].add(("dollars", _sum(amounts.values())))

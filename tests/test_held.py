@@ -226,7 +226,8 @@ class RulesBetweenTheCases(unittest.TestCase):
                     state = price(job, result["state"], accept=True)["state"]
                 # Leaving it out of the job for a while settles nothing either.
                 state = price(change(job, {f"/items/{item}/included": False}), state)["state"]
-                result = price(change(job, {f"/items/{item}/included": True}), state, recheck=sorted(job["shared_costs"]))
+                change(job, {f"/items/{item}/included": True})
+                result = price(job, state, recheck=sorted(job["shared_costs"]))
                 self.assertIn(stale, result["holds"])
                 result = price(job, result["state"], reprice=[item])
                 self.assertEqual(result["holds"], [])
@@ -282,6 +283,10 @@ class RulesBetweenTheCases(unittest.TestCase):
             ("5", "rope", "hand-tools", "gear-pack"), ("5", "pegs", "hand-tools", "gear-pack")])
         self.assertCountEqual(self.twice({tools: other, own + "/-": goods("pack", "1", gear)}), [
             ("5", "pack", "hand-tools", "rope"), ("5", "pack", "hand-tools", "pegs")])
+        # The dollars of goods or hours at one rate, against one cost at another rate.
+        pair = goods("pair", "2", ["107.50", "130.25", "159.00"])
+        self.assertCountEqual(self.twice({own: posts + halves, tools: [pair]}), [
+            ("5", "half-a", "hand-tools", "pair"), ("5", "half-b", "hand-tools", "pair")])
         # One cost beside more of the same is found as before.
         self.assertEqual(self.twice({own: posts + [goods("pack", "1", gear), goods("more", "3", gear)]}),
                          [("5", "pack", "hand-tools", "gear-pack")])
