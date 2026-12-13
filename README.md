@@ -24,3 +24,42 @@ for what has been tested.
 **Public contributions must use invented jobs only.** Keep actual names,
 tender identifiers, prices, rate books and client files outside this repository.
 Review the [public file check](CONTRIBUTING.md) before pushing. [MIT licence](LICENSE).
+
+## Price a fictional job
+
+The [pricing examples](tests/pricing_examples.json) supply the inputs and
+policy. Their settings are invented. The engine has no default rate table or
+built-in forecast percentage.
+
+```python
+from pathlib import Path
+from freebid.codec import decode
+from freebid.pricing import price
+
+examples = decode(Path("tests/pricing_examples.json").read_bytes())
+job = dict(examples["jobs"]["job-c"]["inputs"], settings=examples["settings"])
+result = price(job)
+for name in ("our_cost", "form_total", "forecast"):
+    print(name, result["totals"][name])
+```
+
+Each result gives low, likely and high. The form uses the issued quantity.
+Cost uses the measured quantity when supplied. The forecast adjustment stays
+off the form. A missing cost remains unknown even when the offer is known.
+
+Keep the returned `state` and pass it to `price` on the next edit. Use
+`bind_issued(job, draft)` to check the items and source revisions against
+a [saved record](RECORD.md) first. Retain the unbound job for each new
+revision. When a measurement is recorded, supply it as the likely value of
+`our_quantity`. A missing or conflicting measurement stops binding.
+Changing an issued item or its measurement needs repricing and separate
+acceptance. Equivalent decimal spellings preserve the price on an unchanged
+source revision. A new offer recalculates the draft for review.
+Changing the whole scope revision reopens every item. A narrow range lists the items to revisit and
+stays provisional. The caller must verify the sources, supply the policy and
+decide who may accept a draft.
+
+`final` describes the calculation only. Review `below_cost` separately.
+A price below cost needs a loss acknowledgement before close, even after
+the calculation has been accepted. No action here grants that permission,
+files or publishes a bid.
