@@ -1,0 +1,1700 @@
+{
+  "about": {
+    "title": "FreeBid Civil expected answers for one payroll percentage covering several parts",
+    "data": "Synthetic. Every place, firm, trade, sector, row, percentage, amount and date is invented.",
+    "basis": "Worked out from the rules without running freebid/book.py."
+  },
+  "conventions": [
+    "Follows the format, places, sectors, firms and row fields of tests/book_examples.json.",
+    "A payroll row may declare covers, a list of two or more wage parts covered together by one percentage.",
+    "A wage row may name that combined payroll row in supplied_by for exactly the parts in covers. The percentage is charged once, not once per covered part.",
+    "When a combined payroll row is charged, added carries one entry keyed by the item name of that payroll row.",
+    "A separate single-part payroll row beside a combined row still appears in added under its missing component name.",
+    "Refused as duplicate_component: naming one row for several parts it does not cover; naming a combined row for only some of its covers parts; any part of covers that is already inside the wage or added by another row.",
+    "Keep exact decimal values until the line total, then round once to cents, half up. unit_cost is the exact cost of one unit before rounding.",
+    "wrong_unit_costs and wrong_totals give the figure a known mistake would reach, including charging a combined payroll row once per covered part.",
+    "In faulty_books, probe is a cost query using query_defaults. A faulty book may be refused when it loads or when its probe runs; either passes if status is refused with reason duplicate_component and no amount comes back."
+  ],
+  "choices": {
+    "end_day_counts": "valid_until is inclusive.",
+    "combined_charged_once": "A payroll row with covers is applied once to its named basis and reported once in added under its item name.",
+    "exact_covers_match": "The set of wage missing parts mapped to a combined payroll row in supplied_by must equal its covers list exactly, with zero overlap against includes or any other added row.",
+    "round_once": "Round the line total once, half up, not each hour or each component.",
+    "refusal_layer": "A faulty book may be refused when it loads or when its probe runs. Either passes if no amount comes back."
+  },
+  "query_defaults": {
+    "firm": "firm-none",
+    "place": "R1-A",
+    "sector": "S1",
+    "on": "2031-03-10",
+    "paid": true
+  },
+  "places": {
+    "R1": null,
+    "R1-A": "R1",
+    "R1-B": "R1",
+    "R2": null,
+    "R2-A": "R2"
+  },
+  "sectors": {
+    "S1": "clear",
+    "S2": "clear",
+    "S9": "unclear"
+  },
+  "firms": {
+    "firm-none": {},
+    "firm-u": {
+      "T1": {
+        "union": "yes",
+        "said_by": "person-1",
+        "said_on": "2030-12-01"
+      },
+      "T2": {
+        "union": "no",
+        "said_by": "person-1",
+        "said_on": "2030-12-01"
+      }
+    },
+    "firm-v": {
+      "T2": {
+        "union": "yes",
+        "said_by": "person-2",
+        "said_on": "2030-12-02"
+      },
+      "T3": {
+        "union": "yes",
+        "said_by": "person-2",
+        "said_on": "2030-12-02"
+      }
+    }
+  },
+  "must_state": {
+    "wage": [
+      "vacation",
+      "benefits",
+      "pension",
+      "payroll-a",
+      "payroll-b",
+      "payroll-c"
+    ],
+    "machine": [
+      "operator"
+    ],
+    "material": [
+      "freight"
+    ],
+    "payroll": [],
+    "freight": []
+  },
+  "shared_row_fields": {
+    "date": "2030-12-20",
+    "source_text": "Invented combined payroll card"
+  },
+  "rows": {
+    "k01": {
+      "kind": "wage",
+      "item": "T1-K1",
+      "trade": "T1",
+      "wage_set": "nonunion",
+      "place": "R1-A",
+      "sectors": [
+        "S1",
+        "S2",
+        "S9"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "22.00",
+      "parts": {
+        "base": "22.00"
+      },
+      "includes": [],
+      "missing": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "supplied_by": {
+        "vacation": "bundle-all",
+        "benefits": "bundle-all",
+        "pension": "bundle-all",
+        "payroll-a": "bundle-all",
+        "payroll-b": "bundle-all",
+        "payroll-c": "bundle-all"
+      },
+      "paid_use": "yes"
+    },
+    "k02": {
+      "kind": "wage",
+      "item": "T1-K1",
+      "trade": "T1",
+      "wage_set": "union",
+      "place": "R1-A",
+      "sectors": [
+        "S1"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "30.00",
+      "parts": {
+        "base": "23.00",
+        "vacation": "2.00",
+        "benefits": "2.10",
+        "pension": "2.90"
+      },
+      "includes": [
+        "vacation",
+        "benefits",
+        "pension"
+      ],
+      "missing": [
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "paid_use": "yes"
+    },
+    "k03": {
+      "kind": "wage",
+      "item": "T1-K2",
+      "trade": "T1",
+      "wage_set": "nonunion",
+      "place": "R1-A",
+      "sectors": [
+        "S1"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "20.00",
+      "parts": {
+        "base": "20.00"
+      },
+      "includes": [],
+      "missing": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "supplied_by": {
+        "vacation": "bundle-five",
+        "benefits": "bundle-five",
+        "pension": "bundle-five",
+        "payroll-a": "bundle-five",
+        "payroll-b": "bundle-five",
+        "payroll-c": "payroll-c-base"
+      },
+      "paid_use": "yes"
+    },
+    "k04": {
+      "kind": "wage",
+      "item": "T1-K3",
+      "trade": "T1",
+      "wage_set": "union",
+      "place": "R1-A",
+      "sectors": [
+        "S1"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "34.50",
+      "parts": {
+        "base": "27.00",
+        "vacation": "2.00",
+        "benefits": "2.50",
+        "pension": "3.00"
+      },
+      "includes": [
+        "vacation",
+        "benefits",
+        "pension"
+      ],
+      "missing": [
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "supplied_by": {
+        "payroll-a": "bundle-stat",
+        "payroll-b": "bundle-stat"
+      },
+      "paid_use": "yes"
+    },
+    "k05": {
+      "kind": "wage",
+      "item": "T2-K1",
+      "trade": "T2",
+      "wage_set": "nonunion",
+      "place": "R1-A",
+      "sectors": [
+        "S1",
+        "S2",
+        "S9"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "21.00",
+      "parts": {
+        "base": "21.00"
+      },
+      "includes": [],
+      "missing": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "supplied_by": {
+        "vacation": "bundle-all",
+        "benefits": "bundle-all",
+        "pension": "bundle-all",
+        "payroll-a": "bundle-all",
+        "payroll-b": "bundle-all",
+        "payroll-c": "bundle-all"
+      },
+      "paid_use": "yes"
+    },
+    "k06": {
+      "kind": "wage",
+      "item": "T2-K1",
+      "trade": "T2",
+      "wage_set": "union",
+      "place": "R1-A",
+      "sectors": [
+        "S1"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "37.00",
+      "parts": {
+        "base": "29.00",
+        "vacation": "3.00",
+        "benefits": "2.10",
+        "pension": "2.90"
+      },
+      "includes": [
+        "vacation",
+        "benefits",
+        "pension"
+      ],
+      "missing": [
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "paid_use": "yes"
+    },
+    "k07": {
+      "kind": "wage",
+      "item": "T1-K1",
+      "trade": "T1",
+      "wage_set": "nonunion",
+      "place": "R1-B",
+      "sectors": [
+        "S1"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "19.00",
+      "parts": {
+        "base": "19.00"
+      },
+      "includes": [],
+      "missing": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "supplied_by": {
+        "vacation": "bundle-all",
+        "benefits": "bundle-all",
+        "pension": "bundle-all",
+        "payroll-a": "bundle-all",
+        "payroll-b": "bundle-all",
+        "payroll-c": "bundle-all"
+      },
+      "paid_use": "yes"
+    },
+    "k08": {
+      "kind": "wage",
+      "item": "T2-K2",
+      "trade": "T2",
+      "wage_set": "nonunion",
+      "place": "R1-A",
+      "sectors": [
+        "S1"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "18.00",
+      "parts": {
+        "base": "18.00"
+      },
+      "includes": [],
+      "missing": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "supplied_by": {
+        "vacation": "bundle-no",
+        "benefits": "bundle-no",
+        "pension": "bundle-no",
+        "payroll-a": "bundle-no",
+        "payroll-b": "bundle-no",
+        "payroll-c": "bundle-no"
+      },
+      "paid_use": "yes"
+    },
+    "k09": {
+      "kind": "wage",
+      "item": "T2-K3",
+      "trade": "T2",
+      "wage_set": "nonunion",
+      "place": "R1-A",
+      "sectors": [
+        "S1"
+      ],
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "19.15",
+      "parts": {
+        "base": "19.15"
+      },
+      "includes": [],
+      "missing": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "supplied_by": {
+        "vacation": "bundle-round",
+        "benefits": "bundle-round",
+        "pension": "bundle-round",
+        "payroll-a": "bundle-round",
+        "payroll-b": "bundle-round",
+        "payroll-c": "bundle-round"
+      },
+      "paid_use": "yes"
+    },
+    "c01": {
+      "kind": "payroll",
+      "item": "bundle-all",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-09-30",
+      "unit": "h",
+      "percent": "24",
+      "of": [
+        "base"
+      ],
+      "covers": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "c02": {
+      "kind": "payroll",
+      "item": "bundle-five",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "19",
+      "of": [
+        "base"
+      ],
+      "covers": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "c03": {
+      "kind": "payroll",
+      "item": "bundle-stat",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "9",
+      "of": [
+        "base",
+        "vacation"
+      ],
+      "covers": [
+        "payroll-a",
+        "payroll-b"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "c04": {
+      "kind": "payroll",
+      "item": "bundle-all",
+      "place": "R1-B",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "22",
+      "of": [
+        "base"
+      ],
+      "covers": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "unknown"
+    },
+    "c05": {
+      "kind": "payroll",
+      "item": "bundle-no",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "21",
+      "of": [
+        "base"
+      ],
+      "covers": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "no"
+    },
+    "c06": {
+      "kind": "payroll",
+      "item": "bundle-round",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "23",
+      "of": [
+        "base"
+      ],
+      "covers": [
+        "vacation",
+        "benefits",
+        "pension",
+        "payroll-a",
+        "payroll-b",
+        "payroll-c"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "s01": {
+      "kind": "payroll",
+      "item": "payroll-a",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "6",
+      "of": [
+        "base",
+        "vacation"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "s02": {
+      "kind": "payroll",
+      "item": "payroll-b",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "3",
+      "of": [
+        "base",
+        "vacation"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "s03": {
+      "kind": "payroll",
+      "item": "payroll-c",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "4",
+      "of": [
+        "base",
+        "vacation"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "s04": {
+      "kind": "payroll",
+      "item": "payroll-c-base",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "percent": "4",
+      "of": [
+        "base"
+      ],
+      "includes": [],
+      "missing": [],
+      "paid_use": "yes"
+    },
+    "m10": {
+      "kind": "machine",
+      "item": "M9",
+      "place": "R1-A",
+      "starts": "2031-01-01",
+      "valid_until": "2032-12-31",
+      "unit": "h",
+      "amount": "64.00",
+      "includes": [],
+      "missing": [
+        "operator"
+      ],
+      "supplied_by": {
+        "operator": "T2-K1"
+      },
+      "paid_use": "yes"
+    }
+  },
+  "rows_expect": {
+    "status": "accepted",
+    "row_count": 20,
+    "by_kind": {
+      "machine": 1,
+      "payroll": 10,
+      "wage": 9
+    },
+    "overlaps": [],
+    "gaps": []
+  },
+  "costs": {
+    "combined.nonunion_all_six": {
+      "input": {
+        "item": "T1-K1",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k01",
+          "c01"
+        ],
+        "added": {
+          "bundle-all": "5.28"
+        },
+        "unit_cost": "27.28",
+        "total": "218.24",
+        "warnings": [
+          "union_status_unknown"
+        ],
+        "wrong_unit_costs": {
+          "charged_once_per_part": "53.68"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "429.44"
+        }
+      }
+    },
+    "combined.same_item_union_uses_separate": {
+      "input": {
+        "item": "T1-K1",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k02",
+          "s01",
+          "s02",
+          "s03"
+        ],
+        "added": {
+          "payroll-a": "1.50",
+          "payroll-b": "0.75",
+          "payroll-c": "1.00"
+        },
+        "unit_cost": "33.25",
+        "total": "266.00",
+        "must_not_use": [
+          "k01",
+          "c01"
+        ],
+        "wrong_unit_costs": {
+          "nonunion_bundle_on_union_total": "37.20",
+          "nonunion_bundle_on_union_base": "35.52"
+        }
+      }
+    },
+    "combined.same_item_nonunion_confirmed": {
+      "input": {
+        "item": "T2-K1",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k05",
+          "c01"
+        ],
+        "added": {
+          "bundle-all": "5.04"
+        },
+        "unit_cost": "26.04",
+        "total": "208.32",
+        "must_not_use": [
+          "k06"
+        ],
+        "wrong_unit_costs": {
+          "charged_once_per_part": "51.24"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "409.92"
+        }
+      }
+    },
+    "combined.beside_separate_pct_row": {
+      "input": {
+        "item": "T1-K2",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k03",
+          "c02",
+          "s04"
+        ],
+        "added": {
+          "bundle-five": "3.80",
+          "payroll-c": "0.80"
+        },
+        "unit_cost": "24.60",
+        "total": "196.80",
+        "warnings": [
+          "union_status_unknown"
+        ],
+        "wrong_unit_costs": {
+          "charged_once_per_part": "39.80"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "318.40"
+        }
+      }
+    },
+    "combined.two_part_on_base_and_vacation_beside_separate": {
+      "input": {
+        "item": "T1-K3",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k04",
+          "c03",
+          "s03"
+        ],
+        "added": {
+          "bundle-stat": "2.61",
+          "payroll-c": "1.16"
+        },
+        "unit_cost": "38.27",
+        "total": "306.16",
+        "wrong_unit_costs": {
+          "charged_once_per_part": "40.88",
+          "charged_on_whole_wage": "38.985"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "327.04"
+        }
+      }
+    },
+    "combined.machine_with_nonunion_operator": {
+      "input": {
+        "item": "M9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "m10",
+          "k05",
+          "c01"
+        ],
+        "added": {
+          "operator": "26.04"
+        },
+        "unit_cost": "90.04",
+        "total": "720.32",
+        "must_not_use": [
+          "k06"
+        ],
+        "wrong_unit_costs": {
+          "charged_once_per_part": "115.24",
+          "operator_without_payroll": "85.00",
+          "operator_left_out": "64.00"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "921.92"
+        }
+      }
+    },
+    "combined.machine_with_union_operator": {
+      "input": {
+        "item": "M9",
+        "firm": "firm-v",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "m10",
+          "k06",
+          "s01",
+          "s02",
+          "s03"
+        ],
+        "added": {
+          "operator": "41.16"
+        },
+        "unit_cost": "105.16",
+        "total": "841.28",
+        "must_not_use": [
+          "k05",
+          "c01"
+        ]
+      }
+    },
+    "combined.unclear_sector_guess": {
+      "input": {
+        "item": "T2-K1",
+        "firm": "firm-u",
+        "sector": "S9",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "needs_confirmation",
+        "reason": "sector_unconfirmed",
+        "rows": [
+          "k05",
+          "c01"
+        ],
+        "added": {
+          "bundle-all": "5.04"
+        },
+        "unit_cost": "26.04",
+        "total": "208.32",
+        "wrong_unit_costs": {
+          "charged_once_per_part": "51.24"
+        }
+      }
+    },
+    "combined.last_valid_day": {
+      "input": {
+        "item": "T1-K1",
+        "on": "2032-09-30",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k01",
+          "c01"
+        ],
+        "added": {
+          "bundle-all": "5.28"
+        },
+        "unit_cost": "27.28",
+        "total": "218.24",
+        "warnings": [
+          "union_status_unknown"
+        ],
+        "wrong_unit_costs": {
+          "charged_once_per_part": "53.68"
+        }
+      }
+    },
+    "combined.expired": {
+      "input": {
+        "item": "T1-K1",
+        "on": "2032-10-01",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "missing",
+        "total": null,
+        "reason": "component_not_covered",
+        "components": [
+          "vacation",
+          "benefits",
+          "pension",
+          "payroll-a",
+          "payroll-b",
+          "payroll-c"
+        ],
+        "must_not_use": [
+          "c01"
+        ]
+      }
+    },
+    "combined.paid_unknown_refused": {
+      "input": {
+        "item": "T1-K1",
+        "place": "R1-B",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "total": null,
+        "reason": "not_cleared_for_paid_use",
+        "blocked_rows": [
+          "c04"
+        ]
+      }
+    },
+    "combined.paid_no_refused": {
+      "input": {
+        "item": "T2-K2",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "total": null,
+        "reason": "not_cleared_for_paid_use",
+        "blocked_rows": [
+          "c05"
+        ]
+      }
+    },
+    "combined.paid_no_on_unpaid_job": {
+      "input": {
+        "item": "T2-K2",
+        "firm": "firm-u",
+        "paid": false,
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k08",
+          "c05"
+        ],
+        "added": {
+          "bundle-no": "3.78"
+        },
+        "unit_cost": "21.78",
+        "total": "174.24",
+        "warnings": [
+          "not_cleared_for_paid_use"
+        ],
+        "wrong_unit_costs": {
+          "charged_once_per_part": "40.68"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "325.44"
+        }
+      }
+    },
+    "combined.paid_unknown_on_unpaid_job": {
+      "input": {
+        "item": "T1-K1",
+        "place": "R1-B",
+        "paid": false,
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k07",
+          "c04"
+        ],
+        "added": {
+          "bundle-all": "4.18"
+        },
+        "unit_cost": "23.18",
+        "total": "185.44",
+        "warnings": [
+          "union_status_unknown",
+          "not_cleared_for_paid_use"
+        ],
+        "wrong_unit_costs": {
+          "charged_once_per_part": "44.08"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "352.64"
+        }
+      }
+    },
+    "combined.half_cent_rounding": {
+      "note": "Exact unit_cost is 23.5545 and exact line total is 235.545. Round once to cents, half up.",
+      "input": {
+        "item": "T2-K3",
+        "firm": "firm-u",
+        "quantity": "10"
+      },
+      "expect": {
+        "status": "priced",
+        "rows": [
+          "k09",
+          "c06"
+        ],
+        "added": {
+          "bundle-round": "4.4045"
+        },
+        "unit_cost": "23.5545",
+        "total": "235.55",
+        "wrong_unit_costs": {
+          "charged_once_per_part": "45.577"
+        },
+        "wrong_totals": {
+          "charged_once_per_part": "455.77",
+          "rounded_each_hour_first": "235.50",
+          "half_to_even": "235.54"
+        }
+      }
+    }
+  },
+  "faulty_books_guide": "Each book holds only the rows shown and has one planted covers/supplied_by fault. probe is a cost query using query_defaults. No amount may come back.",
+  "faulty_books": {
+    "duplicate.plain_row_named_for_two_parts": {
+      "note": "A plain payroll row without covers is named in supplied_by for two missing parts.",
+      "rows": {
+        "a": {
+          "kind": "wage",
+          "item": "T1-K9",
+          "trade": "T1",
+          "wage_set": "union",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "30.00",
+          "parts": {
+            "base": "23.00",
+            "vacation": "2.00",
+            "benefits": "2.10",
+            "pension": "2.90"
+          },
+          "includes": [
+            "vacation",
+            "benefits",
+            "pension"
+          ],
+          "missing": [
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "payroll-a": "plain-pay",
+            "payroll-b": "plain-pay"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "plain-pay",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "6",
+          "of": [
+            "base",
+            "vacation"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes"
+        },
+        "c": {
+          "kind": "payroll",
+          "item": "payroll-c",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "4",
+          "of": [
+            "base",
+            "vacation"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes"
+        }
+      },
+      "probe": {
+        "item": "T1-K9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    },
+    "duplicate.covers_missing_a_named_part": {
+      "note": "Wage names a 5-part combined payroll row for all 6 parts, including payroll-c which it does not cover.",
+      "rows": {
+        "a": {
+          "kind": "wage",
+          "item": "T2-K9",
+          "trade": "T2",
+          "wage_set": "nonunion",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "20.00",
+          "parts": {
+            "base": "20.00"
+          },
+          "includes": [],
+          "missing": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "vacation": "bundle-five",
+            "benefits": "bundle-five",
+            "pension": "bundle-five",
+            "payroll-a": "bundle-five",
+            "payroll-b": "bundle-five",
+            "payroll-c": "bundle-five"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "bundle-five",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "19",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b"
+          ]
+        }
+      },
+      "probe": {
+        "item": "T2-K9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    },
+    "duplicate.covers_wrong_part_same_count": {
+      "note": "Combined row covers payroll-a and payroll-b, but wage names it for payroll-a and payroll-c while adding payroll-b separately.",
+      "rows": {
+        "a": {
+          "kind": "wage",
+          "item": "T1-K9",
+          "trade": "T1",
+          "wage_set": "union",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "34.50",
+          "parts": {
+            "base": "27.00",
+            "vacation": "2.00",
+            "benefits": "2.50",
+            "pension": "3.00"
+          },
+          "includes": [
+            "vacation",
+            "benefits",
+            "pension"
+          ],
+          "missing": [
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "payroll-a": "bundle-ab",
+            "payroll-c": "bundle-ab"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "bundle-ab",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "9",
+          "of": [
+            "base",
+            "vacation"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "payroll-a",
+            "payroll-b"
+          ]
+        },
+        "c": {
+          "kind": "payroll",
+          "item": "payroll-b",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "3",
+          "of": [
+            "base",
+            "vacation"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes"
+        }
+      },
+      "probe": {
+        "item": "T1-K9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    },
+    "duplicate.named_for_only_some_parts_with_separate_row": {
+      "note": "Wage names a 6-part combined row for only 5 parts and adds the 6th part (payroll-c) via a separate row.",
+      "rows": {
+        "a": {
+          "kind": "wage",
+          "item": "T2-K9",
+          "trade": "T2",
+          "wage_set": "nonunion",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "20.00",
+          "parts": {
+            "base": "20.00"
+          },
+          "includes": [],
+          "missing": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "vacation": "bundle-all",
+            "benefits": "bundle-all",
+            "pension": "bundle-all",
+            "payroll-a": "bundle-all",
+            "payroll-b": "bundle-all",
+            "payroll-c": "payroll-c-base"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "bundle-all",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "24",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ]
+        },
+        "c": {
+          "kind": "payroll",
+          "item": "payroll-c-base",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "4",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes"
+        }
+      },
+      "probe": {
+        "item": "T2-K9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    },
+    "duplicate.covered_part_already_inside_wage": {
+      "note": "Vacation is already inside the wage, but the wage names a 6-part combined row covering vacation for the other 5 missing parts.",
+      "rows": {
+        "a": {
+          "kind": "wage",
+          "item": "T2-K9",
+          "trade": "T2",
+          "wage_set": "nonunion",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "22.00",
+          "parts": {
+            "base": "20.00",
+            "vacation": "2.00"
+          },
+          "includes": [
+            "vacation"
+          ],
+          "missing": [
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "benefits": "bundle-all",
+            "pension": "bundle-all",
+            "payroll-a": "bundle-all",
+            "payroll-b": "bundle-all",
+            "payroll-c": "bundle-all"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "bundle-all",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "24",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ]
+        }
+      },
+      "probe": {
+        "item": "T2-K9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    },
+    "duplicate.union_wage_uses_nonunion_bundle": {
+      "note": "Union wage already includes vacation, benefits and pension, but names the 6-part non-union bundle for payroll-a, payroll-b and payroll-c.",
+      "rows": {
+        "a": {
+          "kind": "wage",
+          "item": "T1-K9",
+          "trade": "T1",
+          "wage_set": "union",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "30.00",
+          "parts": {
+            "base": "23.00",
+            "vacation": "2.00",
+            "benefits": "2.10",
+            "pension": "2.90"
+          },
+          "includes": [
+            "vacation",
+            "benefits",
+            "pension"
+          ],
+          "missing": [
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "payroll-a": "bundle-all",
+            "payroll-b": "bundle-all",
+            "payroll-c": "bundle-all"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "bundle-all",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "24",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ]
+        }
+      },
+      "probe": {
+        "item": "T1-K9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    },
+    "duplicate.two_bundles_overlapping_covers": {
+      "note": "Two combined payroll rows both list payroll-a in covers; wage splits missing parts across them.",
+      "rows": {
+        "a": {
+          "kind": "wage",
+          "item": "T2-K9",
+          "trade": "T2",
+          "wage_set": "nonunion",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "20.00",
+          "parts": {
+            "base": "20.00"
+          },
+          "includes": [],
+          "missing": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "vacation": "bundle-left",
+            "benefits": "bundle-left",
+            "pension": "bundle-left",
+            "payroll-a": "bundle-right",
+            "payroll-b": "bundle-right",
+            "payroll-c": "bundle-right"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "bundle-left",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "14",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a"
+          ]
+        },
+        "c": {
+          "kind": "payroll",
+          "item": "bundle-right",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "11",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ]
+        }
+      },
+      "probe": {
+        "item": "T2-K9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    },
+    "duplicate.machine_operator_covered_part_inside": {
+      "note": "Machine operator wage already includes vacation while naming a 6-part combined row covering vacation; machine cost must refuse.",
+      "rows": {
+        "m": {
+          "kind": "machine",
+          "item": "M9",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "64.00",
+          "includes": [],
+          "missing": [
+            "operator"
+          ],
+          "supplied_by": {
+            "operator": "T2-K9"
+          },
+          "paid_use": "yes"
+        },
+        "a": {
+          "kind": "wage",
+          "item": "T2-K9",
+          "trade": "T2",
+          "wage_set": "nonunion",
+          "place": "R1-A",
+          "sectors": [
+            "S1"
+          ],
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "amount": "22.00",
+          "parts": {
+            "base": "20.00",
+            "vacation": "2.00"
+          },
+          "includes": [
+            "vacation"
+          ],
+          "missing": [
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ],
+          "supplied_by": {
+            "benefits": "bundle-all",
+            "pension": "bundle-all",
+            "payroll-a": "bundle-all",
+            "payroll-b": "bundle-all",
+            "payroll-c": "bundle-all"
+          },
+          "paid_use": "yes"
+        },
+        "b": {
+          "kind": "payroll",
+          "item": "bundle-all",
+          "place": "R1-A",
+          "starts": "2031-01-01",
+          "valid_until": "2032-12-31",
+          "unit": "h",
+          "percent": "24",
+          "of": [
+            "base"
+          ],
+          "includes": [],
+          "missing": [],
+          "paid_use": "yes",
+          "covers": [
+            "vacation",
+            "benefits",
+            "pension",
+            "payroll-a",
+            "payroll-b",
+            "payroll-c"
+          ]
+        }
+      },
+      "probe": {
+        "item": "M9",
+        "firm": "firm-u",
+        "quantity": "8"
+      },
+      "expect": {
+        "status": "refused",
+        "reason": "duplicate_component"
+      }
+    }
+  },
+  "expected_counts": {
+    "costs": {
+      "cases": 15,
+      "by_status": {
+        "missing": 1,
+        "needs_confirmation": 1,
+        "priced": 11,
+        "refused": 2
+      },
+      "by_reason": {
+        "component_not_covered": 1,
+        "not_cleared_for_paid_use": 2,
+        "sector_unconfirmed": 1
+      }
+    },
+    "faulty_books": {
+      "cases": 8,
+      "by_status": {
+        "refused": 8
+      },
+      "by_reason": {
+        "duplicate_component": 8
+      }
+    }
+  }
+}
