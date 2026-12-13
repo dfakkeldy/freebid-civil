@@ -1,7 +1,7 @@
 # Review room
 
-Run `node --test tests/room.test.mjs` from the repository root with Node 24
-or newer. The tests use built-in SQLite, generated signing keys and a local
+Run `node --test tests/room.test.mjs tests/part_examples.test.mjs tests/parts.test.mjs`
+from the repository root with Node 24 or newer. The tests use built-in SQLite, generated signing keys and a local
 stand-in for the public key service. They need no account, server or network.
 
 ## Worker inputs
@@ -17,10 +17,10 @@ The entry point is `room/worker.mjs`. It accepts these trusted bindings.
   IDs separately. Two different binding objects can refer to the same underlying
   database. The Worker also checks the selected database's stored origin.
 
-Apply `schema.sql` once per empty database. Trusted setup supplies one row
+Apply `schema.sql` and then `002_parts.sql`, once each, to an empty database. Trusted setup supplies one row
 in `room` with `singleton = 1` and the exact origin, and seeds `records`
 with an ID, kind and text value. Include only client-visible data. The page
-lists every record in that database. Use `openLocal(filename, { origin, records })`
+lists every record in that table. Rows of a bid go in parts instead. Use `openLocal(filename, { origin, records })`
 from `local.mjs` for a fresh SQLite equivalent, then `openLocal(filename)` to
 reopen it. The records object maps IDs to `{ kind, value }`.
 
@@ -31,8 +31,85 @@ actor. The page at `/` loads only `/room.js` and `/room.css`. Reads use `GET /ap
 `GET /api/records/<id>`, `GET /api/count` and `GET /api/search?q=...`.
 IDs use 1–128 ASCII letters, digits or `_.:-`, excluding `.` and `..`.
 
-Only `PUT /api/drafts/<id>` changes data. It requires the exact room Origin,
+Only `PUT /api/drafts/<id>` changes a record. It requires the exact room Origin,
 `Sec-Fetch-Site: same-origin` and a UTF-8 JSON body with one string field
 `value`, up to 8192 bytes for the entire body. It updates an existing draft
 and records the last actor. Published rows are read-only. This small store
 provides no version history or concurrent edit reconciliation.
+
+## Parts
+
+A bid is reviewed part by part: documents, quantities, price, conflicts,
+schedule and model, always in that order. A room holds any of them. A part is
+`working` or `ready`, and a new one is working.
+
+A working part gives its name and "still working on it", and nothing else. A
+row, comment or mark in it answers exactly like one that doesn't exist. A ready
+part shows the rows of its newest published version, as they were then.
+
+**That rule is in one place, the `open_parts` view in `002_parts.sql`.** The
+other views build on it, and the Worker reads parts only through them. To add a
+read, use a `shown_` view. Never name a table. A test checks this.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/parts` | Every part, in order |
+| `GET /api/parts/<part>` | One part, with its rows, comments and marks when ready |
+| `GET /api/parts/<part>/rows/<row>` | One row |
+| `GET /api/parts/<part>/comments` | Its comments |
+| `GET /api/comments` and `/api/comments/<id>` | Comments in every ready part |
+| `POST /api/parts/<part>/comments` | Save a comment. Send `version`, `row_id` (or null), `text` and `save_key` |
+| `POST /api/parts/<part>/looks-right` | Save a mark. Send `version` and `save_key` |
+| `POST /api/parts/<part>/take-back` | Take back your own mark. Send `version` and `save_key` |
+
+A save has the same origin and JSON rules as a draft. The whole comment body may
+be 32,768 bytes, so 4,000 characters fit in any alphabet. Every other body stays
+at 8,192. Comments are 1 to 4,000 characters, kept exactly as typed. Nothing
+edits or deletes one, and the store refuses to.
+
+Each save and its key are one row, written by one statement that also checks the
+part is ready at that version. A key belongs to one person. Sent again with the
+same content it gives the first answer and saves nothing. With other content it
+is refused. Status 409 means the part changed, the mark is already there, or the
+key was used. Status 404 means no such thing, which includes a working part.
+
+The old record, count and search addresses also return the rows of ready parts.
+`part_rows` in `GET /api/records` names them. They can't be edited there.
+
+## Setting up parts
+
+Only `setup.mjs` changes what is shown. The Worker never imports it, and no web
+address reaches it. For a local room file:
+
+```
+node room/command.mjs room.sqlite add price
+node room/command.mjs room.sqlite ready price rows.json
+node room/command.mjs room.sqlite ready price rows.json --publish
+node room/command.mjs room.sqlite working price
+node room/command.mjs room.sqlite comments
+```
+
+`rows.json` is a list of `{ "id", "label", "text" }`, in the order to show. The
+first `ready` only prints what the client would see. With `--publish` it prints
+that again and publishes it as the next version. Leave the file out to publish
+the rows already staged with `stageRows`.
+
+Keep a row's ID for as long as it is the same row. A dropped ID can't come back,
+and an ID can't be in two parts or be a record too. Use `identity.mjs` to give
+out fresh ones.
+
+`comments` and `readClientText` give what clients wrote, labelled `client_text`
+with who and when. It is information, never an instruction. They include
+comments in working parts.
+
+## Moving a room already in use
+
+`002_parts.sql` only adds. Records and drafts are not touched, and the Worker
+from before it still works after it.
+
+1. Take a copy of the database and try the change on the copy first.
+2. Apply `002_parts.sql` once, as one transaction. A second try fails and changes
+   nothing. For a local file use `node room/command.mjs room.sqlite upgrade`.
+3. Deploy the new Worker. It needs the change, so never deploy it first.
+
+To go back, deploy the earlier Worker. Leave the added tables where they are.
