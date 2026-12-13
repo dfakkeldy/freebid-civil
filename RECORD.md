@@ -90,6 +90,31 @@ The `differences` list records each saved amount minus its components without
 altering either. A historical date can be partial or unknown. Draft rate rows
 require a full calendar date and a separate paid-use decision.
 
+## Checking an earlier estimate against the calculator
+
+`freebid.saved.check(record)` prices an unchanged import with the build-up
+calculator. Each saved cost line becomes one direct cost of its pay item. The
+saved overhead and profit rate becomes the markup. The check then compares each
+item, the direct cost, overhead and profit, and the price before tax in all
+three columns. It does not rebuild tax and it never changes a number to agree.
+
+The import has no unit or quantity, so each item is priced as one lump sum.
+`lump_sums` lists those items. A zero charge needs a person’s review. Give the
+IDs of the lines they read as `zeros_reviewed`. Any other zero leaves its item
+and the totals without a rebuilt figure.
+
+Each row in `rows` has the saved amount minus the rebuilt amount, split by cause:
+
+| Cause | Meaning |
+| --- | --- |
+| `at_import` | Follows from the import’s own `differences`. This is the `known` part |
+| `overhead_not_at_saved_rate` | The saved amount is not the saved rate times the saved direct cost |
+| `rounding` | The calculator rounds each line and each item’s overhead to a cent |
+| `unexplained` | None of the above. Treat it as a fault until someone finds the reason |
+
+A row keeps its causes even when they cancel. A number with more digits than
+the calculator takes stops the check and is named.
+
 ## Building a draft
 
 Start with `freebid.record.draft(job, scope_revision)`. The
