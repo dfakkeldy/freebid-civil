@@ -94,14 +94,25 @@ negative rate, raises `ValueError` and prices nothing.
 
 Waiting time sits beside crew hours and is charged only on stated terms with
 a source. A haul needs a source for both the supply and the distance. Trial
-distances show what a longer road would cost. They never set a price. Another
-supply is shown for comparison and is never picked for you.
+distances show what another road would cost. They never set a price. Another
+supply is shown for comparison and is never picked for you. `warnings` points out
+delivered tonnes that differ from an item paid by the tonne.
 
 Pass the returned `state` to the next call. An addendum holds the items it
-changed until you call `price` with `reprice=[item]`. A new pay item clears the
-check on every shared list. Confirm each list again with `recheck=[name]`. Then
-call once more with `accept=True`. Any later change to a price needs acceptance
-again. Each line in `signoffs` still needs a person's signature.
+changed until you call `price` with `reprice=[item]`. So does an `allocation_id`
+that the state has not seen. A new pay item clears the check on every shared
+list, and a new shared cost starts unchecked. Confirm each list again with
+`recheck=[name]`. Then call once more with `accept=True`.
+
+Acceptance covers the whole job as it stood, and only when nothing was held.
+Change any input and `final` is false until someone accepts again, even if no
+price moves. Only the order of rows and the spelling of a decimal, such as 40 and
+40.0, may differ. Each line in `signoffs` still needs a person's signature.
+
+The same cost typed in an item and in a shared cost spread over that item keeps
+its price, but the job is not final. `not_final` says `same_cost_twice` and
+`warnings` names both places. Take one out. If they really are two costs, add
+`same_cost_reason` and `"same_cost_reviewed": true` to the shared cost's resource.
 
 One question stays open. When we measure a different quantity from the buyer in
 the same unit, the line shows its cost and holds its rate.

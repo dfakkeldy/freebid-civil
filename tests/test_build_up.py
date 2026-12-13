@@ -24,6 +24,8 @@ NAMES = {"id", "item", "line", "resource", "shared_cost", "held_items", "priced_
          "words", "unit"}
 # Every key in these must match, so an extra or missing part fails too.
 WHOLE = {"components", "shared_by_row", "shares", "waiting_hours", "parts", "delivered"}
+# Lists of rows, where order means nothing. Any other list is a range in cost order.
+ROWS = {"sources", "resources", "supply_options", "grades", "targets", "sensitivity_km"}
 NUMBER = re.compile(r"-?[0-9]+(?:\.[0-9]+|/[0-9]+)?")
 
 
@@ -394,7 +396,9 @@ class RulesTheFileLeavesThin(Compare):
                 for changes in (unexplained, unreviewed, tick_only):
                     self.held(changes, item, reason, name)
                 result = price(change(fresh(), dict(unreviewed, **{where + "zero_rate_reviewed": True})))
-                self.assertEqual(result["held_items"], [])
+                # Item 12 has nothing else in it, so a free part leaves no rate to print.
+                self.assertEqual(result["holds"], [] if item != "12" else
+                                 [dict(item="12", reason="form_rate_rounds_to_zero")])
         result = self.held({"/items/12/resources/0/rate": ["0", "731.45", "799.95"]}, "12", reason, "benches")
         self.assertEqual(result["held_items"], ["12"])
         result = price(change(fresh(), {"/shared_costs/testing/resources/0/rate": "0.00"}))
@@ -555,6 +559,7 @@ class RulesTheFileLeavesThin(Compare):
         moved = price(job, done["state"])
         self.assertEqual(moved["pending"], [str(n) for n in range(1, 12)])
         self.assertFalse(moved["totals"]["final"])
+        # The accepted job is back again, with one figure spelled another way.
         change(job, {"/shared_costs/supervision/days": ["14", "17", "22.0"]})
         self.assertTrue(price(job, moved["state"])["totals"]["final"])
         change(job, {"/buyer_fixed/F1/amount": "9128.37"})
@@ -569,12 +574,14 @@ class RulesTheFileLeavesThin(Compare):
         job["items"]["40"] = job["items"].pop("9")
         for cost in job["shared_costs"].values():
             cost["targets"] = ["40" if key == "9" else key for key in cost["targets"]]
+        # Every line keeps its price. The form prints a new number, so it is not final.
         result = price(job, state)
-        self.assertTrue(result["totals"]["final"])
+        self.assertEqual((result["holds"], result["pending"]), ([], []))
+        self.assertEqual(result["totals"]["not_final"], ["whole_job_not_accepted"])
         self.assertEqual(result["buyer_form"]["total"], "132565.47")
         # The issued terms still reopen it under its new number.
         change(job, {"/items/40/pay_quantity": "318.0"})
-        self.assertTrue(price(job, state)["totals"]["final"])
+        self.assertEqual(price(job, state)["holds"], [])
         change(job, {"/items/40/unit": "yd2"})
         self.assertEqual(price(job, state)["holds"][0], dict(item="40", reason="stale_basis"))
 
@@ -583,7 +590,7 @@ class RulesTheFileLeavesThin(Compare):
         state = accepted(job)["state"]
         change(job, {"/optional_items/13/pay_quantity": "4"})
         result = price(job, state)
-        self.assertTrue(result["totals"]["final"])
+        self.assertEqual((result["holds"], result["pending"]), ([], []))
         change(job, {"/optional_items/13/included": True})
         self.assertIn(dict(item="13", reason="stale_basis"), price(job, result["state"])["holds"])
 
@@ -591,6 +598,458 @@ class RulesTheFileLeavesThin(Compare):
         result = price(change(fresh(), {"/paid": True}))
         self.assertEqual(result["warnings"], [dict(reason="rate_rights_not_checked")])
         self.check(result["totals"], dict(form_total=DATA["job"]["expected"]["totals"]["form_total"]))
+
+
+class ReviewFaults(Compare):
+    """Thirteen faults and one gap that a review found in the first version."""
+
+    def setUp(self):
+        self.job = fresh()
+        self.state = accepted(self.job)["state"]
+
+    def not_final(self, result, reason):
+        self.assertFalse(result["totals"]["final"])
+        self.assertEqual(result["totals"]["not_final"], [reason])
+
+    def test_01_deleting_a_row_needs_acceptance(self):
+        for table, key in (("items", "12"), ("buyer_fixed", "F1"), ("optional_items", "13")):
+            with self.subTest(row=key):
+                job = fresh()
+                del job[table][key]
+                if key == "12":
+                    job["takes_no_shared_cost"] = {}
+                result = price(job, self.state)
+                self.assertEqual((result["holds"], result["pending"]), ([], []))
+                self.not_final(result, "whole_job_not_accepted")
+                self.assertTrue(price(job, result["state"], accept=True)["totals"]["final"])
+
+    def test_01_every_input_is_part_of_what_was_accepted(self):
+        """None of these moves a printed figure. All of them once stayed final."""
+        option = next(c for c in DATA["haul_cases"] if c["id"] == "haul.supported_alternative")["set"]
+        covered = {"/shared_costs/testing/covered_by": "11"}
+        in_free_time = {"/items/8/resources/4/minutes_each": "20"}
+        one_shift = {"/items/4/activity": {"quantity": "50", "unit": "trip", "production_per_hour": "10"},
+                     "/items/4/shift": {"hours": "8", "round_up_to_shifts": "1"},
+                     "/items/4/resources": fresh()["items"]["4"]["resources"][:1]}
+        text = "Invented sheet T: the orange pit, second printing."
+        for start, changes in (
+                (covered, {"/shared_costs/testing/resources/0/rate": "999.00"}),
+                (option, {"/items/7/supply_options/0/stone_per_t": "50.00"}),
+                (option, {"/items/7/supply_options/0/source_ref": "src-biscuit"}),
+                (option, {"/sources/5/text": text, "/sources/5/sha256": sha256(text.encode()).hexdigest()}),
+                (in_free_time, {"/items/8/resources/4/terms/rate_per_hour": "999.00"}),
+                (one_shift, {"/items/4/activity/quantity": "70"}),
+                ({}, {"/markup_rate": ["0.05500001", "0.08250001", "0.11750001"]}),
+                ({}, {"/items/12/resources/0/rate": ["688.00", "731.4500001", "799.95"]}),
+                ({}, {"/shared_costs/supervision/words": "Watch something else"}),
+                ({}, {"/paid": True}),
+                ({}, {"/items/12/included": False})):
+            with self.subTest(changes=changes):
+                job = change(fresh(), start)
+                done = accepted(job)
+                self.assertTrue(done["totals"]["final"])
+                change(job, changes)
+                result = price(job, done["state"])
+                self.assertEqual((result["holds"], result["pending"]), ([], []))
+                self.not_final(result, "whole_job_not_accepted")
+                self.refuse("review_changed_inputs", job, done["state"], accept=True)
+
+    def test_01_row_order_and_spelling_may_differ(self):
+        case = next(c for c in DATA["haul_cases"] if c["id"] == "haul.two_grades")["set"]
+        job = change(fresh(), dict(case, **{"/items/7/resources/3/sensitivity_km": ["28.4", "39.9"]}))
+        done = accepted(job)
+
+        def respell(value, key=None):
+            if isinstance(value, dict):
+                return {k: respell(v, k) for k, v in reversed(value.items())}
+            if isinstance(value, list):
+                # Three figures in cost order are one range. Everything else here is a list of rows.
+                figures = [respell(v, key) for v in value]
+                return figures if key not in ROWS else figures[::-1]
+            if isinstance(value, str) and key not in {"id", "allocation_id", "targets", "revision"} \
+                    and NUMBER.fullmatch(value):
+                return "0" + value + ("0" if "." in value else ".0")
+            return value
+
+        other = respell(job)
+        self.assertNotEqual(other, job)
+        result = price(other, done["state"])
+        self.assertTrue(result["totals"]["final"])
+        self.assertEqual(result["totals"], done["totals"])
+        self.assertTrue(price(other, done["state"], accept=True)["totals"]["final"])
+        # A number in words or in a name is text, so its spelling counts.
+        change(job, {"/items/12/words": "40"})
+        state = accepted(job)["state"]
+        change(job, {"/items/12/words": "40.0"})
+        self.assertFalse(price(job, state)["totals"]["final"])
+
+    def test_02_swapped_references_reopen_the_item(self):
+        stone = self.job["items"]["7"]["resources"][3]
+        stone["source_ref"], stone["distance_ref"] = stone["distance_ref"], stone["source_ref"]
+        result = price(self.job, self.state)
+        self.assertIn(dict(item="7", reason="stale_basis"), result["holds"])
+        self.assertEqual(price(self.job, result["state"], reprice=["7"])["holds"], [])
+
+    def test_03_accepting_beside_a_hold_is_not_the_whole_job(self):
+        rate = self.job["items"]["12"]["resources"][0]["rate"]
+        change(self.job, {"/shared_costs/supervision/days": ["19", "23", "31"],
+                          "/items/12/resources/0/rate": None})
+        held = price(self.job, self.state)
+        part = price(self.job, held["state"], accept=True)
+        self.not_final(part, "held_line")
+        change(self.job, {"/items/12/resources/0/rate": rate})
+        result = price(self.job, part["state"])
+        self.assertEqual((result["holds"], result["pending"]), ([], []))
+        self.not_final(result, "whole_job_not_accepted")
+
+    def test_04_the_same_cost_twice_is_not_final(self):
+        samples = {"id": "lab", "kind": "unit_cost", "quantity": ["6", "8", "11"], "rate": "143.20"}
+        foreman = {"id": "boss", "kind": "hourly", "count": "1", "rate_per_hour": "47.90", "burden_rate": "0"}
+        for name, resource, item, index in (("testing", samples, "4", 0), ("supervision", foreman, "1", 0)):
+            with self.subTest(shared=name):
+                job = change(fresh(), {f"/items/{item}/resources/-": resource})
+                if name == "supervision":
+                    # 15 hours on item 1, and 2 days of 7.5 hours in the shared row.
+                    job["items"][item]["activity"]["production_per_hour"] = "0.4"
+                    job["shared_costs"][name]["days"] = "2"
+                result = accepted(job)
+                self.assertIsNotNone(result["totals"]["form_total"])
+                self.not_final(result, "same_cost_twice")
+                shared = job["shared_costs"][name]["resources"][index]
+                self.assertIn(dict(reason="same_cost_twice", item=item, resource=resource["id"],
+                                   shared_cost=name, shared_resource=shared["id"]), result["warnings"])
+                shared["same_cost_reason"] = "Two separate costs that happen to match"
+                self.not_final(accepted(job), "same_cost_twice")
+                shared["same_cost_reviewed"] = True
+                done = accepted(job)
+                self.assertTrue(done["totals"]["final"])
+                self.assertEqual(done["warnings"], [])
+        # An item that is not on the list does not carry the shared cost.
+        job = change(fresh(), {"/items/1/resources/-": samples})
+        self.assertTrue(accepted(job)["totals"]["final"])
+        self.refuse("invalid_fields_id", change(fresh(), {"/items/1/resources/0/same_cost_reason": "No"}))
+
+    def test_05_a_blank_quantity_never_settles_the_dispute(self):
+        work = {"unit": "each", "production_per_hour": "1"}
+        for quantity in (["5", None, "6"], None, ["5", "5", ""]):
+            with self.subTest(quantity=quantity):
+                result = price(change(fresh(), {"/items/12/activity": dict(work, quantity=quantity)}))
+                self.assertEqual(result["holds"], [dict(item="12", reason="missing_quantity")])
+                self.assertEqual(result["held_items"], ["12"])
+                self.assertIsNone(result["lines"]["12"]["form"])
+        result = price(change(fresh(), {"/items/12/activity": dict(work, quantity=["5", "5", "6"])}))
+        self.assertEqual(result["holds"], [dict(item="12", reason="our_quantity_differs")])
+
+    def test_05_a_stated_activity_must_be_whole(self):
+        """Item 12 has no crew and no material, so nothing else asks for these."""
+        work = {"quantity": "5", "unit": "each", "production_per_hour": "1"}
+        shift = {"hours": "8", "round_up_to_shifts": "1"}
+        self.assertEqual(price(change(fresh(), {"/items/12/activity": work, "/items/12/shift": shift}))["holds"], [])
+        unstated = {key: work[key] for key in ("quantity", "unit")}
+        for activity, stated, reasons in (
+                (dict(work, quantity=None), shift, ["missing_quantity"]),
+                (dict(work, unit=None), shift, ["missing_activity_unit"]),
+                (dict(work, production_per_hour=None), shift, ["missing_output"]),
+                (dict(work, production_per_hour=["2", "", "1"]), shift, ["missing_output"]),
+                (unstated, shift, ["missing_output"]),
+                (dict(work, production_per_hour="0"), shift, ["zero_output"]),
+                (dict(work, production_unit=None), shift, ["output_unit_differs"]),
+                (work, None, ["missing_shift"]),
+                (work, dict(shift, hours=None), ["missing_shift"]),
+                (None, dict(shift, round_up_to_shifts=""), ["missing_shift"]),
+                (dict(work, quantity=None, production_per_hour=None), dict(shift, hours=None),
+                 ["missing_quantity", "missing_output", "missing_shift"])):
+            with self.subTest(activity=activity, shift=stated):
+                result = price(change(fresh(), {"/items/12/activity": activity, "/items/12/shift": stated}))
+                self.assertEqual(result["holds"], [dict(item="12", reason=reason) for reason in reasons])
+                self.assertEqual(result["held_items"], ["12"])
+        self.refuse("nonpositive_quantity", change(fresh(), {"/items/4/activity": None,
+                                                             "/items/4/shift": dict(shift, hours="-5")}))
+
+    def test_06_a_new_id_needs_a_reprice(self):
+        change(self.job, {"/items/12/allocation_id": "new", "/items/12/pay_quantity": "10"})
+        held = price(self.job, self.state, recheck=list(self.job["shared_costs"]))
+        self.assertEqual(held["holds"], [dict(item="12", reason="new_item_needs_reprice")])
+        again = price(self.job, held["state"], accept=True)
+        self.assertEqual(again["holds"], held["holds"])
+        done = price(self.job, again["state"], reprice=["12"])
+        self.assertEqual((done["holds"], done["pending"]), ([], ["12"]))
+        # A shared cost with a new name starts unchecked for the same reason.
+        job = fresh()
+        job["shared_costs"]["tests"] = job["shared_costs"].pop("testing")
+        result = price(job, self.state)
+        wanted = [dict(shared_cost="tests", reason="target_list_not_checked")]
+        self.assertEqual(result["holds"], wanted)
+        self.assertEqual(price(job, result["state"])["holds"], wanted)
+        self.assertEqual(price(job, result["state"], recheck=["tests"])["holds"], [])
+
+    def test_07_an_id_that_left_is_forgotten(self):
+        gone = deepcopy(self.job)
+        for cost in gone["shared_costs"].values():
+            cost["targets"] = [key for key in cost["targets"] if key != "3"]
+        del gone["items"]["3"]
+        away = price(gone, self.state)
+        self.assertEqual(away["holds"], [])
+        back = price(self.job, away["state"], reprice=["3"])
+        self.assertEqual({row["reason"] for row in back["holds"]}, {"target_list_not_checked"})
+        self.assertEqual(len(back["holds"]), 5)
+        unnamed = price(self.job, away["state"])
+        self.assertIn(dict(item="3", reason="new_item_needs_reprice"), unnamed["holds"])
+
+    def test_08_a_zero_form_rate_always_holds(self):
+        free = {"/items/12/resources/0/rate": "0.00", "/items/12/resources/0/zero_rate_reason": "A gift",
+                "/items/12/resources/0/zero_rate_reviewed": True}
+        tiny = {"/items/12/resources/0/rate": "0.0001"}
+        for changes in (free, tiny, dict(free, **{"/items/12/resources/0/rate": ["0", "1", "2"]})):
+            with self.subTest(changes=changes):
+                result = price(change(fresh(), changes))
+                self.assertEqual(result["holds"], [dict(item="12", reason="form_rate_rounds_to_zero")])
+                self.assertEqual(result["held_items"], ["12"])
+
+    def test_09_a_job_with_nothing_in_it_is_never_final(self):
+        job = self.job
+        for item in job["items"].values():
+            item["included"] = False
+        for shared in (job["shared_costs"], {}):
+            with self.subTest(shared=len(shared)):
+                result = accepted(dict(job, shared_costs=shared))
+                self.assertIn(dict(job="job-town", reason="nothing_included"), result["holds"])
+                self.not_final(result, "held_line")
+                self.assertIsNone(result["totals"]["form_total"])
+
+    def test_10_blank_facts_hold_and_bad_ones_refuse(self):
+        stone = "/items/7/resources/3/"
+        wait = "/items/8/resources/4/"
+        for changes, hold in (
+                ({"/items/4/unit": None}, dict(item="4", reason="missing_unit")),
+                ({"/items/4/words": " "}, dict(item="4", reason="missing_words")),
+                ({"/items/4/included": None}, dict(item="4", reason="missing_included")),
+                ({"/items/4/price_basis": None}, dict(item="4", reason="missing_price_basis")),
+                ({"/items/4/activity/unit": ""}, dict(item="4", reason="missing_activity_unit")),
+                ({"/items/4/resources": None}, dict(item="4", reason="missing_build_up")),
+                ({"/items/4/resources/0/kind": None}, dict(item="4", reason="missing_kind", resource="lead")),
+                ({stone + "grades": None}, dict(item="7", reason="missing_quantity", resource="biscuit")),
+                ({stone + "grades/0/premium_includes": None},
+                 dict(item="7", reason="missing_premium_includes", resource="biscuit")),
+                ({wait + "terms": None}, dict(item="8", reason="waiting_terms_unknown", resource="mix-truck-wait")),
+                ({"/shared_costs/signs/words": None}, dict(shared_cost="signs", reason="missing_words")),
+                ({"/shared_costs/signs/resources": None}, dict(shared_cost="signs", reason="missing_build_up")),
+                ({"/shared_costs/signs/targets_checked": None},
+                 dict(shared_cost="signs", reason="target_list_not_checked")),
+                ({"/buyer_fixed/F1/words": None}, dict(buyer_fixed="F1", reason="missing_words")),
+                ({"/paid": None}, dict(job="job-town", reason="missing_paid"))):
+            with self.subTest(changes=changes):
+                result = price(change(fresh(), changes))
+                self.assertIn(hold, result["holds"])
+                self.assertIsNone(result["totals"]["form_total"])
+                self.assertFalse(result["totals"]["final"])
+                if "item" in hold:
+                    self.assertIn(hold["item"], result["held_items"])
+        # These blanks price nothing, so they hold nothing.
+        for changes in ({"/items/7/supply_options": None}, {stone + "sensitivity_km": None}):
+            self.assertEqual(price(change(fresh(), changes))["holds"], [])
+        imported = next(c for c in DATA["variants"] if c["id"] == "import.all_in")["set"]
+        for base, item in (({}, "12"), ({}, "4"), (imported, "9")):
+            for shift in ({"hours": "-8", "round_up_to_shifts": "1"}, {"hours": "8", "round_up_to_shifts": "0"}):
+                with self.subTest(item=item, shift=shift):
+                    self.refuse("nonpositive_quantity", change(fresh(), dict(base, **{f"/items/{item}/shift": shift})))
+
+    def test_11_allocation_cases_through_a_whole_job(self):
+        ran = 0
+        for case in DATA["allocation_cases"]:
+            with self.subTest(case=case["id"]):
+                def lump(amount, name):
+                    # A zero has been reviewed here, so its share can still be checked.
+                    return {"id": name, "kind": "unit_cost", "quantity": "1", "rate": amount,
+                            "zero_rate_reason": "Stated in the case", "zero_rate_reviewed": True}
+
+                rows = case["rows"]
+                amounts = case.get("amounts", [case.get("amount")])
+                job = dict(fresh(), markup_rate="0", sources=[], optional_items={}, buyer_fixed={},
+                           takes_no_shared_cost={})
+                job["items"] = {row["item"]: {
+                    "allocation_id": row["allocation_id"], "words": "Part " + row["item"], "pay_quantity": "1",
+                    "unit": "lump sum", "included": True, "price_basis": "build_up",
+                    "resources": [lump(row["direct"], "part")]} for row in rows}
+                job["shared_costs"] = {f"cost-{n}": {
+                    "words": "Shared", "covered_by": None, "targets": [row["item"] for row in rows],
+                    "targets_checked": True, "resources": [lump(amount, "whole")]}
+                    for n, amount in enumerate(amounts)}
+                result = price(job)
+                total = {row["item"]: sum(Fraction(cost["shares"][row["item"]][1])
+                                          for cost in result["shared_costs"].values()) for row in rows}
+                self.assertEqual(total, {k: Fraction(v) for k, v in case["expected"]["shares"].items()})
+                self.assertEqual(sum(total.values()), Fraction(case["expected"]["total"]))
+            ran += 1
+        self.assertEqual(ran, 6)
+
+    def test_12_trial_distances_show_on_a_supported_haul(self):
+        case = next(c for c in DATA["haul_cases"] if c["id"] == "haul.distance_unsupported")
+        job = change(fresh(), {"/items/7/resources/3/sensitivity_km": ["28.4", "31.3", "39.9"]})
+        result = accepted(job)
+        self.assertEqual(len(result["sensitivity"]), 1)
+        self.check(result["sensitivity"][0], dict(case["expect"]["sensitivity"], item="7"))
+        self.check_result(result, DATA["job"]["expected"])
+
+    def test_13_a_malformed_state_is_refused(self):
+        good = {name: getattr(self.state, name) for name in self.state.__dataclass_fields__}
+        for name in good:
+            for junk in (None, 5, (5,), ((),), (("a", []),), (([], "b"),), ["a"], {"a": "b"}, object()):
+                if (name, junk) == ("offer", None):
+                    continue
+                with self.subTest(field=name, junk=repr(junk)[:20]):
+                    with self.assertRaises(ValueError) as refusal:
+                        price(self.job, buildup.BuildUpState(**dict(good, **{name: junk})))
+                    self.assertIs(type(refusal.exception), ValueError)
+        for junk in ({}, "state", 5, good):
+            self.refuse("invalid_state", self.job, junk)
+
+    def test_14_delivered_tonnes_are_compared(self):
+        change(self.job, {"/items/7/pay_quantity": "700", "/items/7/activity/quantity": "700"})
+        result = price(self.job, self.state, reprice=["7"])
+        self.assertEqual(result["holds"], [])
+        self.assertEqual(result["warnings"], [dict(reason="delivered_tonnes_differ", item="7",
+                                                   needed_t=["643"] * 3, pay_quantity="700")])
+        two = next(c for c in DATA["haul_cases"] if c["id"] == "haul.two_grades")["set"]
+        self.assertEqual(price(change(fresh(), two))["warnings"], [])
+
+
+def places(value, path=()):
+    """List every field of the job, as the container, its path and the key."""
+    for key, child in list(value.items() if isinstance(value, dict) else enumerate(value)):
+        yield path, key, child
+        if isinstance(child, (dict, list)):
+            yield from places(child, (*path, key))
+
+
+def edits(job):
+    """Make every single change of five kinds. Each one is a fresh copy of the job."""
+    def edit(path):
+        copy = target = deepcopy(job)
+        for key in path:
+            target = target[key]
+        return copy, target
+
+    def twin(child, key):
+        child = deepcopy(child)
+        if isinstance(child, dict):
+            child.update({name: "twin" for name in ("id", "allocation_id") if name in child})
+        return "twin" if isinstance(child, str) and isinstance(key, int) else child
+
+    rows = list(places(job))
+    children = {}
+    for path, key, child in rows:
+        children.setdefault(path, []).append((key, child))
+        copy, target = edit(path)
+        del target[key]
+        yield "delete", (*path, key), copy
+        if child is not None:
+            copy, target = edit(path)
+            target[key] = None
+            yield "blank", (*path, key), copy
+        if key in ("id", "allocation_id", "revision"):
+            copy, target = edit(path)
+            target[key] = "renamed"
+            yield "rename", (*path, key), copy
+        if isinstance(child, str) and NUMBER.fullmatch(child):
+            copy, target = edit(path)
+            target[key] = str(int(Fraction(child)) + 1)
+            yield "new figure", (*path, key), copy
+        # A copied row under its own new ID, then the same row again with the old one.
+        if path and isinstance(key, int):
+            for row in (twin(child, key), deepcopy(child)):
+                copy, target = edit(path)
+                target.append(row)
+                yield "add", (*path, key), copy
+        elif len(path) == 1 and isinstance(child, (dict, str)) and isinstance(key, str):
+            for row in (twin(child, key), deepcopy(child)):
+                copy, target = edit(path)
+                target["77"] = row
+                yield "add", (*path, key), copy
+            copy, target = edit(path)
+            target["78"] = target.pop(key)
+            yield "rename", (*path, key), copy
+    for path, pairs in children.items():
+        for index, (left, a) in enumerate(pairs):
+            for right, b in pairs[index + 1:]:
+                if a != b:
+                    copy, target = edit(path)
+                    target[left], target[right] = target[right], target[left]
+                    yield "swap", (*path, left, right), copy
+                # The same field in two rows side by side, such as two items.
+                if isinstance(a, dict) and isinstance(b, dict):
+                    for field in a.keys() & b.keys():
+                        if a[field] != b[field]:
+                            copy, target = edit(path)
+                            one, two = target[left], target[right]
+                            one[field], two[field] = two[field], one[field]
+                            yield "swap", (*path, left, right, field), copy
+
+
+def small_job():
+    """Keep one item of each sort, an option, the fixed sum and two shared costs."""
+    job = fresh()
+    kept = ("3", "7", "8", "12")
+    job["items"] = {key: job["items"][key] for key in kept}
+    job["shared_costs"] = {key: job["shared_costs"][key] for key in ("supervision", "signs")}
+    for cost in job["shared_costs"].values():
+        cost["targets"] = [key for key in cost["targets"] if key in kept]
+    return job
+
+
+class OneChangeAtATime(Compare):
+    def sweep(self, job):
+        """After acceptance any new value is not final, and a price that moved says so."""
+        start = accepted(job)
+        self.assertTrue(start["totals"]["final"])
+
+        def printed(form, source):
+            numbers = {**source["items"], **source["optional_items"]}
+            return {numbers[row["item"]]["allocation_id"] if row["item"] in numbers else row["item"]:
+                    (row["form_rate"], row["form"]) for row in form["rows"]}
+
+        before = printed(start["buyer_form"], job)
+        counts = {}
+        for kind, path, edited in edits(job):
+            count = counts.setdefault(kind, [0, 0, 0])
+            count[0] += 1
+            with self.subTest(change=kind, path=path):
+                try:
+                    result = price(edited, start["state"])
+                except ValueError as refusal:
+                    self.assertIs(type(refusal), ValueError)
+                    count[1] += 1
+                    continue
+                self.assertNotEqual(edited, job)
+                # Two whole rows of one list changing places is the only edit that is no change.
+                moved = kind == "swap" and isinstance(path[-1], int) and path[-3] in ROWS
+                self.assertEqual(result["totals"]["final"], moved)
+                if moved:
+                    self.assertEqual(result["buyer_form"], start["buyer_form"])
+                    count[2] += 1
+                    continue
+                self.refuse("review_changed_inputs", edited, start["state"], accept=True)
+                after = printed(result["buyer_form"], edited)
+                numbers = {**edited["items"], **edited["optional_items"]}
+                told = {numbers[key]["allocation_id"] if key in numbers else key
+                        for key in (*result["pending"], *result["held_items"])}
+                told |= {row["buyer_fixed"] for row in result["holds"] if "buyer_fixed" in row}
+                for key, figures in after.items():
+                    if figures != before.get(key):
+                        self.assertIn(key, told)
+                # A held job stays open, whatever a person accepts beside the hold.
+                again = price(edited, result["state"], accept=True)
+                clear = not result["holds"] and "same_cost_twice" not in result["totals"]["not_final"]
+                self.assertEqual(again["totals"]["final"], clear)
+                self.assertEqual(again["totals"]["form_total"], result["totals"]["form_total"])
+        return counts
+
+    def test_every_single_change_needs_acceptance(self):
+        counts = self.sweep(small_job())
+        self.assertEqual(set(counts), {"delete", "blank", "rename", "new figure", "add", "swap"})
+        for kind, (made, refused, moved) in counts.items():
+            self.assertGreater(made - refused - moved, 10, kind)
+            self.assertEqual(moved > 0, kind == "swap")
 
 
 if __name__ == "__main__":
