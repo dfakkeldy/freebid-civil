@@ -122,7 +122,7 @@ An item and a shared cost match when one of these is equal on both sides in all
 three columns:
 
 - the quantity of goods at one rate, for one resource or added together
-- the hours at one rate, for one resource or added together
+- the hours at one rate, worked or billed as waiting, for one resource or added together
 - the dollars of one resource, of the goods or the hours at one rate added
   together, or of the whole item or shared cost
 

@@ -301,6 +301,17 @@ class RulesBetweenTheCases(unittest.TestCase):
         # One cost beside more of the same is found as before.
         self.assertEqual(self.twice({own: posts + [goods("pack", "1", gear), goods("more", "3", gear)]}),
                          [("5", "pack", "hand-tools", "gear-pack")])
+        # A part too small to cost a cent still counts toward the whole.
+        self.assertIn(("5", "most", "hand-tools", "pair"), self.twice({
+            own: posts + [goods("most", "1000.001", "4"), goods("crumb", "0.001", "4")],
+            tools: [goods("pair", "1000.002", "4")]}))
+        # Three waits of 20 minutes are the hour typed as a shared cost, though they cost a cent less.
+        wait = dict(kind="waiting", events="1", minutes_each="20", terms_ref="src-standby", terms=dict(
+            free_minutes="0", charge="exact_minutes", block_minutes=None, rate_per_hour="100.00"))
+        hour = dict(id="hour", kind="hourly", count="1", rate_per_hour="100.00", burden_rate="0")
+        self.assertEqual(len(self.twice({
+            own: posts + [dict(wait, id=name) for name in ("one", "two", "three")], tools: [hour],
+            "/shared_costs/hand-tools/days": "1", "/shared_costs/hand-tools/hours_per_day": "1"})), 3)
         # A review settles its own resource and no other.
         reviewed = dict(same_cost_reason="Another set of tools", same_cost_reviewed=True)
         changes = {tools: other, own + "/-": goods("pack", "1", gear)}

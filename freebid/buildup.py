@@ -731,24 +731,31 @@ def _cost_facts(resources, work):
     Its like is the goods, or the hours, at the same rate, whatever the burden or waste on top."""
     amounts = {r["id"]: _component(r, work) for r in resources}
     facts, like = {key: set() for key in amounts}, {}
-    # A free resource costs nothing twice, so it is part of nothing here.
-    charged = [r for r in resources if amounts[r["id"]] and any(amounts[r["id"]])]
-    for r in charged:
-        facts[r["id"]].add(("dollars", amounts[r["id"]]))
+    for r in resources:
+        key, amount = r["id"], amounts[r["id"]]
+        if amount is None or not any(r.get("rate", amount)):
+            # A free resource costs nothing twice, so it is part of nothing here.
+            continue
+        facts[key].add(("dollars", amount))
         if r["kind"] == "hourly":
-            like.setdefault(("hours", r["rate"]), {})[r["id"]] = tuple(
+            like.setdefault(("hours", r["rate"]), {})[key] = tuple(
                 n * h for n, h in zip(r["count"], work["hours"]))
+        elif r["kind"] == "waiting":
+            like.setdefault(("hours", r["rate"]), {})[key] = tuple(
+                n * _billed_minutes(m, r["free"], r["block"]) / 60 for n, m in zip(r["events"], r["minutes"]))
         elif r["kind"] in ("unit_cost", "material"):
-            like.setdefault(("goods", r["rate"]), {})[r["id"]] = (
+            like.setdefault(("goods", r["rate"]), {})[key] = (
                 r["quantity"] if r["kind"] == "unit_cost" else work["quantity"])
     for sort, parts in like.items():
         together = {(*sort, _sum(parts.values())), ("dollars", _sum(amounts[key] for key in parts))}
         for key, part in parts.items():
             facts[key] |= {(*sort, part)} | together
     if None not in amounts.values():
-        for r in charged:
-            facts[r["id"]].add(("dollars", _sum(amounts.values())))
-    return facts
+        for key, amount in amounts.items():
+            if any(amount):
+                facts[key].add(("dollars", _sum(amounts.values())))
+    # Two nothings are not one cost typed twice.
+    return {key: {fact for fact in found if any(fact[-1])} for key, found in facts.items()}
 
 
 def _same_cost_twice(shared, items):
