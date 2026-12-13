@@ -99,9 +99,9 @@ def overtime(span, terms):
     block = positive(terms.get("overtime_block_minutes"))
     hourly = rate(terms, "rate_per_hour")
     blocks = ceil(max(0, span - minimum * 60) / block)
-    extra = cents(blocks * block * hourly / 60)
-    return dict(overtime_blocks=str(blocks), overtime=money(extra),
-                truck_cost=money(cents(minimum * hourly) + extra))
+    extra = blocks * block * hourly / 60
+    return dict(overtime_blocks=str(blocks), overtime=money(cents(extra)),
+                truck_cost=money(cents(minimum * hourly + extra)))
 
 
 def hourly_trucks(loads, interval, cycle, terms):

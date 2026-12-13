@@ -25,7 +25,9 @@ def _fingerprint(record):
 
 
 def display(value):
-    return "Unknown" if value is None else "$" + value
+    if value is None:
+        return "Unknown"
+    return "-$" + value[1:] if value.startswith("-") else "$" + value
 
 
 def _cash(value):
@@ -92,12 +94,15 @@ def _override(line, row, quantity, holds, signoffs):
     text(edit.get("reason"), "override reason")
     offer = _cash(edit.get("offered_rate"))
     _require(offer > 0, "zero_rate_needs_reason_and_review")
-    bound = dict(pay_quantity=line["pay_quantity"], loaded_cost=row["loaded_cost"])
+    bound = dict(pay_quantity=quantity, loaded_cost=row["loaded_cost"])
     if line["price_basis"] == "imported_all_in":
         bound["source_revision"] = text(line.get("source_revision"), "import revision")
     else:
         bound["allocated_indirect"] = row["allocated_indirect"]
-    if edit.get("bound_to") != bound:
+    previous = edit.get("bound_to")
+    if isinstance(previous, dict) and "pay_quantity" in previous:
+        previous = dict(previous, pay_quantity=number(previous["pay_quantity"]))
+    if previous != bound:
         extension = cents(quantity * Fraction(offer, 100))
         hold = dict(line=key, reason="stale_override")
         contribution = None
@@ -109,16 +114,17 @@ def _override(line, row, quantity, holds, signoffs):
                                       contribution_at_new_cost=money(contribution))
         holds.append(hold)
         return None
-    if row["loaded_cost"] is None:
-        if edit.get("unknown_cost_acknowledged") is not True:
-            holds.append(dict(line=key, reason="unknown_cost_not_acknowledged"))
-        else:
-            signoffs.append(dict(type="unknown_cost_acknowledgement", line=key))
+    unknown = row["loaded_cost"] is None
+    needs_ack = unknown and edit.get("unknown_cost_acknowledged") is not True
+    if needs_ack:
+        holds.append(dict(line=key, reason="unknown_cost_not_acknowledged"))
     if edit.get("reviewed") is not True:
         holds.append(dict(line=key, reason="override_not_reviewed"))
         return None
-    if row["loaded_cost"] is None and edit.get("unknown_cost_acknowledged") is not True:
+    if needs_ack:
         return None
+    if unknown:
+        signoffs.append(dict(type="unknown_cost_acknowledgement", line=key))
     signoffs.append(dict(type="override_review", line=key))
     return offer
 
@@ -159,9 +165,10 @@ def _totals(rows, held, base):
     included = [r for r in rows if r["status"] != "excluded"]
     priced = [r for r in included if r["status"] == "priced"]
     subtotal = sum(_cash(r["extension"]) for r in priced)
-    known = sum(number(r["contribution"]) for r in priced if r["contribution"] is not None)
+    contributions = [number(r["contribution"]) for r in priced if r["contribution"] is not None]
+    known = sum(contributions) if contributions else None
     margin = None
-    if not held and subtotal and all(r["loaded_cost"] is not None for r in priced):
+    if not held and subtotal and len(contributions) == len(priced):
         margin = known * 100 / subtotal
     direct = None
     if included and all(r["direct_cost"] is not None for r in included):
@@ -170,7 +177,8 @@ def _totals(rows, held, base):
     base_ok = base_rows and all(r["status"] == "priced" for r in base_rows)
     return dict(priced_subtotal=money(subtotal), bid_total=None if held else money(subtotal),
                 base_total=money(sum(_cash(r["extension"]) for r in base_rows)) if base_ok else None,
-                direct_cost=direct, known_contribution=money(int(known * 100)), margin_on_sale=margin,
+                direct_cost=direct, known_contribution=None if known is None else money(int(known * 100)),
+                margin_on_sale=margin,
                 margin_label="unknown" if margin is None else "margin on sale")
 
 
@@ -197,6 +205,7 @@ def calculate(spec, selected_alternates=()):
             rejected.append(issue)
 
     costs = {}
+    incomplete_base = False
     for key, line in zip(ids, lines):
         row = dict(allocation_id=key, status="excluded", direct_cost=None, allocated_indirect=None,
                    loaded_cost=None, markup=None, offered_rate=None, extension=None, contribution=None)
@@ -218,13 +227,15 @@ def calculate(spec, selected_alternates=()):
             _direct(line, row, spec.get("billing_terms_confirmed"))
         except Hold as exc:
             problem(row, str(exc))
+            if line.get("price_basis") != "imported_all_in":
+                incomplete_base = True
         if row["direct_cost"] is not None:
             costs[key] = _cash(row["direct_cost"])
 
     exact = shares = None
     try:
         if not duplicates:
-            _require(not (pool and holds), "incomplete_allocation_base")
+            _require(not (pool and incomplete_base), "incomplete_allocation_base")
             exact, shares = _allocate(pool, costs)
     except Hold as exc:
         holds.append(dict(line=None, reason=str(exc)))

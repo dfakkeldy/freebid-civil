@@ -5,6 +5,7 @@ import unittest
 from copy import deepcopy
 from fractions import Fraction
 from pathlib import Path
+from unittest.mock import patch
 
 from freebid import estimate, resources
 from freebid.resources import cents, money, number
@@ -30,6 +31,46 @@ def run(inputs):
             job.update(change)
         inputs = job
     return estimate.calculate(inputs)
+
+
+def inject_fault(fault):
+    """Change one arithmetic step for one test, leaving the fixture unchanged."""
+    offer = estimate._offer
+
+    def extend_before_rounding(line, row, *args):
+        offer(line, row, *args)
+        target = number(row["pricing_target"])
+        extension = cents(number(line["pay_quantity"]) * row["rate_before_rounding"])
+        row.update(extension=money(extension), variance=money(extension - cents(target)),
+                   contribution=money(extension - cents(number(row["loaded_cost"]))))
+
+    if fault == "extend_before_rounding_rate":
+        return patch.object(estimate, "_offer", extend_before_rounding)
+
+    def faulty_component(line, resource, confirmed):
+        result = resources.component(line, resource, confirmed)
+        kind = resource["kind"]
+        if fault == "remove_a_truck" and kind == "truck_block":
+            # Bill the rounded-down fleet without changing the dispatch schedule.
+            trucks = int(result["haul_timing"]["trucks_before_rounding_up"])
+            cost = trucks * number(resource["billed_hours_per_truck"]) * number(resource["rate_per_hour"])
+        elif fault == "loose_volume_for_crew" and kind == "hourly":
+            hours = result["crew_hours"] * number(line["haul"]["swell"])
+            result["crew_hours"] = hours
+            cost = hours * number(resource["rate_per_hour"])
+        elif fault == "duplicate_burden" and kind == "hourly":
+            cost = number(result["component_cost"]) * (1 + number(resource["burden_rate"]))
+        elif fault == "sum_overtime_before_rounding" and kind == "truck_hourly":
+            blocks = sum(int(t["overtime_blocks"]) for t in result["trucks"])
+            extra = blocks * number(resource["overtime_block_minutes"]) * number(resource["rate_per_hour"]) / 60
+            cost = number(result["component_cost"]) - number(result["overtime_total"]) + extra
+            result["overtime_total"] = money(cents(extra))
+        else:
+            return result
+        result["component_cost"] = money(cents(cost))
+        return result
+
+    return patch.object(estimate, "component", faulty_component)
 
 
 class Examples(unittest.TestCase):
@@ -259,11 +300,16 @@ class Examples(unittest.TestCase):
     def test_known_faults(self):
         for fault in DATA["fault_checks"]["rows"]:
             with self.subTest(fault=fault["id"]):
-                result = run(CASES[fault["case"]]["inputs"])
-                row = next(r for r in result["lines"] if r["allocation_id"] in ("crew-a", "haul-17"))
-                values = {**result["totals"], **row, **row["components"]}
-                for key, wrong in fault["wrong"].items():
-                    self.assertNotEqual(Fraction(values[key]), Fraction(wrong), key)
+                case = CASES[fault["case"]]
+                self.check_job(case)
+                with inject_fault(fault["id"]):
+                    result = run(case["inputs"])
+                    row = next(r for r in result["lines"] if r["allocation_id"] in ("crew-a", "haul-17"))
+                    values = {**result["totals"], **row, **row["components"]}
+                    for key, wrong in fault["wrong"].items():
+                        self.assertEqual(Fraction(values[key]), Fraction(wrong), key)
+                    with self.assertRaises(AssertionError):
+                        self.check_job(case)
 
     def test_resource_and_schedule_guards(self):
         job = CASES["crew.computed"]["inputs"]
@@ -285,3 +331,39 @@ class Examples(unittest.TestCase):
                 result = run(dict(single(changed), billing_terms_confirmed=True))
                 self.assertEqual(result["reason"], reason)
                 self.assertIsNone(result["totals"]["bid_total"])
+
+    def test_import_hold_does_not_block_indirects(self):
+        expected = CASES["mixed.override_opaque_pending"]["expected"]
+        for change, reason in ((dict(imported_amount=None), "missing_amount"),
+                               (dict(basis_quantity="2"), "quantity_changed_since_basis")):
+            with self.subTest(change=change):
+                job = deepcopy(CASES["mixed.computed"]["inputs"])
+                job["lines"][0].update(change)
+                result = run(job)
+                self.assertEqual(result["holds"], [dict(line="import-1", reason=reason)])
+                self.compare(result["lines"][1], expected["lines"][1])
+                self.compare(result["totals"], expected["totals"])
+
+    def test_unknown_contribution_is_not_break_even(self):
+        job = deepcopy(CASES["mixed.computed"]["inputs"])
+        opaque = job["lines"][0]
+        job["lines"][1]["resources"][0]["rate_per_hour"] = None
+        for spec in (single(opaque), job, CASES["rounding.blank_is_not_zero"]["inputs"]):
+            with self.subTest(lines=len(spec["lines"])):
+                total = run(spec)["totals"]
+                self.assertIsNone(total["known_contribution"])
+                self.assertIsNone(total["margin_on_sale"])
+        self.assertEqual(estimate.display("-2.50"), "-$2.50")
+
+    def test_equivalent_quantity_and_pending_override(self):
+        job = deepcopy(CASES["crew.override"]["inputs"])
+        job["lines"][0]["pay_quantity"] = "100.0"
+        self.compare(run(job), CASES["crew.override"]["expected"])
+        job = deepcopy(CASES["mixed.override_opaque_pending"]["inputs"])
+        job["lines"][0]["override"]["unknown_cost_acknowledged"] = True
+        self.assertEqual(run(job)["signoffs"], [])
+        self.assertIsNone(run(job)["totals"]["bid_total"])
+
+    def test_round_the_full_truck_charge_once(self):
+        terms = dict(minimum_hours="0.5", rate_per_hour="100.01", overtime_block_minutes="30")
+        self.assertEqual(resources.overtime(number("60"), terms)["truck_cost"], terms["rate_per_hour"])
