@@ -444,6 +444,8 @@ def holes(job):
         yield "cost", "no resources", {at + "resources": [], at + "supply_options": None}
         if {"hourly", "material"} & {row["kind"] for row in item["resources"]}:
             yield "cost", "no activity", {at + "activity": None}
+        yield "cost", "a shift with no activity", {
+            at + "activity": None, at + "shift": dict(hours="8", round_up_to_shifts="1")}
         for index, row in enumerate(item["resources"]):
             for field in sorted(row.keys() - {"id"}):
                 yield "cost", f"blank {field}", {f"{at}resources/{index}/{field}": None}

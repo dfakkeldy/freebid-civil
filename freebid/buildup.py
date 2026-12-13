@@ -252,7 +252,8 @@ def _read_activity(item, kinds):
         steps = [_one(shift[key], positive) for key in ("hours", "round_up_to_shifts")]
     late = ["missing_shift"] if None in steps or ("shift" in item and not steps and not _blank(work)) else []
     if _blank(work):
-        needed = ["missing_activity"] if {"hourly", "material"} & kinds else []
+        # A stated shift has nothing to round, so it needs an activity as much as a crew does.
+        needed = ["missing_activity"] if steps or {"hourly", "material"} & kinds else []
         return dict(quantity=None, unit=None, hours=None, gaps=needed + late)
     _fields(work, "quantity unit", "production_per_hour production_unit")
     unit = _words(work["unit"], "activity unit", gaps)
