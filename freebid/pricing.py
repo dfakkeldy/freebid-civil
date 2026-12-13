@@ -1,0 +1,421 @@
+"""Price a draft from saved choices. No policy defaults, clock or release authority.
+
+Use price(job) for an initial draft. Pass the returned state to every subsequent
+call for that job. Use reprice=[item_id] to confirm the offers for revised terms.
+Only after a separate review of the displayed inputs use accept=True to record
+that event. Neither acceptance nor totals.final grants permission to submit.
+
+Use bind_issued(job, draft) to match a schedule against a validated record
+and include each source revision in pricing. Offers and policy remain explicit
+inputs. This calculator never rewrites saved rows.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+from fractions import Fraction
+from itertools import groupby
+
+from .codec import digest, require
+from .estimate import text
+from .record import LABELS, basis as issued_basis, validate
+from .resources import cents, money, nonnegative, positive
+
+
+_PRIORITY = ("client_job", "quote", "client_past", "book", "guess")
+_OFFER_FIELDS = {
+    "client_job": "job client all_in",
+    "quote": "job valid_until",
+    "client_past": "client saved_on all_in",
+    "book": "paid_use",
+    "guess": "",
+}
+
+
+def _fields(row, required, optional=""):
+    need = set(required.split())
+    require(isinstance(row, dict) and need <= row.keys() <= need.union(optional.split()),
+            "invalid_fields_" + required.split()[0])
+
+
+def _day(value):
+    require(isinstance(value, str), "date_format")
+    day = date.fromisoformat(value)
+    require(day.isoformat() == value, "date_format")
+    return day
+
+
+def _portion(value):
+    fraction = nonnegative(value)
+    require(fraction <= 1, "not_a_fraction")
+    return fraction
+
+
+def _triple(values, field, parse):
+    require(isinstance(values, list) and len(values) == 3, "invalid_" + field + "_range")
+    low, likely, high = map(parse, values)
+    require(low <= likely <= high, "inverted_" + field)
+    return low, likely, high
+
+
+@dataclass(frozen=True)
+class _Policy:
+    markup: tuple
+    rate: Fraction
+    coverage: Fraction
+    low: Fraction
+    high: Fraction
+    in_force: bool
+
+
+def _policy(settings, markup, today):
+    _fields(settings, "default_markup low_bid_line range_limits")
+    default = _portion(settings["default_markup"])
+    factors = (default,) * 3 if markup is None else _triple(markup, "markup", _portion)
+    rule = settings["low_bid_line"]
+    _fields(rule, "rate in_force_from in_force_until cover_must_exceed")
+    start = _day(rule["in_force_from"])
+    end = date.max if rule["in_force_until"] is None else _day(rule["in_force_until"])
+    require(start <= end, "inverted_dates")
+    limits = settings["range_limits"]
+    _fields(limits, "low_at_most high_at_least")
+    low, high = nonnegative(limits["low_at_most"]), nonnegative(limits["high_at_least"])
+    require(0 < low < 1 < high, "invalid_range_limits")
+    return _Policy(factors, _portion(rule["rate"]), _portion(rule["cover_must_exceed"]),
+                   low, high, start <= today <= end)
+
+
+def _job(job):
+    _fields(job, "id client paid kind whole_job pricing_date saved_rate_max_age_days "
+                 "markup settings items", "scope_revision")
+    for key in ("id", "client"):
+        text(job[key], key)
+    if "scope_revision" in job:
+        text(job["scope_revision"], "scope revision")
+    require(type(job["paid"]) is bool and type(job["whole_job"]) is bool, "invalid_flags")
+    require(job["kind"] in ("civil", "marine", "supply", "sub"), "invalid_job_kind")
+    require(isinstance(job["items"], dict) and job["items"], "empty_schedule")
+    for key in job["items"]:
+        text(key, "item id")
+    days = job["saved_rate_max_age_days"]
+    if days is not None:
+        days = nonnegative(days)
+        require(days.denominator == 1, "invalid_age_limit")
+    today = _day(job["pricing_date"])
+    return today, days, _policy(job["settings"], job["markup"], today)
+
+
+def bind_issued(job, draft):
+    """Check issued terms and item coverage. Return a new, source-bound input.
+
+    This binds issued items only. The caller supplies the matching measurements,
+    offers, their revisions and rights, and the policy for the pricing date.
+    """
+    _job(job)
+    validate(job["id"], draft)
+    require(draft["format"] == "draft-v1", "draft_required")
+    scope = draft["scope_revision"]
+    require(job.get("scope_revision", scope) == scope, "scope_mismatch")
+    items = {}
+    for row in draft["items"]:
+        key = row["id"]
+        item = job["items"].get(key)
+        require(isinstance(item, dict), "missing_item")
+        require(item.get("words") == row["description"] and item.get("unit") == row["unit"]
+                and positive(item.get("quantity")) == positive(row["quantity"]), "issued_mismatch")
+        revision = issued_basis(job["id"], scope, row, draft["sources"])
+        require(item.get("source_revision", revision) == revision, "source_mismatch")
+        items[key] = dict(item, source_revision=revision)
+    require(items.keys() == job["items"].keys(), "unexpected_item")
+    return dict(job, items=items, scope_revision=scope)
+
+
+def _measurement(item, quantity):
+    if "our_quantity" not in item:
+        return (quantity,) * 3
+    measure = item["our_quantity"]
+    _fields(measure, "range label", "unit note")
+    require(text(measure["label"], "label") in LABELS, "invalid_label")
+    values = _triple(measure["range"], "quantity", positive)
+    if "unit" in measure:
+        text(measure["unit"], "measurement unit")
+    note = measure.get("note")
+    if item["pay"] == "measured":
+        require(measure.get("unit", item["unit"]) == item["unit"], "unit_mismatch")
+        require(values == (quantity,) * 3 or (isinstance(note, str) and note.strip()),
+                "difference_note_missing")
+    if note is not None:
+        text(note, "difference note")
+    return values
+
+
+def _offer(offer, job, today, days):
+    """Validate even lower-ranked rows. Return the reason to pass over a valid row."""
+    require(isinstance(offer, dict) and offer.get("kind") in _PRIORITY, "invalid_offer_kind")
+    kind = offer["kind"]
+    _fields(offer, "id kind range " + _OFFER_FIELDS[kind], "source_revision")
+    name = text(offer["id"], "offer id")
+    if "source_revision" in offer:
+        text(offer["source_revision"], "offer revision")
+    reason = None
+    if kind in ("client_job", "client_past"):
+        require(offer["all_in"] is None or type(offer["all_in"]) is bool, "invalid_all_in")
+        if text(offer["client"], "client") != job["client"]:
+            reason = "other_client"
+    if kind in ("client_job", "quote") and text(offer["job"], "job") != job["id"]:
+        reason = "other_job"
+    if kind == "quote" and _day(offer["valid_until"]) < today:
+        reason = reason or "quote_expired"
+    if kind == "client_past":
+        age = (today - _day(offer["saved_on"])).days
+        if age < 0:
+            reason = reason or "future_rate"
+        elif days is not None and age > days:
+            reason = reason or "saved_rate_too_old"
+    if kind == "book":
+        require(offer["paid_use"] in ("yes", "no", "unknown"), "invalid_paid_use")
+        if job["paid"] and offer["paid_use"] != "yes":
+            reason = "not_cleared_for_paid_use"
+    if kind == "guess" and job["paid"]:
+        reason = "guess_on_paid_job"
+    rates = None
+    if offer["range"] is None:
+        reason = "blank"
+    else:
+        rates = _triple(offer["range"], "rate", nonnegative)
+        require(rates[0] > 0, "zero_rate")
+    return name, rates, reason
+
+
+def _winner(offers, job, today, days):
+    require(isinstance(offers, list), "invalid_offers")
+    rows = {}
+    for offer in offers:
+        key, rates, reason = _offer(offer, job, today, days)
+        require(key not in rows, "duplicate_offer")
+        rows[key] = (offer, rates, reason)
+
+    def rank(key):
+        return _PRIORITY.index(rows[key][0]["kind"])
+
+    passed = {}
+    for _, group in groupby(sorted(rows, key=lambda k: (rank(k), k)), key=rank):
+        current = []
+        for key in group:
+            offer, rates, reason = rows[key]
+            if reason:
+                passed[key] = reason
+            else:
+                current.append((offer, rates))
+        if len(current) > 1:
+            return None, None, passed, "two_current_offers"
+        if current:
+            offer, rates = current[0]
+            if offer.get("all_in", False) is None:
+                return None, None, passed, "markup_basis_unknown"
+            return offer, rates, passed, None
+    reasons = {"not_cleared_for_paid_use", "guess_on_paid_job"}
+    hold = next((reason for reason in passed.values() if reason in reasons), "missing_price")
+    return None, None, passed, hold
+
+
+def _money(values):
+    return None if values is None else list(map(money, values))
+
+
+@dataclass(frozen=True)
+class _Line:
+    offer: str | None
+    kind: str | None
+    passed: dict
+    held: str | None = None
+    cost: tuple | None = None
+    rate: tuple | None = None
+    form: tuple | None = None
+
+    def display(self):
+        difference = None if self.cost is None else tuple(f - c for f, c in zip(self.form, self.cost))
+        return dict(offer=self.offer, kind=self.kind, passed_over=self.passed, held=self.held,
+                    cost=_money(self.cost), form_rate=_money(self.rate), form=_money(self.form),
+                    form_less_cost=_money(difference))
+
+
+def _line(item, job, today, days, policy):
+    _fields(item, "words pay quantity unit", "source_revision our_quantity offers amount")
+    text(item["words"], "words")
+    text(item["unit"], "unit")
+    if "source_revision" in item:
+        text(item["source_revision"], "source revision")
+    pay = item["pay"]
+    require(pay in ("measured", "lump_sum", "fixed_sum"), "invalid_payment")
+    quantity = positive(item["quantity"])
+    require(pay == "measured" or quantity == 1, "sum_quantity_must_be_one")
+    if pay == "fixed_sum":
+        require("amount" in item and "offers" not in item and "our_quantity" not in item,
+                "invalid_fixed_sum")
+        amount = positive(item["amount"]) * 100
+        require(amount.denominator == 1, "fractional_cent")
+        fixed = (int(amount),) * 3
+        return _Line(None, pay, {}, cost=fixed, rate=fixed, form=fixed)
+    require("offers" in item and "amount" not in item, "invalid_price_basis")
+    ours = _measurement(item, quantity)
+    offer, rates, passed, hold = _winner(item["offers"], job, today, days)
+    if hold:
+        return _Line(None, None, passed, hold)
+
+    if offer.get("all_in"):
+        cost = None
+        rate = tuple(map(cents, rates))
+    else:
+        cost = tuple(cents(q * r) for q, r in zip(ours, rates))
+        base = rates if pay == "measured" else tuple(Fraction(c, 100) for c in cost)
+        rate = tuple(cents(r * (1 + m)) for r, m in zip(base, policy.markup))
+    require(rate[0] > 0, "zero_rate")
+    form = tuple(cents(quantity * Fraction(r, 100)) for r in rate)
+    return _Line(offer["id"], offer["kind"], passed, cost=cost, rate=rate, form=form)
+
+
+def _sum(values):
+    rows = list(values)
+    return tuple(map(sum, zip(*rows))) if rows else (0, 0, 0)
+
+
+def _widen_order(items, lines):
+    order = []
+    for key, line in lines.items():
+        item = items[key]
+        guess = line.kind == "guess"
+        inferred = (item["pay"] == "lump_sum" and line.cost is not None
+                    and item.get("our_quantity", {}).get("label") == "INFERRED")
+        if guess or inferred:
+            order.append((not guess, -line.form[1], key))
+    return [key for _, _, key in sorted(order)]
+
+
+def _totals(job, policy, lines, pending):
+    """An all-in offer contributes to coverage at form value, with its cost unknown."""
+    holds = {line.held for line in lines.values() if line.held}
+    reasons = []
+    if "stale_price" in holds:
+        reasons.append("stale_price")
+    if holds - {"stale_price"}:
+        reasons.append("held_line")
+    if pending:
+        reasons.append("new_price_not_accepted")
+
+    known = _sum(line.cost for line in lines.values() if line.cost is not None)
+    subtotal = _sum(line.form for line in lines.values() if line.form is not None)
+    complete_cost = all(line.cost is not None for line in lines.values())
+    below = [key for key, line in lines.items()
+             if line.cost is not None and line.form[1] < line.cost[1]]
+    result = dict(known_cost=_money(known), our_cost=_money(known) if complete_cost else None,
+                  priced_subtotal=_money(subtotal), form_total=None, forecast=None,
+                  covered=None, eligible=None, resting_on_guesses=None, below_cost=below,
+                  low_bid_line=dict(applied=None, worth=None), widen_order=[],
+                  final=False, not_final=reasons)
+    if holds:
+        return result
+
+    fixed = _sum(line.form for line in lines.values() if line.kind == "fixed_sum")
+    covered = eligible = guesses = 0
+    for line in lines.values():
+        if line.kind == "fixed_sum":
+            continue
+        weight = line.form[1] if line.cost is None else line.cost[1]
+        eligible += weight
+        if line.kind in ("client_job", "quote", "client_past"):
+            covered += weight
+        if line.kind == "guess":
+            guesses += weight
+
+    enough = covered > eligible * policy.coverage
+    whole = job["kind"] == "civil" and job["whole_job"]
+    worth = None
+    if whole and policy.in_force and eligible:
+        worth = tuple(cents(Fraction(total - allowance, 100) * policy.rate)
+                      for total, allowance in zip(subtotal, fixed))
+    applied = worth is not None and not enough
+    forecast = _sum((subtotal, worth)) if applied else subtotal
+    low, likely, high = forecast
+    if whole and not enough and (low == high or low > likely * policy.low or high < likely * policy.high):
+        reasons.append("range_too_narrow")
+        result["widen_order"] = _widen_order(job["items"], lines)
+    result.update(form_total=_money(subtotal), forecast=_money(forecast),
+                  covered=money(covered), eligible=money(eligible), resting_on_guesses=money(guesses),
+                  low_bid_line=dict(applied=applied, worth=_money(worth)), final=not reasons)
+    return result
+
+
+@dataclass(frozen=True)
+class _Binding:
+    issued: str | None
+    priced: str | None
+    accepted: str | None
+    stale: bool = False
+
+
+@dataclass(frozen=True)
+class PricingState:
+    """Local comparison state from a previous calculation, separate from the draft."""
+
+    job: str
+    client: str
+    input_digest: str
+    bindings: tuple
+
+
+def _binding(shared, scope, key, item, line, old, fresh, accept):
+    """Recompute on offer changes. Require a fresh basis on changes to issued terms."""
+    terms = {k: v for k, v in item.items() if k != "offers"}
+    terms["quantity"] = str(positive(item["quantity"]))
+    issued = digest(dict(scope=scope, terms=terms))
+    offers = sorted(item.get("offers", []), key=lambda row: row["id"])
+    basis = digest(dict(shared=shared, item=key, issued=issued, offers=offers))
+    accepted = old.accepted if old else None
+    if not fresh and basis != accepted:
+        if old is None:
+            return _Binding(None, None, None, stale=True)
+        if old.issued != issued or (old.stale and old.priced != basis):
+            return _Binding(old.issued, old.priced, accepted, stale=True)
+    if accept and line.held is None:
+        accepted = basis
+    return _Binding(issued, basis, accepted)
+
+
+def price(job, previous=None, *, reprice=(), accept=False):
+    """Calculate all columns. Malformed inputs raise ValueError before returning any prices.
+
+    A fresh draft starts unaccepted. For a changed draft supply its PricingState.
+    Acceptance applies only to current, visible prices from the last calculation.
+    """
+    today, days, policy = _job(job)
+    items = job["items"]
+    require(type(accept) is bool, "invalid_accept")
+    require(isinstance(reprice, (list, tuple)) and all(isinstance(k, str) for k in reprice)
+            and len(set(reprice)) == len(reprice) and set(reprice) <= items.keys(), "invalid_reprice")
+    require(previous is None or isinstance(previous, PricingState), "invalid_state")
+    input_digest = digest(job)
+    prior = {}
+    if previous is not None:
+        require((previous.job, previous.client) == (job["id"], job["client"]), "wrong_job")
+        prior = dict(previous.bindings)
+    if accept:
+        require(previous is not None and not reprice and previous.input_digest == input_digest,
+                "review_changed_inputs")
+
+    shared = digest(dict(job, items=sorted(items)))
+    lines, bindings, pending = {}, {}, []
+    for key in sorted(items):
+        item = items[key]
+        line = _line(item, job, today, days, policy)
+        binding = _binding(shared, job.get("scope_revision"), key, item, line, prior.get(key),
+                           previous is None or key in reprice, accept)
+        bindings[key] = binding
+        if binding.stale:
+            line = _Line(None, None, {}, "stale_price")
+        elif line.held is None and binding.accepted != binding.priced:
+            pending.append(key)
+        lines[key] = line
+
+    state = PricingState(job["id"], job["client"], input_digest, tuple(bindings.items()))
+    return dict(lines={k: v.display() for k, v in lines.items()},
+                totals=_totals(job, policy, lines, pending), pending=pending, state=state)

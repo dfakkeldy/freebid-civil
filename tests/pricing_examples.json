@@ -1,0 +1,1587 @@
+{
+  "about": {
+    "title": "Expected answers for saved pricing choices: cost, form total and low-bid forecast",
+    "data": "Synthetic. Every job, client, item, quantity, amount, rate, markup, share, limit and date is invented. The settings are example choices made for this file. They are not anyone's rates and not advice.",
+    "currency": "CAD, before tax",
+    "basis": "Worked out from the rules written in this file. No application code was read or run."
+  },
+  "conventions": [
+    "There are no JSON numbers. Money, quantities, percentages and day counts are decimal strings. Compare them by decimal value, never as binary floats.",
+    "Every three-value array is [low, likely, high]. Low takes the low figure for price, quantity and markup together. High takes all three high figures.",
+    "null is blank, unknown or withheld. It never means 0.00.",
+    "Percentages are decimal fractions: 0.07 is 7 percent.",
+    "Money rounds half up to cents only at: each line cost, each form price, each form extension, and the low-bid line once per column.",
+    "our_cost is what the work costs us at our quantity, fixed sums included. form_total is what goes on the buyer's form. forecast is form_total plus the low-bid line when it applies.",
+    "The low-bid line is never part of a form price, a form extension or form_total. The likely column is the one offered on the form.",
+    "held: the line has no amounts, and form_total and forecast are withheld. priced_subtotal covers the lines still priced.",
+    "rejected: the input is not valid and nothing is priced. How a refusal is signalled is free.",
+    "final is true only when not_final is empty. A total that is shown with final false may be read but not used.",
+    "Held, rejected, not_final and passed_over labels are names used by this file. Test the behaviour, not the spelling.",
+    "A field missing from an expected block is not under test in that case.",
+    "reading points to an entry in readings, where the rules left room and this file chose one meaning. In the three jobs, prices and totals depend only on R1, R4, R10 and R17, and on the harmless uncleared row in R8. The covered and eligible amounts also follow R9, R11 and R12. Every addendum sequence follows R18."
+  ],
+  "input_guide": {
+    "offers": "Every saved price for the item, in no special order. The order that wins is client_job, quote, client_past, book, guess. Size never decides it.",
+    "range": "Dollars for one unit of our_quantity, or of the item when it has none. Before markup, unless all_in is true.",
+    "all_in": "Whether a client number already holds overhead and profit. If true it is the price of one issued unit, it replaces everything under the item, and no markup is added.",
+    "valid_until": "A quote's last good day, compared with pricing_date.",
+    "saved_rate_max_age_days": "Days between saved_on and pricing_date that are still allowed. null means no limit is set.",
+    "paid_use": "yes, no or unknown. Only yes may be used when paid is true.",
+    "our_quantity": "Our own measurement. INFERRED marks one we worked out without a printed figure. With none, the issued quantity is used.",
+    "markup": "The client's figures. null means settings.default_markup in all three columns.",
+    "measured": "cost = our quantity x price. form_rate = price x (1 + markup), rounded. form = issued quantity x form_rate.",
+    "lump_sum": "cost = our quantity x price, rounded. form = cost x (1 + markup), rounded, for one lump sum.",
+    "fixed_sum": "Set by the buyer. Carried once at cost with no markup.",
+    "low_bid_line": "worth = rate x (form_total less fixed sums), each column on its own. It applies to a whole civil job, on dates in force, unless covered is strictly more than cover_must_exceed of eligible. worth is also shown when the share alone switched it off, so the jump is visible.",
+    "covered": "Likely cost of lines priced by client_job, quote or client_past. eligible is the likely cost of every line except fixed sums.",
+    "resting_on_guesses": "Likely cost of lines priced by a guess.",
+    "below_cost": "Items whose likely form extension is less than their likely cost. A warning. It does not stop the total.",
+    "passed_over": "Offers that rank level with or above the winner and could not be used, with the reason. If none could be used, all of them.",
+    "range_limits": "On a whole civil job the forecast needs low <= low_at_most x likely and high >= high_at_least x likely, unless covered is strictly more than cover_must_exceed of eligible.",
+    "widen_order": "Lines to widen when the range is too narrow: guesses first, then lump sums with an INFERRED quantity. Within each, largest likely form amount first, then item id."
+  },
+  "settings": {
+    "default_markup": "0.07",
+    "low_bid_line": {"rate": "0.09", "in_force_from": "2031-01-01", "in_force_until": null, "cover_must_exceed": "0.6"},
+    "range_limits": {"low_at_most": "0.92", "high_at_least": "1.12"}
+  },
+  "jobs": {
+    "job-a": {
+      "inputs": {
+        "id": "job-a",
+        "client": "client-amber",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": true,
+        "pricing_date": "2031-05-10",
+        "saved_rate_max_age_days": null,
+        "markup": null,
+        "items": {
+          "a1": {
+            "words": "Lay striped test pipe",
+            "pay": "measured",
+            "quantity": "120",
+            "unit": "m",
+            "offers": [
+              {"id": "a1-book", "kind": "book", "paid_use": "no", "range": ["18.40", "21.15", "25.90"]},
+              {"id": "a1-client", "kind": "client_job", "job": "job-a", "client": "client-amber", "all_in": false, "range": ["35.50", "35.50", "35.50"]},
+              {"id": "a1-quote", "kind": "quote", "job": "job-a", "valid_until": "2031-07-15", "range": ["28.90", "28.90", "28.90"]}
+            ]
+          },
+          "a2": {
+            "words": "Set blue marker box",
+            "pay": "measured",
+            "quantity": "6",
+            "unit": "each",
+            "offers": [
+              {"id": "a2-past", "kind": "client_past", "client": "client-amber", "saved_on": "2030-09-01", "all_in": false, "range": ["410.00", "410.00", "410.00"]},
+              {"id": "a2-book", "kind": "book", "paid_use": "no", "range": ["295.00", "340.00", "420.00"]},
+              {"id": "a2-quote", "kind": "quote", "job": "job-a", "valid_until": "2031-06-30", "range": ["455.25", "455.25", "455.25"]}
+            ]
+          },
+          "a3": {
+            "words": "Spread green gravel",
+            "pay": "measured",
+            "quantity": "85.5",
+            "unit": "t",
+            "offers": [
+              {"id": "a3-quote", "kind": "quote", "job": "job-a", "valid_until": "2031-05-09", "range": ["22.10", "22.10", "22.10"]},
+              {"id": "a3-book", "kind": "book", "paid_use": "no", "range": ["19.75", "23.60", "31.20"]},
+              {"id": "a3-past", "kind": "client_past", "client": "client-amber", "saved_on": "2030-11-20", "all_in": false, "range": ["26.45", "26.45", "26.45"]}
+            ]
+          },
+          "a4": {
+            "words": "Roll practice lawn",
+            "pay": "measured",
+            "quantity": "240",
+            "unit": "m2",
+            "offers": [{"id": "a4-guess", "kind": "guess", "range": ["8.00", "14.00", "22.00"]}, {"id": "a4-book", "kind": "book", "paid_use": "no", "range": ["9.85", "12.35", "16.05"]}]
+          },
+          "a5": {
+            "words": "Dig sample ditch",
+            "pay": "measured",
+            "quantity": "90",
+            "unit": "m",
+            "our_quantity": {"range": ["109", "118", "131.5"], "label": "VERIFIED", "note": "The form stops at the fence. The drawing runs past it."},
+            "offers": [{"id": "a5-book", "kind": "book", "paid_use": "no", "range": ["40.00", "52.50", "71.00"]}]
+          },
+          "a6": {"words": "Move toy boulder", "pay": "measured", "quantity": "3", "unit": "each", "offers": [{"id": "a6-guess", "kind": "guess", "range": ["700.00", "1150.00", "1900.00"]}]},
+          "a7": {"words": "Buyer's fixed allowance", "pay": "fixed_sum", "quantity": "1", "unit": "sum", "amount": "2500.00"}
+        }
+      },
+      "expected": {
+        "lines": {
+          "a1": {
+            "offer": "a1-client",
+            "cost": ["4260.00", "4260.00", "4260.00"],
+            "form_rate": ["37.99", "37.99", "37.99"],
+            "form": ["4558.80", "4558.80", "4558.80"],
+            "form_less_cost": ["298.80", "298.80", "298.80"]
+          },
+          "a2": {
+            "offer": "a2-quote",
+            "cost": ["2731.50", "2731.50", "2731.50"],
+            "form_rate": ["487.12", "487.12", "487.12"],
+            "form": ["2922.72", "2922.72", "2922.72"],
+            "form_less_cost": ["191.22", "191.22", "191.22"]
+          },
+          "a3": {
+            "offer": "a3-past",
+            "cost": ["2261.48", "2261.48", "2261.48"],
+            "form_rate": ["28.30", "28.30", "28.30"],
+            "form": ["2419.65", "2419.65", "2419.65"],
+            "form_less_cost": ["158.17", "158.17", "158.17"],
+            "passed_over": {"a3-quote": "quote_expired"}
+          },
+          "a4": {
+            "offer": "a4-book",
+            "cost": ["2364.00", "2964.00", "3852.00"],
+            "form_rate": ["10.54", "13.21", "17.17"],
+            "form": ["2529.60", "3170.40", "4120.80"],
+            "form_less_cost": ["165.60", "206.40", "268.80"]
+          },
+          "a5": {
+            "offer": "a5-book",
+            "cost": ["4360.00", "6195.00", "9336.50"],
+            "form_rate": ["42.80", "56.18", "75.97"],
+            "form": ["3852.00", "5056.20", "6837.30"],
+            "form_less_cost": ["-508.00", "-1138.80", "-2499.20"]
+          },
+          "a6": {
+            "offer": "a6-guess",
+            "cost": ["2100.00", "3450.00", "5700.00"],
+            "form_rate": ["749.00", "1230.50", "2033.00"],
+            "form": ["2247.00", "3691.50", "6099.00"],
+            "form_less_cost": ["147.00", "241.50", "399.00"]
+          },
+          "a7": {
+            "offer": null,
+            "cost": ["2500.00", "2500.00", "2500.00"],
+            "form_rate": ["2500.00", "2500.00", "2500.00"],
+            "form": ["2500.00", "2500.00", "2500.00"],
+            "form_less_cost": ["0.00", "0.00", "0.00"]
+          }
+        },
+        "totals": {
+          "our_cost": ["20576.98", "24361.98", "30641.48"],
+          "form_total": ["21029.77", "24319.27", "29458.27"],
+          "low_bid_line": {"applied": true, "worth": ["1667.68", "1963.73", "2426.24"]},
+          "forecast": ["22697.45", "26283.00", "31884.51"],
+          "covered": "9252.98",
+          "eligible": "21861.98",
+          "resting_on_guesses": "3450.00",
+          "below_cost": ["a5"],
+          "final": true,
+          "not_final": []
+        }
+      }
+    },
+    "job-b": {
+      "inputs": {
+        "id": "job-b",
+        "client": "client-birch",
+        "paid": true,
+        "kind": "civil",
+        "whole_job": true,
+        "pricing_date": "2031-09-01",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.05", "0.11", "0.16"],
+        "items": {
+          "b1": {
+            "words": "Fill model basin",
+            "pay": "lump_sum",
+            "quantity": "1",
+            "unit": "lump sum",
+            "our_quantity": {"unit": "m3", "range": ["398.12500001", "412.34570384", "431.87654321"], "label": "INFERRED"},
+            "offers": [
+              {"id": "b1-book", "kind": "book", "paid_use": "no", "range": ["19.00", "23.80", "30.10"]},
+              {"id": "b1-client", "kind": "client_job", "job": "job-b", "client": "client-birch", "all_in": false, "range": ["27.35", "27.35", "27.35"]}
+            ]
+          },
+          "b2": {
+            "words": "Place yellow stone",
+            "pay": "lump_sum",
+            "quantity": "1",
+            "unit": "lump sum",
+            "our_quantity": {"unit": "t", "range": ["55.5", "61.33333333", "70"], "label": "INFERRED"},
+            "offers": [{"id": "b2-quote", "kind": "quote", "job": "job-b", "valid_until": "2031-12-31", "range": ["143.70", "143.70", "143.70"]}]
+          },
+          "b3": {
+            "words": "Cast checkerboard slab",
+            "pay": "lump_sum",
+            "quantity": "1",
+            "unit": "lump sum",
+            "our_quantity": {"unit": "m3", "range": ["18", "20.12345678", "24"], "label": "VERIFIED"},
+            "offers": [{"id": "b3-book", "kind": "book", "paid_use": "yes", "range": ["210.15", "245.55", "299.95"]}]
+          },
+          "b4": {
+            "words": "String practice fence",
+            "pay": "measured",
+            "quantity": "75",
+            "unit": "m",
+            "our_quantity": {"range": ["72.5", "74.98765432", "78.00000001"], "label": "VERIFIED", "note": "Sum of five sketch lengths."},
+            "offers": [{"id": "b4-past", "kind": "client_past", "client": "client-birch", "saved_on": "2030-12-15", "all_in": false, "range": ["88.15", "88.15", "88.15"]}]
+          },
+          "b5": {"words": "Buyer's fixed testing sum", "pay": "fixed_sum", "quantity": "1", "unit": "sum", "amount": "1200.00"}
+        }
+      },
+      "expected": {
+        "lines": {
+          "b1": {
+            "offer": "b1-client",
+            "cost": ["10888.72", "11277.66", "11811.82"],
+            "form_rate": ["11433.16", "12518.20", "13701.71"],
+            "form": ["11433.16", "12518.20", "13701.71"],
+            "form_less_cost": ["544.44", "1240.54", "1889.89"]
+          },
+          "b2": {
+            "offer": "b2-quote",
+            "cost": ["7975.35", "8813.60", "10059.00"],
+            "form_rate": ["8374.12", "9783.10", "11668.44"],
+            "form": ["8374.12", "9783.10", "11668.44"],
+            "form_less_cost": ["398.77", "969.50", "1609.44"]
+          },
+          "b3": {
+            "offer": "b3-book",
+            "cost": ["3782.70", "4941.31", "7198.80"],
+            "form_rate": ["3971.84", "5484.85", "8350.61"],
+            "form": ["3971.84", "5484.85", "8350.61"],
+            "form_less_cost": ["189.14", "543.54", "1151.81"]
+          },
+          "b4": {
+            "offer": "b4-past",
+            "cost": ["6390.88", "6610.16", "6875.70"],
+            "form_rate": ["92.56", "97.85", "102.25"],
+            "form": ["6942.00", "7338.75", "7668.75"],
+            "form_less_cost": ["551.12", "728.59", "793.05"]
+          },
+          "b5": {
+            "offer": null,
+            "cost": ["1200.00", "1200.00", "1200.00"],
+            "form_rate": ["1200.00", "1200.00", "1200.00"],
+            "form": ["1200.00", "1200.00", "1200.00"],
+            "form_less_cost": ["0.00", "0.00", "0.00"]
+          }
+        },
+        "totals": {
+          "our_cost": ["30237.65", "32842.73", "37145.32"],
+          "form_total": ["31921.12", "36324.90", "42589.51"],
+          "low_bid_line": {"applied": false, "worth": ["2764.90", "3161.24", "3725.06"]},
+          "forecast": ["31921.12", "36324.90", "42589.51"],
+          "covered": "26701.42",
+          "eligible": "31642.73",
+          "resting_on_guesses": "0.00",
+          "below_cost": [],
+          "final": true,
+          "not_final": []
+        }
+      }
+    },
+    "job-c": {
+      "inputs": {
+        "id": "job-c",
+        "client": "client-cedar",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": true,
+        "pricing_date": "2031-10-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.04", "0.08", "0.13"],
+        "items": {
+          "c1": {
+            "words": "Build paper culvert",
+            "pay": "lump_sum",
+            "quantity": "1",
+            "unit": "lump sum",
+            "offers": [{"id": "c1-client", "kind": "client_job", "job": "job-c", "client": "client-cedar", "all_in": false, "range": ["75000.00", "75000.00", "75000.00"]}]
+          },
+          "c2": {
+            "words": "Grade orange track",
+            "pay": "lump_sum",
+            "quantity": "1",
+            "unit": "lump sum",
+            "our_quantity": {"unit": "m", "range": ["360", "400", "460"], "label": "INFERRED"},
+            "offers": [{"id": "c2-book", "kind": "book", "paid_use": "no", "range": ["66.25", "75.00", "88.40"]}]
+          },
+          "c3": {
+            "words": "Keep puddle dry",
+            "pay": "lump_sum",
+            "quantity": "1",
+            "unit": "lump sum",
+            "offers": [{"id": "c3-guess", "kind": "guess", "range": ["12500.00", "20000.00", "31000.00"]}]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "c1": {
+            "offer": "c1-client",
+            "cost": ["75000.00", "75000.00", "75000.00"],
+            "form_rate": ["78000.00", "81000.00", "84750.00"],
+            "form": ["78000.00", "81000.00", "84750.00"],
+            "form_less_cost": ["3000.00", "6000.00", "9750.00"]
+          },
+          "c2": {
+            "offer": "c2-book",
+            "cost": ["23850.00", "30000.00", "40664.00"],
+            "form_rate": ["24804.00", "32400.00", "45950.32"],
+            "form": ["24804.00", "32400.00", "45950.32"],
+            "form_less_cost": ["954.00", "2400.00", "5286.32"]
+          },
+          "c3": {
+            "offer": "c3-guess",
+            "cost": ["12500.00", "20000.00", "31000.00"],
+            "form_rate": ["13000.00", "21600.00", "35030.00"],
+            "form": ["13000.00", "21600.00", "35030.00"],
+            "form_less_cost": ["500.00", "1600.00", "4030.00"]
+          }
+        },
+        "totals": {
+          "our_cost": ["111350.00", "125000.00", "146664.00"],
+          "form_total": ["115804.00", "135000.00", "165730.32"],
+          "low_bid_line": {"applied": true, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["126226.36", "147150.00", "180646.05"],
+          "covered": "75000.00",
+          "eligible": "125000.00",
+          "resting_on_guesses": "20000.00",
+          "below_cost": [],
+          "final": true,
+          "not_final": []
+        }
+      }
+    }
+  },
+  "variants_guide": "Each variant is a fresh job priced for its own terms, with nothing carried over. Copy settings into the job at /settings. Apply each set (JSON Pointer to new value) to a fresh copy of that job's inputs, then price it. A changed offer is treated as reviewed, so final is shown only where it is under test.",
+  "variants": [
+    {
+      "id": "win.client_below_our_range",
+      "job": "job-a",
+      "note": "The client's own number also stands below our low.",
+      "set": {"/items/a1/offers/1/range": ["11.50", "11.50", "11.50"]},
+      "expect": {
+        "lines": {"a1": {"offer": "a1-client", "cost": ["1380.00", "1380.00", "1380.00"], "form_rate": ["12.31", "12.31", "12.31"], "form": ["1477.20", "1477.20", "1477.20"]}},
+        "totals": {"our_cost": ["17696.98", "21481.98", "27761.48"], "form_total": ["17948.17", "21237.67", "26376.67"], "forecast": ["19338.51", "22924.06", "28525.57"]}
+      }
+    },
+    {
+      "id": "win.client_withdrawn",
+      "job": "job-a",
+      "reading": ["R4"],
+      "note": "Blank is not zero. The next offer in order is used.",
+      "set": {"/items/a1/offers/1/range": null},
+      "expect": {
+        "lines": {
+          "a1": {
+            "offer": "a1-quote",
+            "cost": ["3468.00", "3468.00", "3468.00"],
+            "form_rate": ["30.92", "30.92", "30.92"],
+            "form": ["3710.40", "3710.40", "3710.40"],
+            "passed_over": {"a1-client": "blank"}
+          }
+        },
+        "totals": {"our_cost": ["19784.98", "23569.98", "29849.48"], "form_total": ["20181.37", "23470.87", "28609.87"], "forecast": ["21772.69", "25358.25", "30959.76"]}
+      }
+    },
+    {
+      "id": "win.client_range",
+      "job": "job-a",
+      "note": "A client may give three figures.",
+      "set": {"/items/a1/offers/1/range": ["32.00", "35.50", "37.30"]},
+      "expect": {
+        "lines": {"a1": {"offer": "a1-client", "cost": ["3840.00", "4260.00", "4476.00"], "form_rate": ["34.24", "37.99", "39.91"], "form": ["4108.80", "4558.80", "4789.20"]}},
+        "totals": {"our_cost": ["20156.98", "24361.98", "30857.48"], "form_total": ["20579.77", "24319.27", "29688.67"], "forecast": ["22206.95", "26283.00", "32135.65"]}
+      }
+    },
+    {
+      "id": "win.quote_on_last_day",
+      "job": "job-a",
+      "reading": ["R3"],
+      "set": {"/items/a3/offers/0/valid_until": "2031-05-10"},
+      "expect": {
+        "lines": {"a3": {"offer": "a3-quote", "cost": ["1889.55", "1889.55", "1889.55"], "form_rate": ["23.65", "23.65", "23.65"], "form": ["2022.08", "2022.08", "2022.08"]}},
+        "totals": {"our_cost": ["20205.05", "23990.05", "30269.55"], "form_total": ["20632.20", "23921.70", "29060.70"], "forecast": ["22264.10", "25849.65", "31451.16"]}
+      }
+    },
+    {
+      "id": "win.quote_expired_next_is_past",
+      "job": "job-a",
+      "reading": ["R3"],
+      "set": {"/items/a2/offers/2/valid_until": "2031-05-09"},
+      "expect": {
+        "lines": {
+          "a2": {
+            "offer": "a2-past",
+            "cost": ["2460.00", "2460.00", "2460.00"],
+            "form_rate": ["438.70", "438.70", "438.70"],
+            "form": ["2632.20", "2632.20", "2632.20"],
+            "passed_over": {"a2-quote": "quote_expired"}
+          }
+        },
+        "totals": {"our_cost": ["20305.48", "24090.48", "30369.98"], "form_total": ["20739.25", "24028.75", "29167.75"], "forecast": ["22380.78", "25966.34", "31567.85"]}
+      }
+    },
+    {
+      "id": "win.quote_for_another_job",
+      "job": "job-a",
+      "reading": ["R4"],
+      "set": {"/items/a2/offers/2/job": "job-z"},
+      "expect": {
+        "lines": {
+          "a2": {
+            "offer": "a2-past",
+            "cost": ["2460.00", "2460.00", "2460.00"],
+            "form_rate": ["438.70", "438.70", "438.70"],
+            "form": ["2632.20", "2632.20", "2632.20"],
+            "passed_over": {"a2-quote": "other_job"}
+          }
+        },
+        "totals": {"our_cost": ["20305.48", "24090.48", "30369.98"], "form_total": ["20739.25", "24028.75", "29167.75"], "forecast": ["22380.78", "25966.34", "31567.85"]}
+      }
+    },
+    {
+      "id": "win.past_from_another_client",
+      "job": "job-a",
+      "reading": ["R4"],
+      "set": {"/items/a3/offers/2/client": "client-birch"},
+      "expect": {
+        "lines": {
+          "a3": {
+            "offer": "a3-book",
+            "cost": ["1688.63", "2017.80", "2667.60"],
+            "form_rate": ["21.13", "25.25", "33.38"],
+            "form": ["1806.62", "2158.88", "2853.99"],
+            "passed_over": {"a3-quote": "quote_expired", "a3-past": "other_client"}
+          }
+        },
+        "totals": {"our_cost": ["20004.13", "24118.30", "31047.60"], "form_total": ["20416.74", "24058.50", "29892.61"], "forecast": ["22029.25", "25998.77", "32357.94"]}
+      }
+    },
+    {
+      "id": "win.past_at_age_limit",
+      "job": "job-a",
+      "reading": ["R5"],
+      "set": {"/saved_rate_max_age_days": "171"},
+      "expect": {
+        "lines": {
+          "a3": {
+            "offer": "a3-past",
+            "cost": ["2261.48", "2261.48", "2261.48"],
+            "form_rate": ["28.30", "28.30", "28.30"],
+            "form": ["2419.65", "2419.65", "2419.65"],
+            "passed_over": {"a3-quote": "quote_expired"}
+          }
+        },
+        "totals": {"our_cost": ["20576.98", "24361.98", "30641.48"], "form_total": ["21029.77", "24319.27", "29458.27"], "forecast": ["22697.45", "26283.00", "31884.51"]}
+      }
+    },
+    {
+      "id": "win.past_one_day_too_old",
+      "job": "job-a",
+      "reading": ["R5"],
+      "set": {"/saved_rate_max_age_days": "170"},
+      "expect": {
+        "lines": {
+          "a3": {
+            "offer": "a3-book",
+            "cost": ["1688.63", "2017.80", "2667.60"],
+            "form_rate": ["21.13", "25.25", "33.38"],
+            "form": ["1806.62", "2158.88", "2853.99"],
+            "passed_over": {"a3-quote": "quote_expired", "a3-past": "saved_rate_too_old"}
+          }
+        },
+        "totals": {"our_cost": ["20004.13", "24118.30", "31047.60"], "form_total": ["20416.74", "24058.50", "29892.61"], "forecast": ["22029.25", "25998.77", "32357.94"]}
+      }
+    },
+    {
+      "id": "win.guess_is_last",
+      "job": "job-a",
+      "set": {"/items/a4/offers/1/range": null},
+      "expect": {
+        "lines": {
+          "a4": {
+            "offer": "a4-guess",
+            "cost": ["1920.00", "3360.00", "5280.00"],
+            "form_rate": ["8.56", "14.98", "23.54"],
+            "form": ["2054.40", "3595.20", "5649.60"],
+            "passed_over": {"a4-book": "blank"}
+          }
+        },
+        "totals": {"our_cost": ["20132.98", "24757.98", "32069.48"], "form_total": ["20554.57", "24744.07", "30987.07"], "forecast": ["22179.48", "26746.04", "33550.91"]}
+      }
+    },
+    {
+      "id": "win.two_current_quotes",
+      "job": "job-a",
+      "reading": ["R6"],
+      "set": {
+        "/items/a3/offers/0/valid_until": "2031-06-30",
+        "/items/a3/offers/1": {"id": "a3-quote-2", "kind": "quote", "job": "job-a", "valid_until": "2031-06-30", "range": ["21.40", "21.40", "21.40"]}
+      },
+      "expect": {
+        "lines": {"a3": {"offer": null, "held": "two_current_offers", "cost": null, "form_rate": null, "form": null}},
+        "totals": {
+          "our_cost": null,
+          "known_cost": ["18315.50", "22100.50", "28380.00"],
+          "form_total": null,
+          "priced_subtotal": ["18610.12", "21899.62", "27038.62"],
+          "forecast": null,
+          "final": false,
+          "not_final": ["held_line"]
+        }
+      }
+    },
+    {
+      "id": "win.no_price",
+      "job": "job-a",
+      "set": {"/items/a6/offers": []},
+      "expect": {
+        "lines": {"a6": {"offer": null, "held": "missing_price", "cost": null, "form_rate": null, "form": null}},
+        "totals": {
+          "our_cost": null,
+          "known_cost": ["18476.98", "20911.98", "24941.48"],
+          "form_total": null,
+          "priced_subtotal": ["18782.77", "20627.77", "23359.27"],
+          "forecast": null,
+          "final": false,
+          "not_final": ["held_line"]
+        }
+      }
+    },
+    {
+      "id": "all_in.replaces_build_up",
+      "job": "job-a",
+      "reading": ["R7"],
+      "note": "35.50 goes on the form with no markup added. Our cost is unknown, not 0.00 and not 35.50.",
+      "set": {"/items/a1/offers/1/all_in": true},
+      "expect": {
+        "lines": {"a1": {"offer": "a1-client", "cost": null, "form_rate": ["35.50", "35.50", "35.50"], "form": ["4260.00", "4260.00", "4260.00"]}},
+        "totals": {"our_cost": null, "known_cost": ["16316.98", "20101.98", "26381.48"], "form_total": ["20730.97", "24020.47", "29159.47"], "forecast": ["22371.76", "25957.31", "31558.82"]}
+      }
+    },
+    {
+      "id": "all_in.not_stated",
+      "job": "job-a",
+      "reading": ["R7"],
+      "set": {"/items/a1/offers/1/all_in": null},
+      "expect": {
+        "lines": {"a1": {"offer": null, "held": "markup_basis_unknown", "cost": null, "form_rate": null, "form": null}},
+        "totals": {
+          "our_cost": null,
+          "known_cost": ["16316.98", "20101.98", "26381.48"],
+          "form_total": null,
+          "priced_subtotal": ["16470.97", "19760.47", "24899.47"],
+          "forecast": null,
+          "final": false,
+          "not_final": ["held_line"]
+        }
+      }
+    },
+    {
+      "id": "all_in.lump_ignores_our_quantity",
+      "job": "job-b",
+      "reading": ["R7"],
+      "note": "The client priced the whole item, so our quantity does not multiply it.",
+      "set": {"/items/b1/offers/1/all_in": true, "/items/b1/offers/1/range": ["12345.67", "12345.67", "12345.67"]},
+      "expect": {
+        "lines": {"b1": {"offer": "b1-client", "cost": null, "form_rate": ["12345.67", "12345.67", "12345.67"], "form": ["12345.67", "12345.67", "12345.67"]}},
+        "totals": {"our_cost": null, "known_cost": ["19348.93", "21565.07", "25333.50"], "form_total": ["32833.63", "36152.37", "41233.47"], "forecast": ["32833.63", "36152.37", "41233.47"]}
+      }
+    },
+    {
+      "id": "all_in.counts_as_client_money",
+      "job": "job-c",
+      "reading": ["R7"],
+      "set": {"/items/c1/offers/0/all_in": true, "/items/c1/offers/0/range": ["93000.00", "93000.00", "93000.00"]},
+      "expect": {
+        "lines": {"c1": {"offer": "c1-client", "cost": null, "form_rate": ["93000.00", "93000.00", "93000.00"], "form": ["93000.00", "93000.00", "93000.00"]}},
+        "totals": {
+          "form_total": ["130804.00", "147000.00", "173980.32"],
+          "low_bid_line": {"applied": false, "worth": ["11772.36", "13230.00", "15658.23"]},
+          "forecast": ["130804.00", "147000.00", "173980.32"]
+        }
+      }
+    },
+    {
+      "id": "paid.book_no",
+      "job": "job-b",
+      "reading": ["R8"],
+      "set": {"/items/b3/offers/0/paid_use": "no"},
+      "expect": {
+        "lines": {"b3": {"offer": null, "held": "not_cleared_for_paid_use", "cost": null, "form_rate": null, "form": null, "passed_over": {"b3-book": "not_cleared_for_paid_use"}}},
+        "totals": {
+          "our_cost": null,
+          "known_cost": ["26454.95", "27901.42", "29946.52"],
+          "form_total": null,
+          "priced_subtotal": ["27949.28", "30840.05", "34238.90"],
+          "forecast": null,
+          "final": false,
+          "not_final": ["held_line"]
+        }
+      }
+    },
+    {
+      "id": "paid.book_unknown",
+      "job": "job-b",
+      "reading": ["R8"],
+      "set": {"/items/b3/offers/0/paid_use": "unknown"},
+      "expect": {
+        "lines": {"b3": {"offer": null, "held": "not_cleared_for_paid_use", "cost": null, "form_rate": null, "form": null, "passed_over": {"b3-book": "not_cleared_for_paid_use"}}},
+        "totals": {
+          "our_cost": null,
+          "known_cost": ["26454.95", "27901.42", "29946.52"],
+          "form_total": null,
+          "priced_subtotal": ["27949.28", "30840.05", "34238.90"],
+          "forecast": null,
+          "final": false,
+          "not_final": ["held_line"]
+        }
+      }
+    },
+    {
+      "id": "paid.client_gone_book_not_cleared",
+      "job": "job-b",
+      "reading": ["R8"],
+      "set": {"/items/b1/offers/1/range": null},
+      "expect": {
+        "lines": {
+          "b1": {"offer": null, "held": "not_cleared_for_paid_use", "cost": null, "form_rate": null, "form": null, "passed_over": {"b1-book": "not_cleared_for_paid_use", "b1-client": "blank"}}
+        },
+        "totals": {
+          "our_cost": null,
+          "known_cost": ["19348.93", "21565.07", "25333.50"],
+          "form_total": null,
+          "priced_subtotal": ["20487.96", "23806.70", "28887.80"],
+          "forecast": null,
+          "final": false,
+          "not_final": ["held_line"]
+        }
+      }
+    },
+    {
+      "id": "paid.same_row_on_unpaid_job",
+      "job": "job-b",
+      "set": {"/items/b1/offers/1/range": null, "/paid": false},
+      "expect": {
+        "lines": {
+          "b1": {
+            "offer": "b1-book",
+            "cost": ["7564.38", "9813.83", "12999.48"],
+            "form_rate": ["7942.60", "10893.35", "15079.40"],
+            "form": ["7942.60", "10893.35", "15079.40"],
+            "passed_over": {"b1-client": "blank"}
+          }
+        },
+        "totals": {"our_cost": ["26913.31", "31378.90", "38332.98"], "form_total": ["28430.56", "34700.05", "43967.20"]}
+      }
+    },
+    {
+      "id": "paid.guess",
+      "job": "job-b",
+      "reading": ["R8"],
+      "set": {"/items/b3/offers/0": {"id": "b3-guess", "kind": "guess", "range": ["210.15", "245.55", "299.95"]}},
+      "expect": {
+        "lines": {"b3": {"offer": null, "held": "guess_on_paid_job", "cost": null, "form_rate": null, "form": null, "passed_over": {"b3-guess": "guess_on_paid_job"}}},
+        "totals": {
+          "our_cost": null,
+          "known_cost": ["26454.95", "27901.42", "29946.52"],
+          "form_total": null,
+          "priced_subtotal": ["27949.28", "30840.05", "34238.90"],
+          "forecast": null,
+          "final": false,
+          "not_final": ["held_line"]
+        }
+      }
+    },
+    {
+      "id": "quantity.buyer_equals_ours",
+      "job": "job-a",
+      "note": "Equal numbers need no note, and the line is no longer below cost.",
+      "set": {"/items/a5/our_quantity/range": ["90.00000000", "90.00000000", "90.00000000"], "/items/a5/our_quantity/note": null},
+      "expect": {
+        "lines": {
+          "a5": {
+            "offer": "a5-book",
+            "cost": ["3600.00", "4725.00", "6390.00"],
+            "form_rate": ["42.80", "56.18", "75.97"],
+            "form": ["3852.00", "5056.20", "6837.30"],
+            "form_less_cost": ["252.00", "331.20", "447.30"]
+          }
+        },
+        "totals": {"our_cost": ["19816.98", "22891.98", "27694.98"], "form_total": ["21029.77", "24319.27", "29458.27"], "forecast": ["22697.45", "26283.00", "31884.51"]}
+      }
+    },
+    {"id": "quantity.note_missing", "job": "job-a", "set": {"/items/a5/our_quantity/note": null}, "expect": {"rejected": "difference_note_missing"}},
+    {
+      "id": "quantity.ours_smaller",
+      "job": "job-a",
+      "set": {"/items/a5/our_quantity/range": ["70", "81.12345678", "90"]},
+      "expect": {
+        "lines": {
+          "a5": {
+            "offer": "a5-book",
+            "cost": ["2800.00", "4258.98", "6390.00"],
+            "form_rate": ["42.80", "56.18", "75.97"],
+            "form": ["3852.00", "5056.20", "6837.30"],
+            "form_less_cost": ["1052.00", "797.22", "447.30"]
+          }
+        },
+        "totals": {"our_cost": ["19016.98", "22425.96", "27694.98"], "form_total": ["21029.77", "24319.27", "29458.27"], "forecast": ["22697.45", "26283.00", "31884.51"]}
+      }
+    },
+    {"id": "quantity.inverted", "job": "job-a", "set": {"/items/a5/our_quantity/range": ["109", "118", "117.99999999"]}, "expect": {"rejected": "inverted_quantity"}},
+    {"id": "quantity.form_zero", "job": "job-a", "set": {"/items/a4/quantity": "0"}, "expect": {"rejected": "nonpositive_quantity"}},
+    {"id": "rate.inverted", "job": "job-a", "set": {"/items/a4/offers/1/range": ["12.36", "12.35", "16.05"]}, "expect": {"rejected": "inverted_rate"}},
+    {"id": "rate.zero", "job": "job-a", "set": {"/items/a1/offers/1/range": ["0.00", "0.00", "0.00"]}, "expect": {"rejected": "zero_rate"}},
+    {
+      "id": "markup.default_when_blank",
+      "job": "job-b",
+      "set": {"/markup": null},
+      "expect": {
+        "lines": {
+          "b1": {"offer": "b1-client", "cost": ["10888.72", "11277.66", "11811.82"], "form_rate": ["11650.93", "12067.10", "12638.65"], "form": ["11650.93", "12067.10", "12638.65"]},
+          "b4": {"offer": "b4-past", "cost": ["6390.88", "6610.16", "6875.70"], "form_rate": ["94.32", "94.32", "94.32"], "form": ["7074.00", "7074.00", "7074.00"]}
+        },
+        "totals": {"our_cost": ["30237.65", "32842.73", "37145.32"], "form_total": ["32506.04", "35058.85", "39378.50"], "forecast": ["32506.04", "35058.85", "39378.50"]}
+      }
+    },
+    {
+      "id": "markup.client_zero_is_a_number",
+      "job": "job-b",
+      "set": {"/markup": ["0", "0", "0"]},
+      "expect": {
+        "lines": {
+          "b1": {"offer": "b1-client", "cost": ["10888.72", "11277.66", "11811.82"], "form_rate": ["10888.72", "11277.66", "11811.82"], "form": ["10888.72", "11277.66", "11811.82"]},
+          "b4": {"offer": "b4-past", "cost": ["6390.88", "6610.16", "6875.70"], "form_rate": ["88.15", "88.15", "88.15"], "form": ["6611.25", "6611.25", "6611.25"]}
+        },
+        "totals": {"our_cost": ["30237.65", "32842.73", "37145.32"], "form_total": ["30458.02", "32843.82", "36880.87"], "forecast": ["30458.02", "32843.82", "36880.87"]}
+      }
+    },
+    {
+      "id": "markup.on_unit_price",
+      "job": "job-a",
+      "reading": ["R2"],
+      "note": "10.07 x 1.07 = 10.7749, so 10.77. Going through the rounded line cost gives 21.55 / 2 = 10.775, so 10.78.",
+      "set": {"/items/a6/quantity": "2", "/items/a6/offers/0/range": ["7.04", "10.07", "19.04"]},
+      "expect": {
+        "lines": {"a6": {"offer": "a6-guess", "cost": ["14.08", "20.14", "38.08"], "form_rate": ["7.53", "10.77", "20.37"], "form": ["15.06", "21.54", "40.74"]}},
+        "totals": {"our_cost": ["18491.06", "20932.12", "24979.56"], "form_total": ["18797.83", "20649.31", "23400.01"]}
+      }
+    },
+    {"id": "markup.inverted", "job": "job-b", "set": {"/markup": ["0.11", "0.05", "0.16"]}, "expect": {"rejected": "inverted_markup"}},
+    {
+      "id": "line.one_cent_under_limit",
+      "job": "job-c",
+      "set": {"/items/c1/offers/0/range": ["74999.99", "74999.99", "74999.99"]},
+      "expect": {
+        "lines": {"c1": {"offer": "c1-client", "cost": ["74999.99", "74999.99", "74999.99"], "form_rate": ["77999.99", "80999.99", "84749.99"], "form": ["77999.99", "80999.99", "84749.99"]}},
+        "totals": {
+          "form_total": ["115803.99", "134999.99", "165730.31"],
+          "low_bid_line": {"applied": true, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["126226.35", "147149.99", "180646.04"]
+        }
+      }
+    },
+    {
+      "id": "line.one_cent_over_limit",
+      "job": "job-c",
+      "note": "Shown to two places the share is still 60.00 percent. Compare exact cents.",
+      "set": {"/items/c1/offers/0/range": ["75000.01", "75000.01", "75000.01"]},
+      "expect": {
+        "lines": {"c1": {"offer": "c1-client", "cost": ["75000.01", "75000.01", "75000.01"], "form_rate": ["78000.01", "81000.01", "84750.01"], "form": ["78000.01", "81000.01", "84750.01"]}},
+        "totals": {
+          "form_total": ["115804.01", "135000.01", "165730.33"],
+          "low_bid_line": {"applied": false, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["115804.01", "135000.01", "165730.33"]
+        }
+      }
+    },
+    {
+      "id": "line.fixed_sum_not_in_share",
+      "job": "job-c",
+      "reading": ["R9"],
+      "set": {
+        "/items/c1/offers/0/range": ["75000.01", "75000.01", "75000.01"],
+        "/items/c4": {"words": "Buyer's fixed signs sum", "pay": "fixed_sum", "quantity": "1", "unit": "sum", "amount": "10000.00"}
+      },
+      "expect": {
+        "totals": {
+          "form_total": ["125804.01", "145000.01", "175730.33"],
+          "low_bid_line": {"applied": false, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["125804.01", "145000.01", "175730.33"]
+        }
+      }
+    },
+    {
+      "id": "line.fixed_sum_not_raised",
+      "job": "job-c",
+      "reading": ["R10"],
+      "set": {"/items/c4": {"words": "Buyer's fixed signs sum", "pay": "fixed_sum", "quantity": "1", "unit": "sum", "amount": "10000.00"}},
+      "expect": {
+        "totals": {
+          "form_total": ["125804.00", "145000.00", "175730.32"],
+          "low_bid_line": {"applied": true, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["136226.36", "157150.00", "190646.05"]
+        }
+      }
+    },
+    {
+      "id": "line.saved_client_rate_counts",
+      "job": "job-c",
+      "reading": ["R11"],
+      "set": {"/items/c1/offers/0": {"id": "c1-past", "kind": "client_past", "client": "client-cedar", "saved_on": "2031-02-02", "all_in": false, "range": ["75000.01", "75000.01", "75000.01"]}},
+      "expect": {
+        "totals": {
+          "form_total": ["115804.01", "135000.01", "165730.33"],
+          "low_bid_line": {"applied": false, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["115804.01", "135000.01", "165730.33"]
+        }
+      }
+    },
+    {
+      "id": "line.share_uses_our_quantity",
+      "job": "job-c",
+      "reading": ["R12"],
+      "set": {"/items/c2/pay": "measured", "/items/c2/quantity": "300", "/items/c2/unit": "m", "/items/c2/our_quantity/note": "Form says 300, sketch says 400."},
+      "expect": {
+        "lines": {"c2": {"offer": "c2-book", "cost": ["23850.00", "30000.00", "40664.00"], "form_rate": ["68.90", "81.00", "99.89"], "form": ["20670.00", "24300.00", "29967.00"]}},
+        "totals": {
+          "form_total": ["111670.00", "126900.00", "149747.00"],
+          "low_bid_line": {"applied": true, "worth": ["10050.30", "11421.00", "13477.23"]},
+          "forecast": ["121720.30", "138321.00", "163224.23"]
+        }
+      }
+    },
+    {
+      "id": "line.first_day",
+      "job": "job-c",
+      "reading": ["R13"],
+      "set": {"/settings/low_bid_line/in_force_from": "2031-10-15"},
+      "expect": {
+        "totals": {
+          "form_total": ["115804.00", "135000.00", "165730.32"],
+          "low_bid_line": {"applied": true, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["126226.36", "147150.00", "180646.05"]
+        }
+      }
+    },
+    {
+      "id": "line.day_before",
+      "job": "job-c",
+      "reading": ["R13"],
+      "set": {"/settings/low_bid_line/in_force_from": "2031-10-16"},
+      "expect": {"totals": {"form_total": ["115804.00", "135000.00", "165730.32"], "low_bid_line": {"applied": false}, "forecast": ["115804.00", "135000.00", "165730.32"]}}
+    },
+    {
+      "id": "line.last_day",
+      "job": "job-c",
+      "reading": ["R13"],
+      "set": {"/settings/low_bid_line/in_force_until": "2031-10-15"},
+      "expect": {
+        "totals": {
+          "form_total": ["115804.00", "135000.00", "165730.32"],
+          "low_bid_line": {"applied": true, "worth": ["10422.36", "12150.00", "14915.73"]},
+          "forecast": ["126226.36", "147150.00", "180646.05"]
+        }
+      }
+    },
+    {
+      "id": "line.day_after",
+      "job": "job-c",
+      "reading": ["R13"],
+      "set": {"/settings/low_bid_line/in_force_until": "2031-10-14"},
+      "expect": {"totals": {"form_total": ["115804.00", "135000.00", "165730.32"], "low_bid_line": {"applied": false}, "forecast": ["115804.00", "135000.00", "165730.32"]}}
+    },
+    {
+      "id": "line.setting_is_data",
+      "job": "job-c",
+      "set": {"/settings/low_bid_line/rate": "0.04"},
+      "expect": {
+        "totals": {
+          "form_total": ["115804.00", "135000.00", "165730.32"],
+          "low_bid_line": {"applied": true, "worth": ["4632.16", "5400.00", "6629.21"]},
+          "forecast": ["120436.16", "140400.00", "172359.53"]
+        }
+      }
+    },
+    {
+      "id": "line.marine",
+      "job": "job-c",
+      "reading": ["R14"],
+      "set": {"/kind": "marine"},
+      "expect": {"totals": {"form_total": ["115804.00", "135000.00", "165730.32"], "low_bid_line": {"applied": false}, "forecast": ["115804.00", "135000.00", "165730.32"]}}
+    },
+    {
+      "id": "line.part_of_a_job",
+      "job": "job-c",
+      "reading": ["R14"],
+      "set": {"/whole_job": false},
+      "expect": {"totals": {"form_total": ["115804.00", "135000.00", "165730.32"], "low_bid_line": {"applied": false}, "forecast": ["115804.00", "135000.00", "165730.32"]}}
+    },
+    {
+      "id": "range.flat_at_limit",
+      "job": "job-c",
+      "reading": ["R15"],
+      "note": "A range that is three equal numbers is not a range.",
+      "set": {
+        "/markup": ["0.08", "0.08", "0.08"],
+        "/items/c2/our_quantity/range": ["400", "400", "400"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["20000.00", "20000.00", "20000.00"]
+      },
+      "expect": {
+        "totals": {
+          "form_total": ["135000.00", "135000.00", "135000.00"],
+          "low_bid_line": {"applied": true, "worth": ["12150.00", "12150.00", "12150.00"]},
+          "forecast": ["147150.00", "147150.00", "147150.00"],
+          "final": false,
+          "not_final": ["range_too_narrow"],
+          "widen_order": ["c3", "c2"]
+        }
+      }
+    },
+    {
+      "id": "range.flat_one_cent_over",
+      "job": "job-c",
+      "reading": ["R15"],
+      "set": {
+        "/markup": ["0.08", "0.08", "0.08"],
+        "/items/c2/our_quantity/range": ["400", "400", "400"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["20000.00", "20000.00", "20000.00"],
+        "/items/c1/offers/0/range": ["75000.01", "75000.01", "75000.01"]
+      },
+      "expect": {
+        "totals": {
+          "form_total": ["135000.01", "135000.01", "135000.01"],
+          "low_bid_line": {"applied": false, "worth": ["12150.00", "12150.00", "12150.00"]},
+          "forecast": ["135000.01", "135000.01", "135000.01"],
+          "final": true,
+          "not_final": []
+        }
+      }
+    },
+    {
+      "id": "range.two_guesses_biggest_first",
+      "job": "job-c",
+      "reading": ["R15"],
+      "set": {
+        "/markup": ["0.08", "0.08", "0.08"],
+        "/items/c2/our_quantity/range": ["400", "400", "400"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["20000.00", "20000.00", "20000.00"],
+        "/items/c5": {
+          "words": "Wave orange flags",
+          "pay": "lump_sum",
+          "quantity": "1",
+          "unit": "lump sum",
+          "offers": [{"id": "c5-guess", "kind": "guess", "range": ["26000.00", "26000.00", "26000.00"]}]
+        }
+      },
+      "expect": {
+        "totals": {
+          "form_total": ["163080.00", "163080.00", "163080.00"],
+          "low_bid_line": {"applied": true, "worth": ["14677.20", "14677.20", "14677.20"]},
+          "forecast": ["177757.20", "177757.20", "177757.20"],
+          "final": false,
+          "not_final": ["range_too_narrow"],
+          "widen_order": ["c5", "c3", "c2"]
+        }
+      }
+    },
+    {
+      "id": "range.first_line_widened",
+      "job": "job-c",
+      "reading": ["R15"],
+      "note": "Someone saves a wider guess. The high end is now wide enough. The low end is not.",
+      "set": {
+        "/markup": ["0.08", "0.08", "0.08"],
+        "/items/c2/our_quantity/range": ["400", "400", "400"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["12500.00", "20000.00", "36000.00"]
+      },
+      "expect": {
+        "totals": {
+          "form_total": ["126900.00", "135000.00", "152280.00"],
+          "low_bid_line": {"applied": true, "worth": ["11421.00", "12150.00", "13705.20"]},
+          "forecast": ["138321.00", "147150.00", "165985.20"],
+          "final": false,
+          "not_final": ["range_too_narrow"],
+          "widen_order": ["c3", "c2"]
+        }
+      }
+    },
+    {
+      "id": "range.second_line_widened",
+      "job": "job-c",
+      "reading": ["R15"],
+      "note": "Then a wider measured quantity. The likely column never moved.",
+      "set": {
+        "/markup": ["0.08", "0.08", "0.08"],
+        "/items/c2/our_quantity/range": ["350", "400", "480"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["12500.00", "20000.00", "36000.00"]
+      },
+      "expect": {
+        "lines": {"c2": {"offer": "c2-book", "cost": ["26250.00", "30000.00", "36000.00"], "form_rate": ["28350.00", "32400.00", "38880.00"], "form": ["28350.00", "32400.00", "38880.00"]}},
+        "totals": {
+          "form_total": ["122850.00", "135000.00", "158760.00"],
+          "low_bid_line": {"applied": true, "worth": ["11056.50", "12150.00", "14288.40"]},
+          "forecast": ["133906.50", "147150.00", "173048.40"],
+          "final": true,
+          "not_final": []
+        }
+      }
+    },
+    {
+      "id": "range.exactly_at_limits",
+      "job": "job-c",
+      "reading": ["R15"],
+      "set": {
+        "/markup": ["0", "0", "0"],
+        "/items/c2/our_quantity/range": ["400", "400", "400"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["10000.00", "20000.00", "35000.00"],
+        "/settings/low_bid_line/in_force_from": "2032-01-01"
+      },
+      "expect": {
+        "totals": {"form_total": ["115000.00", "125000.00", "140000.00"], "low_bid_line": {"applied": false}, "forecast": ["115000.00", "125000.00", "140000.00"], "final": true, "not_final": []}
+      }
+    },
+    {
+      "id": "range.low_one_cent_narrow",
+      "job": "job-c",
+      "reading": ["R15"],
+      "set": {
+        "/markup": ["0", "0", "0"],
+        "/items/c2/our_quantity/range": ["400", "400", "400"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["10000.01", "20000.00", "35000.00"],
+        "/settings/low_bid_line/in_force_from": "2032-01-01"
+      },
+      "expect": {
+        "totals": {
+          "form_total": ["115000.01", "125000.00", "140000.00"],
+          "low_bid_line": {"applied": false},
+          "forecast": ["115000.01", "125000.00", "140000.00"],
+          "final": false,
+          "not_final": ["range_too_narrow"],
+          "widen_order": ["c3", "c2"]
+        }
+      }
+    },
+    {
+      "id": "range.high_one_cent_narrow",
+      "job": "job-c",
+      "reading": ["R15"],
+      "set": {
+        "/markup": ["0", "0", "0"],
+        "/items/c2/our_quantity/range": ["400", "400", "400"],
+        "/items/c2/offers/0/range": ["75.00", "75.00", "75.00"],
+        "/items/c3/offers/0/range": ["10000.00", "20000.00", "34999.99"],
+        "/settings/low_bid_line/in_force_from": "2032-01-01"
+      },
+      "expect": {
+        "totals": {
+          "form_total": ["115000.00", "125000.00", "139999.99"],
+          "low_bid_line": {"applied": false},
+          "forecast": ["115000.00", "125000.00", "139999.99"],
+          "final": false,
+          "not_final": ["range_too_narrow"],
+          "widen_order": ["c3", "c2"]
+        }
+      }
+    }
+  ],
+  "addenda_guide": "Only the named item changes and the other prices stay current. The job starts priced and accepted as printed. Steps build on each other. addendum changes the issued item. reprice makes a fresh price for the named item as it now stands, after applying set. accept is a person accepting every price that is current at that moment. With no set, a reprice confirms the same offers.",
+  "addenda": [
+    {
+      "id": "addendum.quantity",
+      "job": "job-a",
+      "reading": ["R18"],
+      "note": "Accepting before there is a new price changes nothing. The same 12.35 may be confirmed for 300, but only by a fresh pricing step.",
+      "steps": [
+        {
+          "do": "addendum",
+          "set": {"/items/a4/quantity": "300"},
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "accept",
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "reprice",
+          "item": "a4",
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["3162.00", "3963.00", "5151.00"]}},
+            "totals": {
+              "our_cost": ["21167.98", "25102.98", "31604.48"],
+              "form_total": ["21662.17", "25111.87", "30488.47"],
+              "forecast": ["23386.77", "27146.94", "33007.43"],
+              "final": false,
+              "not_final": ["new_price_not_accepted"]
+            }
+          }
+        },
+        {
+          "do": "accept",
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["3162.00", "3963.00", "5151.00"]}},
+            "totals": {
+              "our_cost": ["21167.98", "25102.98", "31604.48"],
+              "form_total": ["21662.17", "25111.87", "30488.47"],
+              "forecast": ["23386.77", "27146.94", "33007.43"],
+              "final": true,
+              "not_final": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "addendum.unit",
+      "job": "job-a",
+      "reading": ["R18"],
+      "steps": [
+        {
+          "do": "addendum",
+          "set": {"/items/a4/unit": "yd2"},
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "reprice",
+          "set": {"/items/a4/offers/1/range": ["8.25", "10.35", "13.40"]},
+          "item": "a4",
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["1980.00", "2484.00", "3216.00"], "form_rate": ["8.83", "11.07", "14.34"], "form": ["2119.20", "2656.80", "3441.60"]}},
+            "totals": {
+              "our_cost": ["20192.98", "23881.98", "30005.48"],
+              "form_total": ["20619.37", "23805.67", "28779.07"],
+              "forecast": ["22250.11", "25723.18", "31144.19"],
+              "final": false,
+              "not_final": ["new_price_not_accepted"]
+            }
+          }
+        },
+        {
+          "do": "accept",
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["1980.00", "2484.00", "3216.00"], "form_rate": ["8.83", "11.07", "14.34"], "form": ["2119.20", "2656.80", "3441.60"]}},
+            "totals": {
+              "our_cost": ["20192.98", "23881.98", "30005.48"],
+              "form_total": ["20619.37", "23805.67", "28779.07"],
+              "forecast": ["22250.11", "25723.18", "31144.19"],
+              "final": true,
+              "not_final": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "addendum.words",
+      "job": "job-a",
+      "reading": ["R18"],
+      "steps": [
+        {
+          "do": "addendum",
+          "set": {"/items/a4/words": "Roll practice lawn twice"},
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "reprice",
+          "set": {"/items/a4/offers/1/range": ["15.10", "19.95", "25.75"]},
+          "item": "a4",
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["3624.00", "4788.00", "6180.00"], "form_rate": ["16.16", "21.35", "27.55"], "form": ["3878.40", "5124.00", "6612.00"]}},
+            "totals": {
+              "our_cost": ["21836.98", "26185.98", "32969.48"],
+              "form_total": ["22378.57", "26272.87", "31949.47"],
+              "forecast": ["24167.64", "28412.43", "34599.92"],
+              "final": false,
+              "not_final": ["new_price_not_accepted"]
+            }
+          }
+        },
+        {
+          "do": "accept",
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["3624.00", "4788.00", "6180.00"], "form_rate": ["16.16", "21.35", "27.55"], "form": ["3878.40", "5124.00", "6612.00"]}},
+            "totals": {
+              "our_cost": ["21836.98", "26185.98", "32969.48"],
+              "form_total": ["22378.57", "26272.87", "31949.47"],
+              "forecast": ["24167.64", "28412.43", "34599.92"],
+              "final": true,
+              "not_final": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "addendum.client_number_too",
+      "job": "job-a",
+      "reading": ["R18"],
+      "note": "The client's own number gets no exemption.",
+      "steps": [
+        {
+          "do": "addendum",
+          "set": {"/items/a1/quantity": "132"},
+          "expect": {
+            "lines": {"a1": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["16316.98", "20101.98", "26381.48"],
+              "form_total": null,
+              "priced_subtotal": ["16470.97", "19760.47", "24899.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "reprice",
+          "item": "a1",
+          "expect": {
+            "lines": {"a1": {"offer": "a1-client", "cost": ["4686.00", "4686.00", "4686.00"], "form_rate": ["37.99", "37.99", "37.99"], "form": ["5014.68", "5014.68", "5014.68"]}},
+            "totals": {
+              "our_cost": ["21002.98", "24787.98", "31067.48"],
+              "form_total": ["21485.65", "24775.15", "29914.15"],
+              "forecast": ["23194.36", "26779.91", "32381.42"],
+              "final": false,
+              "not_final": ["new_price_not_accepted"]
+            }
+          }
+        },
+        {
+          "do": "accept",
+          "expect": {
+            "lines": {"a1": {"offer": "a1-client", "cost": ["4686.00", "4686.00", "4686.00"], "form_rate": ["37.99", "37.99", "37.99"], "form": ["5014.68", "5014.68", "5014.68"]}},
+            "totals": {
+              "our_cost": ["21002.98", "24787.98", "31067.48"],
+              "form_total": ["21485.65", "24775.15", "29914.15"],
+              "forecast": ["23194.36", "26779.91", "32381.42"],
+              "final": true,
+              "not_final": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "addendum.changed_again_before_accept",
+      "job": "job-a",
+      "reading": ["R18"],
+      "note": "The price made for 300 cannot be accepted for 310.",
+      "steps": [
+        {
+          "do": "addendum",
+          "set": {"/items/a4/quantity": "300"},
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "reprice",
+          "item": "a4",
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["3162.00", "3963.00", "5151.00"]}},
+            "totals": {
+              "our_cost": ["21167.98", "25102.98", "31604.48"],
+              "form_total": ["21662.17", "25111.87", "30488.47"],
+              "forecast": ["23386.77", "27146.94", "33007.43"],
+              "final": false,
+              "not_final": ["new_price_not_accepted"]
+            }
+          }
+        },
+        {
+          "do": "addendum",
+          "set": {"/items/a4/quantity": "310"},
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "accept",
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "addendum.same_number_respelled",
+      "job": "job-a",
+      "reading": ["R18"],
+      "note": "240 and 240.00 are the same quantity.",
+      "steps": [
+        {
+          "do": "addendum",
+          "set": {"/items/a4/quantity": "240.00"},
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2364.00", "2964.00", "3852.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["2529.60", "3170.40", "4120.80"]}},
+            "totals": {
+              "our_cost": ["20576.98", "24361.98", "30641.48"],
+              "form_total": ["21029.77", "24319.27", "29458.27"],
+              "forecast": ["22697.45", "26283.00", "31884.51"],
+              "final": true,
+              "not_final": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "addendum.withdrawn",
+      "job": "job-a",
+      "reading": ["R16", "R18"],
+      "note": "Putting back the exact terms brings back the price accepted for them.",
+      "steps": [
+        {
+          "do": "addendum",
+          "set": {"/items/a4/quantity": "300"},
+          "expect": {
+            "lines": {"a4": {"offer": null, "held": "stale_price", "cost": null, "form_rate": null, "form": null}},
+            "totals": {
+              "our_cost": null,
+              "known_cost": ["18212.98", "21397.98", "26789.48"],
+              "form_total": null,
+              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "forecast": null,
+              "final": false,
+              "not_final": ["stale_price"]
+            }
+          }
+        },
+        {
+          "do": "addendum",
+          "set": {"/items/a4/quantity": "240"},
+          "expect": {
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2364.00", "2964.00", "3852.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["2529.60", "3170.40", "4120.80"]}},
+            "totals": {
+              "our_cost": ["20576.98", "24361.98", "30641.48"],
+              "form_total": ["21029.77", "24319.27", "29458.27"],
+              "forecast": ["22697.45", "26283.00", "31884.51"],
+              "final": true,
+              "not_final": []
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "fault_checks": [
+    {"fault": "Round halves to even", "caught_by": ["job-a", "win.client_below_our_range"]},
+    {"fault": "Cut extra decimals off", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Extend an unrounded form price", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Mark up an unrounded lump cost", "caught_by": ["job-b", "paid.book_no"]},
+    {"fault": "Work the form price back from a rounded line cost", "caught_by": ["markup.on_unit_price"]},
+    {"fault": "Let the client's number move only the likely column", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Pull the client's number into our range", "caught_by": ["job-a", "win.client_below_our_range"]},
+    {"fault": "Leave the client's number out of covered", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Pick the cheapest offer", "caught_by": ["job-a", "win.client_below_our_range"]},
+    {"fault": "Use the book before the client's saved number", "caught_by": ["job-a", "win.client_below_our_range"]},
+    {"fault": "Use a quote before the client's number", "caught_by": ["job-a", "win.client_below_our_range"]},
+    {"fault": "Use an expired quote", "caught_by": ["job-a", "win.client_below_our_range"]},
+    {"fault": "Drop a quote on its last day", "caught_by": ["win.quote_on_last_day"]},
+    {"fault": "Use another job's quote", "caught_by": ["win.quote_for_another_job"]},
+    {"fault": "Use another client's saved number", "caught_by": ["win.past_from_another_client"]},
+    {"fault": "Ignore the age limit", "caught_by": ["win.past_one_day_too_old"]},
+    {"fault": "Take the first of two current quotes", "caught_by": ["win.two_current_quotes"]},
+    {"fault": "Add markup to an all-in number", "caught_by": ["all_in.replaces_build_up", "all_in.lump_ignores_our_quantity"]},
+    {"fault": "Leave an all-in number out of the share", "caught_by": ["all_in.counts_as_client_money"]},
+    {"fault": "Ignore paid_use", "caught_by": ["paid.book_no", "paid.book_unknown"]},
+    {"fault": "Treat unknown rights as yes", "caught_by": ["paid.book_unknown"]},
+    {"fault": "Use a guess on a paid job", "caught_by": ["paid.guess"]},
+    {"fault": "Round our quantity to four places", "caught_by": ["job-b", "all_in.lump_ignores_our_quantity"]},
+    {"fault": "Round our quantity to seven places", "caught_by": ["job-b", "paid.book_no"]},
+    {"fault": "Ignore the low and high quantity", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Cost the work at the buyer's quantity", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Put our quantity on the form", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Always use the default markup", "caught_by": ["job-b", "job-c"]},
+    {"fault": "Read a zero markup as blank", "caught_by": ["markup.client_zero_is_a_number", "range.exactly_at_limits"]},
+    {"fault": "Let each column decide the low-bid line", "caught_by": ["job-c", "all_in.counts_as_client_money"]},
+    {"fault": "List the lines to widen by id", "caught_by": ["range.flat_at_limit", "range.two_guesses_biggest_first"]},
+    {"fault": "Switch the low-bid line off at exactly the cover limit", "caught_by": ["job-c", "line.fixed_sum_not_raised"]},
+    {"fault": "Round the share to two places first", "caught_by": ["line.one_cent_over_limit", "line.fixed_sum_not_in_share"]},
+    {"fault": "Count fixed sums in eligible", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Leave saved client numbers out of covered", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Measure the share at the buyer's quantity", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Apply the low-bid line to fixed sums", "caught_by": ["job-a", "job-b"]},
+    {"fault": "Put the low-bid line in form_total", "caught_by": ["job-a", "job-c"]},
+    {"fault": "Start the setting a day late", "caught_by": ["line.first_day"]},
+    {"fault": "End the setting a day early", "caught_by": ["line.last_day"]},
+    {"fault": "Ignore the setting's dates", "caught_by": ["line.day_before", "line.day_after"]},
+    {"fault": "Write the low-bid rate into the code", "caught_by": ["line.setting_is_data"]},
+    {"fault": "Apply the line to every job", "caught_by": ["line.marine", "line.part_of_a_job"]},
+    {"fault": "Accept a flat range", "caught_by": ["range.flat_at_limit", "range.two_guesses_biggest_first"]},
+    {"fault": "Keep the old price after an addendum", "caught_by": ["addendum.quantity", "addendum.unit"]},
+    {"fault": "Ignore a change of words", "caught_by": ["addendum.words"]},
+    {"fault": "Let the client's number survive an addendum", "caught_by": ["addendum.client_number_too"]},
+    {"fault": "Call a new price final before it is accepted", "caught_by": ["addendum.quantity", "addendum.unit"]}
+  ],
+  "readings": [
+    {
+      "id": "R1",
+      "question": "How do three ranges combine, and which column decides the low-bid line?",
+      "used_here": "All low figures together and all high figures together. The likely column decides once for all three.",
+      "other_reading": "Each column decides for itself."
+    },
+    {
+      "id": "R2",
+      "question": "Does markup go on the rounded line cost or on the unit price?",
+      "used_here": "On the unit price for measured items, because that is what the form asks for. On the rounded cost for lump sums.",
+      "other_reading": "On the rounded cost everywhere, then divide by the quantity."
+    },
+    {"id": "R3", "question": "In date on which day?", "used_here": "Good through valid_until, judged on pricing_date.", "other_reading": "Judged on the day bids close."},
+    {
+      "id": "R4",
+      "question": "What happens to an offer that cannot be used?",
+      "used_here": "It is passed over, named with its reason, and the next offer is tried. This covers a blank number, an expired quote, another job's quote and another client's saved number.",
+      "other_reading": "Stop the job until someone removes it."
+    },
+    {
+      "id": "R5",
+      "question": "How old may a client's saved number be?",
+      "used_here": "No limit unless the job sets one. At the limit it is still good. One day over it is passed over.",
+      "other_reading": "A fixed limit in code."
+    },
+    {
+      "id": "R6",
+      "question": "Which of two current quotes for one item wins?",
+      "used_here": "Neither. The line is held until a person leaves one out.",
+      "other_reading": "The lower, or the newer."
+    },
+    {
+      "id": "R7",
+      "question": "What do an all-in client number's cost and share become?",
+      "used_here": "Its cost is unknown, so our_cost is withheld and known_cost covers the rest. In covered and eligible it counts at its form amount. No case depends on that amount. If nobody said whether markup is inside, the line is held.",
+      "other_reading": "Take the markup back out to get a cost."
+    },
+    {
+      "id": "R8",
+      "question": "Does a paid job fall back to a guess when the book row is not cleared?",
+      "used_here": "No. Neither may be used, so the line is held. An uncleared row that loses to a client number does no harm.",
+      "other_reading": "Allow a marked guess."
+    },
+    {
+      "id": "R9",
+      "question": "Do the buyer's fixed sums count in the share?",
+      "used_here": "No. They are left out of eligible.",
+      "other_reading": "Count every direct cost. The low-bid line would then still apply in this case."
+    },
+    {"id": "R10", "question": "Is the low-bid line worked out on fixed sums too?", "used_here": "No.", "other_reading": "Work it out on the whole form_total."},
+    {"id": "R11", "question": "Does a client's saved number count as the client's own money in the share?", "used_here": "Yes.", "other_reading": "Count only numbers given for this job."},
+    {
+      "id": "R12",
+      "question": "Is the share measured at our quantity or the buyer's?",
+      "used_here": "Ours, because the share is of cost.",
+      "other_reading": "The buyer's. The low-bid line would then be off in this case."
+    },
+    {"id": "R13", "question": "Are the first and last days of the low-bid setting included?", "used_here": "Both are.", "other_reading": "Stop on the last day."},
+    {"id": "R14", "question": "Which jobs take the low-bid line?", "used_here": "Whole civil jobs only.", "other_reading": "Every job."},
+    {
+      "id": "R15",
+      "question": "What does a range that is too narrow do?",
+      "used_here": "The numbers show, the total is not final, and the lines to widen are listed in a fixed order. Nothing is widened by itself and totals are never rescaled. Each width is saved by a person. The three equal figures are fine once covered is strictly more than cover_must_exceed of eligible.",
+      "other_reading": "Widen by saved factors, or refuse the job."
+    },
+    {
+      "id": "R16",
+      "question": "Does putting back the original terms bring back the old price?",
+      "used_here": "Yes, with its acceptance, because the price was made and accepted for exactly those terms.",
+      "other_reading": "Ask for a new acceptance. A record that counts the second change as a new revision would reopen the price."
+    },
+    {"id": "R17", "question": "Does a line priced below cost stop the total?", "used_here": "No. It is listed in below_cost.", "other_reading": "Hold the total until someone signs."},
+    {
+      "id": "R18",
+      "question": "Which prices does an addendum reopen?",
+      "used_here": "Only those of items whose quantity, unit or words changed. The addendum document and its revision are not modelled here.",
+      "other_reading": "Every price in the job, or every price that cites the reissued document."
+    }
+  ],
+  "not_decided_here": [
+    "When a zero price may be used. Here a zero is always rejected, and a blank is passed over.",
+    "Which range limits or age limit a user should choose, and how far each line should be widened.",
+    "The exact covered and eligible amounts when an all-in client number is in the job.",
+    "Whether a new offer that replaces an old one, with no addendum, also needs acceptance before the total is final.",
+    "Whether a change of capitals or spacing in the item's words counts as a change.",
+    "Who may accept a price, and how that is recorded.",
+    "Whether the low-bid line depends on how far along the estimate is.",
+    "What to do when the buyer's fixed sums are so large that no widening can meet the range limits.",
+    "How costs that belong to no pay item are spread, and how a crew build-up becomes a price."
+  ]
+}
