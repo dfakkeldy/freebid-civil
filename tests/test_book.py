@@ -12,18 +12,22 @@ from freebid.codec import decode, digest
 FIXTURE = Path(__file__).with_name("book_examples.json").read_bytes()
 DATA = decode(FIXTURE)
 DEFAULTS = DATA["query_defaults"]
+COMBINED_FIXTURE = Path(__file__).with_name("book_combined_examples.json").read_bytes()
+COMBINED = decode(COMBINED_FIXTURE)
 
 
-def make_book(rows=None, **changes):
-    settings = {key: DATA[key] for key in ("places", "sectors", "firms", "must_state")}
+def make_book(rows=None, data=DATA, **changes):
+    settings = {key: data[key] for key in ("places", "sectors", "firms", "must_state")}
     settings.update(changes)
     if rows is None:
-        rows = DATA["rows"]
-    return Book({key: {**DATA["shared_row_fields"], **row} for key, row in rows.items()},
+        rows = data["rows"]
+    return Book({key: {**data["shared_row_fields"], **row} for key, row in rows.items()},
                 **settings)
 
 
 class IndependentExamples(unittest.TestCase):
+    data = DATA
+
     def test_book(self):
         self.assertEqual(digest(FIXTURE),
                          "865f6f4c996e477ec6bb0b35ae3476a9ecb37f75baa149f190fc619481264fa6")
@@ -50,14 +54,14 @@ class IndependentExamples(unittest.TestCase):
             self.assertCountEqual(actual["warnings"], expected.get("warnings", []))
             if "total" in actual:
                 self.assertEqual(actual["rights"],
-                                 {k: DATA["rows"][k]["paid_use"] for k in expected["rows"]})
+                                 {k: self.data["rows"][k]["paid_use"] for k in expected["rows"]})
         elif actual["status"] != "selected":
             for field in ("amount", "percent", "total", "unit_cost", "added"):
                 self.assertIsNone(actual.get(field), field)
 
     def examples(self, group, evaluate):
         statuses, reasons = Counter(), Counter()
-        for name, case in DATA[group].items():
+        for name, case in self.data[group].items():
             with self.subTest(case=name):
                 actual = evaluate(case)
                 self.compare(actual, case["expect"])
@@ -65,7 +69,7 @@ class IndependentExamples(unittest.TestCase):
                 if "reason" in actual:
                     reasons[actual["reason"]] += 1
         self.assertEqual(dict(cases=sum(statuses.values()), by_status=statuses, by_reason=reasons),
-                         DATA["expected_counts"][group])
+                         self.data["expected_counts"][group])
 
     def test_picks(self):
         book = make_book()
@@ -89,6 +93,28 @@ class IndependentExamples(unittest.TestCase):
         def refuse(case):
             with self.assertRaises(BookError) as error:
                 make_book(case["rows"])
+            return error.exception.details
+
+        self.examples("faulty_books", refuse)
+
+
+class CombinedExamples(IndependentExamples):
+    data = COMBINED
+    test_picks = None
+
+    def test_book(self):
+        self.assertEqual(digest(COMBINED_FIXTURE),
+                         "aeb167b51a4cd7391424fe26f8fdf7d87bb7a4ff107af41bde0897f35cc70b63")
+        self.assertEqual(make_book(data=COMBINED).summary(), COMBINED["rows_expect"])
+
+    def test_costs(self):
+        book = make_book(data=COMBINED)
+        self.examples("costs", lambda case: book.cost(**(COMBINED["query_defaults"] | case["input"])))
+
+    def test_faulty_books(self):
+        def refuse(case):
+            with self.assertRaises(BookError) as error:
+                make_book(case["rows"], data=COMBINED)
             return error.exception.details
 
         self.examples("faulty_books", refuse)

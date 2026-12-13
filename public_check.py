@@ -14,6 +14,7 @@ ARCHIVED = {
 }
 EXAMPLES = {
     b"tests/book_examples.json": "865f6f4c996e477ec6bb0b35ae3476a9ecb37f75baa149f190fc619481264fa6",
+    b"tests/book_combined_examples.json": "aeb167b51a4cd7391424fe26f8fdf7d87bb7a4ff107af41bde0897f35cc70b63",
     b"tests/pricing_examples.json": "481c583c2909ed2a328f74601cd163f47b1a443d83fa6420aa8c0e8db7f47af1",
     b"tests/room_examples.json": "9c28c8c1ba4e1d5277bf4442c442f7723a45d8ed6cbd3c1b886f91aacd563dd1",
     b"tests/identity_examples.json": "324a5e6a4e377ed52f2fdfefd662669d1a2949a153949474e5f15d1480344e9f",
