@@ -309,8 +309,7 @@ class SavedEstimate(unittest.TestCase):
         report = check(record)
         self.assertIs(report["agrees"], False)
         self.assertEqual(report["zero_lines"], [dict(line="line-2", item="1", reason=None, old_note="Old note 2")])
-        self.assertEqual(report["holds"], [dict(item="1", reason="zero_rate_needs_reason_and_review",
-                                               resource="line-2")])
+        self.assertEqual(report["holds"], [dict(item="1", reason="zero_rate_not_reviewed", resource="line-2")])
         self.assertNotIn("Old note", json.dumps(job_from(record)))
         reasons = {"line-2": "Left out of this invented job"}
         report = check(record, zero_reasons=reasons)

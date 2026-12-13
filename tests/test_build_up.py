@@ -383,7 +383,7 @@ class RulesTheFileLeavesThin(Compare):
         self.assertEqual((haul["total"], haul["cost_per_needed_t"]), (["0.03"] * 3, ["1/33"] * 3))
 
     def test_a_zero_rate_needs_a_reason_and_a_review(self):
-        reason = "zero_rate_needs_reason_and_review"
+        reason = "zero_rate_not_reviewed"
         rates = (("3", 0, "operator", "rate_per_hour"), ("4", 3, "pipe", "rate"), ("12", 0, "benches", "rate"),
                  ("7", 3, "biscuit", "stone_per_t"), ("7", 3, "biscuit", "loading_per_t"),
                  ("7", 3, "biscuit", "transport_per_t_km"), ("8", 4, "mix-truck-wait", "terms/rate_per_hour"))
@@ -407,6 +407,7 @@ class RulesTheFileLeavesThin(Compare):
     def test_missing_facts_hold(self):
         for changes, item, reason, name in (
                 ({"/items/4/pay_quantity": None}, "4", "missing_pay_quantity", None),
+                ({"/items/4/pay_quantity": "0"}, "4", "nonpositive_pay_quantity", None),
                 ({"/items/4/activity/quantity": None}, "4", "missing_quantity", None),
                 ({"/items/4/activity": None}, "4", "missing_activity", None),
                 ({"/items/4/activity/production_per_hour": ["15", None, "9"]}, "4", "missing_output", None),
@@ -459,8 +460,7 @@ class RulesTheFileLeavesThin(Compare):
     def test_impossible_values_are_refused(self):
         wait = "/items/8/resources/4/"
         for changes, reason in (
-                ({"/items/4/pay_quantity": "0"}, "nonpositive_quantity"),
-                ({"/items/4/pay_quantity": "-164"}, "nonpositive_quantity"),
+                ({"/items/4/pay_quantity": "-164"}, "negative_charge"),
                 ({"/items/1/pay_quantity": "2"}, "lump_sum_quantity_must_be_one"),
                 ({wait + "terms/block_minutes": "0"}, "nonpositive_quantity"),
                 ({wait + "minutes_each": ["55", "40", "25"]}, "range_inverted"),
@@ -698,9 +698,10 @@ class ReviewFaults(Compare):
         part = price(self.job, held["state"], accept=True)
         self.not_final(part, "held_line")
         change(self.job, {"/items/12/resources/0/rate": rate})
+        # Item 12 had no price while it was held, so its old acceptance is gone.
         result = price(self.job, part["state"])
-        self.assertEqual((result["holds"], result["pending"]), ([], []))
-        self.not_final(result, "whole_job_not_accepted")
+        self.assertEqual((result["holds"], result["pending"]), ([], ["12"]))
+        self.not_final(result, "new_price_not_accepted")
 
     def test_04_the_same_cost_twice_is_not_final(self):
         samples = {"id": "lab", "kind": "unit_cost", "quantity": ["6", "8", "11"], "rate": "143.20"}

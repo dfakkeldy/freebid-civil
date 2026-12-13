@@ -103,8 +103,11 @@ class HeldExamples(unittest.TestCase):
                 with self.subTest(sequence=case["id"], step=number):
                     self.assertIn(step["do"], ("edit", "addendum", "reprice", "accept"))
                     change(job, step.get("set", {}))
-                    result = price(job, state, accept=step["do"] == "accept",
-                                   reprice=[step["item"]] if step["do"] == "reprice" else ())
+                    # An edit is our own reviewed change, so it makes a fresh basis for the items it touches.
+                    # An addendum is the buyer's change, so it does not.
+                    fresh_basis = {"reprice": [step.get("item")], "edit": sorted(
+                        {path.split("/")[2] for path in step.get("set", {}) if path.startswith("/items/")})}
+                    result = price(job, state, accept=step["do"] == "accept", reprice=fresh_basis.get(step["do"], ()))
                     state = result["state"]
                     self.check(result, step["expect"])
 

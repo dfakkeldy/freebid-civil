@@ -11,9 +11,11 @@ the whole job only when nothing is held. After that any different input, even on
 that moves no price, is not final until someone accepts again. Only the order of
 rows and the spelling of a decimal, such as 40 and 40.0, may differ.
 
-A blank fact holds its line. An invalid input raises ValueError and nothing is
-priced. No rate, waste, waiting term, distance or markup has a default. Whether a
-rate may be used on a paid job is not checked here. Neither acceptance nor
+A blank fact holds its line, and an unknown cost holds every shared cost it would
+help to spread. A line that was held needs a new acceptance, even if its old price
+comes back. An invalid input raises ValueError and nothing is priced. No rate,
+waste, waiting term, distance or markup has a default. Whether a rate may be used
+on a paid job is not checked here. Neither acceptance nor
 totals.final grants permission to submit.
 """
 
@@ -26,7 +28,7 @@ from .codec import canonical, digest, require
 from .estimate import _allocate, text
 from .pricing import _fields, _portion
 from .record import _source_index
-from .resources import Hold, cents, money, nonnegative, number, positive, rate
+from .resources import Hold, cents, money, nonnegative, number, positive
 
 
 _SHARED_KINDS = ("hourly", "unit_cost")
@@ -41,15 +43,23 @@ _DECIMALS = frozenset(
     "round_up_to_shifts count rate rate_per_hour burden_rate waste_rate events minutes_each "
     "free_minutes block_minutes distance_km sensitivity_km stone_per_t selection_per_t loading_per_t "
     "transport_per_t_km needed_t loss_rate premium_per_t days hours_per_day".split())
-_PORTIONS = frozenset("burden_rate waste_rate loss_rate".split())
+# What each kind needs, and the reason it gives while that field is blank.
 _RESOURCE_FIELDS = {
-    "hourly": "count rate_per_hour burden_rate",
-    "material": "rate waste_rate",
-    "unit_cost": "quantity rate",
-    "waiting": "events minutes_each terms terms_ref",
-    "delivered": "source_ref distance_ref distance_km stone_per_t selection_per_t "
-                 "loading_per_t transport_per_t_km grades",
+    "hourly": dict(count="missing_amount", rate_per_hour="missing_amount", burden_rate="missing_burden"),
+    "material": dict(rate="missing_amount", waste_rate="missing_waste"),
+    "unit_cost": dict(quantity="missing_amount", rate="missing_amount"),
+    "waiting": dict(events="waiting_time_unknown", minutes_each="waiting_time_unknown",
+                    terms="waiting_terms_unknown", terms_ref="waiting_terms_unknown"),
+    "delivered": dict(grades="missing_quantity", selection_per_t="missing_amount", stone_per_t="missing_amount",
+                      loading_per_t="missing_amount", transport_per_t_km="missing_amount",
+                      source_ref="supply_source_not_supported", distance_ref="haul_distance_not_supported",
+                      distance_km="haul_distance_not_supported"),
 }
+# A zero here is a free gift of work or goods, so it needs a reason and a review.
+_CHARGES = ("rate", "rate_per_hour", "stone_per_t", "loading_per_t", "transport_per_t_km")
+_UNSUPPORTED = ("supply_source_not_supported", "haul_distance_not_supported")
+_RANGES = dict(dict.fromkeys((*_CHARGES, "selection_per_t", "events", "minutes_each"), nonnegative),
+               count=positive, quantity=positive, burden_rate=_portion, waste_rate=_portion)
 
 
 # Reading. A blank becomes None with a reason. Anything invalid raises here,
@@ -89,20 +99,18 @@ def _words(value, field, gaps):
     return _note(gaps, _one(value, lambda v: text(v, field)), "missing_" + field.replace(" ", "_"))
 
 
+def _unit(written):
+    """Read a unit as a person would, so that T, t and t. are the same."""
+    return written and written.casefold().removesuffix(".")
+
+
+def _same_unit(written, *others):
+    return written is not None and _unit(written) in map(_unit, others)
+
+
 def _flag(value, field):
     require(_blank(value) or type(value) is bool, "invalid_" + field)
     return None if _blank(value) else value
-
-
-def _charge(value, row, gaps, reason="missing_amount"):
-    """A zero charge for work or goods needs a reason and a review."""
-    values = _note(gaps, _columns(value, nonnegative), reason)
-    if values and 0 in values:
-        try:
-            rate(dict(row, charge="0"), "charge")
-        except Hold as exc:
-            _note(gaps, None, str(exc))
-    return values
 
 
 def _ref(value, docs):
@@ -130,190 +138,202 @@ def _unique(rows, reason):
     return rows
 
 
-def _read_waiting(row, docs, gaps):
+def _read_terms(value):
     names = "free_minutes charge block_minutes rate_per_hour"
-    terms = dict.fromkeys(names.split()) if _blank(row["terms"]) else row["terms"]
+    terms = dict.fromkeys(names.split()) if _blank(value) else value
     _fields(terms, names)
-    events = _note(gaps, _columns(row["events"], nonnegative), "waiting_time_unknown")
-    minutes = _note(gaps, _columns(row["minutes_each"], nonnegative), "waiting_time_unknown")
-    unknown = "waiting_terms_unknown"
-    ref = _note(gaps, _ref(row["terms_ref"], docs), unknown)
-    free = _note(gaps, _one(terms["free_minutes"], nonnegative), unknown)
-    hourly = _charge(terms["rate_per_hour"], row, gaps, unknown)
-    block = _one(terms["block_minutes"], positive)
-    rule = _note(gaps, _one(terms["charge"], str), unknown)
+    rule, block = _one(terms["charge"], str), _one(terms["block_minutes"], positive)
     require(rule in (None, "started_block", "exact_minutes"), "unknown_charge_rule")
-    if rule == "started_block":
-        _note(gaps, block, unknown)
     require(rule != "exact_minutes" or block is None, "conflicting_waiting_terms")
-    return dict(events=events, minutes=minutes, free=free, block=block, rate=hourly,
-                refs=dict(terms_ref=ref))
+    return dict(free=_one(terms["free_minutes"], nonnegative), rule=rule, block=block,
+                rate=_columns(terms["rate_per_hour"], nonnegative))
 
 
-def _read_delivered(row, docs, gaps):
-    source = _ref(row["source_ref"], docs)
-    road = _ref(row["distance_ref"], docs)
-    distance = _one(row["distance_km"], nonnegative)
-    trials = [] if _blank(row.get("sensitivity_km")) else row["sensitivity_km"]
-    require(isinstance(trials, list), "expected_list")
+def _read_grades(value):
+    if _blank(value):
+        return None
     grades = []
-    unstated = _note(gaps, None if _blank(row["grades"]) else True, "missing_quantity") is None
-    for grade in _unique([] if unstated else row["grades"], "duplicate_grade_id"):
+    for grade in _unique(value, "duplicate_grade_id"):
         _fields(grade, "id needed_t loss_rate premium_per_t premium_includes")
-        inside = _note(gaps, _one(grade["premium_includes"], lambda v: v), "missing_premium_includes")
+        inside = _one(grade["premium_includes"], lambda v: v)
         require(inside in (None, [], ["selection"]), "unknown_premium_part")
-        grades.append(dict(
-            needed=_note(gaps, _columns(grade["needed_t"], positive), "missing_quantity"),
-            loss=_note(gaps, _columns(grade["loss_rate"], _portion), "missing_loss"),
-            premium=_note(gaps, _columns(grade["premium_per_t"], nonnegative), "missing_amount"),
-            includes_selection=bool(inside)))
-    require(grades or unstated, "empty_grades")
-    selection = _columns(row["selection_per_t"], nonnegative)
-    if not all(grade["includes_selection"] for grade in grades):
-        _note(gaps, selection, "missing_amount")
-    unsupported = []
-    _note(unsupported, source, "supply_source_not_supported")
-    if road is None or distance is None:
-        _note(unsupported, None, "haul_distance_not_supported")
-    return dict(stone=_charge(row["stone_per_t"], row, gaps), selection=selection or (0, 0, 0),
-                loading=_charge(row["loading_per_t"], row, gaps),
-                transport=_charge(row["transport_per_t_km"], row, gaps),
-                distance=distance, trials=[(km, nonnegative(km)) for km in trials if not _blank(km)],
-                grades=grades, unsupported=unsupported,
-                refs=dict(source_ref=source, distance_ref=road))
+        grades.append(dict(needed=_columns(grade["needed_t"], positive), loss=_columns(grade["loss_rate"], _portion),
+                           premium=_columns(grade["premium_per_t"], nonnegative), includes=inside,
+                           includes_selection=bool(inside)))
+    require(grades, "empty_grades")
+    return grades
 
 
-def _check_figures(value, field=None):
-    """Refuse an impossible figure on a row whose kind is still blank."""
-    if field in _DECIMALS:
-        _columns(value, _portion if field in _PORTIONS else nonnegative)
-    elif isinstance(value, dict):
-        for key, child in value.items():
-            _check_figures(child, key)
-    elif isinstance(value, list):
-        for child in value:
-            _check_figures(child)
+def _read_trials(value):
+    trials = [] if _blank(value) else value
+    require(isinstance(trials, list), "expected_list")
+    return [(km, nonnegative(km)) for km in trials if not _blank(km)]
 
 
-def _read_resource(row, docs, shared):
-    kind = row.get("kind")
-    if _blank(kind):
-        # Nobody can tell which fields it needs. The ones that are there must still make sense.
-        kinds = _SHARED_KINDS if shared else _RESOURCE_FIELDS
-        names = " ".join(_RESOURCE_FIELDS[name] for name in kinds)
-        _fields(row, "id kind", names + _ZERO + (_TWICE if shared else " sensitivity_km"))
-        _check_figures({key: child for key, child in row.items() if key != "sensitivity_km"})
-        trials = [] if _blank(row.get("sensitivity_km")) else row["sensitivity_km"]
-        require(isinstance(trials, list), "expected_list")
-        for km in trials:
-            _one(km, nonnegative)
-        return dict(id=row["id"], kind=None, gaps=["missing_kind"])
-    require(isinstance(kind, str) and kind in _RESOURCE_FIELDS, "unknown_resource")
-    require(not shared or kind in _SHARED_KINDS, "unsupported_shared_resource")
-    extra = _TWICE if shared else " sensitivity_km" if kind == "delivered" else ""
-    _fields(row, "id kind " + _RESOURCE_FIELDS[kind], _ZERO + extra)
+def _read_field(name, value, docs):
+    """Read one field of a resource. It is read the same way while the kind is still blank."""
+    if name in _RANGES:
+        return _columns(value, _RANGES[name])
+    if name.endswith("_ref"):
+        return _ref(value, docs)
+    if name.endswith("_reviewed"):
+        return _flag(value, name)
+    if name.endswith("_reason"):
+        return _one(value, lambda words: text(words, "reason"))
+    if name == "distance_km":
+        return _one(value, nonnegative)
+    return dict(terms=_read_terms, grades=_read_grades, sensitivity_km=_read_trials)[name](value)
+
+
+def _resource_gaps(kind, seen):
+    """List everything that is open on one resource. Its cost is known only when this is empty."""
+    if kind is None:
+        # Nobody can tell which fields it needs, so no other reason is given.
+        return ["missing_kind"]
     gaps = []
-    if kind == "hourly":
-        result = dict(count=_note(gaps, _columns(row["count"], positive), "missing_amount"),
-                      rate=_charge(row["rate_per_hour"], row, gaps),
-                      burden=_note(gaps, _columns(row["burden_rate"], _portion), "missing_burden"))
-    elif kind == "material":
-        result = dict(rate=_charge(row["rate"], row, gaps),
-                      waste=_note(gaps, _columns(row["waste_rate"], _portion), "missing_waste"))
-    elif kind == "unit_cost":
-        result = dict(quantity=_note(gaps, _columns(row["quantity"], positive), "missing_amount"),
-                      rate=_charge(row["rate"], row, gaps))
-    elif kind == "waiting":
-        result = _read_waiting(row, docs, gaps)
+    terms, grades = seen.get("terms"), seen.get("grades") or []
+    for name, reason in _RESOURCE_FIELDS[kind].items():
+        if name == "selection_per_t" and grades and all(grade["includes_selection"] for grade in grades):
+            continue
+        _note(gaps, seen[name], reason)
+    for grade in grades:
+        for name, reason in (("needed", "missing_quantity"), ("loss", "missing_loss"), ("premium", "missing_amount"),
+                             ("includes", "missing_premium_includes")):
+            _note(gaps, grade[name], reason)
+    if terms and (None in (terms["free"], terms["rate"], terms["rule"])
+                  or terms["rule"] == "started_block" and terms["block"] is None):
+        _note(gaps, None, "waiting_terms_unknown")
+    charges = [seen[name] for name in _CHARGES if name in seen] + [terms and terms["rate"]]
+    if any(values and 0 in values for values in charges) and not (
+            seen.get("zero_rate_reason") and seen.get("zero_rate_reviewed")):
+        gaps.append("zero_rate_not_reviewed")
+    # A supply option shows its first reason, so a blank figure comes before a missing source.
+    return sorted(gaps, key=_UNSUPPORTED.__contains__)
+
+
+def _read_resource(row, docs, kinds, refusal):
+    kind = None if _blank(row.get("kind")) else row["kind"]
+    require(kind is None or (isinstance(kind, str) and kind in _RESOURCE_FIELDS), "unknown_resource")
+    require(kind is None or kind in kinds, refusal)
+    possible = kinds if kind is None else (kind,)
+    names = " ".join(name for one in possible for name in _RESOURCE_FIELDS[one])
+    extra = _ZERO + (_TWICE if kinds is _SHARED_KINDS else "") + (" sensitivity_km" if "delivered" in possible else "")
+    if kind is None:
+        _fields(row, "id kind", names + extra)
     else:
-        result = _read_delivered(row, docs, gaps)
-    for mark in ("zero_rate_reviewed", "same_cost_reviewed"):
-        _flag(row.get(mark), mark)
-    for reason in ("zero_rate_reason", "same_cost_reason"):
-        _one(row.get(reason), lambda words: text(words, "reason"))
-    twice = not _blank(row.get("same_cost_reason")) and row.get("same_cost_reviewed") is True
-    return dict(result, id=row["id"], kind=kind, gaps=gaps, separate=twice)
+        _fields(row, "id kind " + names, extra)
+    seen = {name: _read_field(name, value, docs) for name, value in row.items() if name not in ("id", "kind")}
+    # The arithmetic knows each figure by the first word of its name, such as burden or stone.
+    figures = {name.partition("_")[0]: value for name, value in seen.items()
+               if name in _RANGES or name in ("grades", "distance_km")}
+    if kind == "delivered":
+        figures.update(selection=figures["selection"] or (0, 0, 0), grades=figures["grades"] or [])
+    return dict(figures, **seen.get("terms", {}), id=row["id"], kind=kind, gaps=_resource_gaps(kind, seen),
+                trials=seen.get("sensitivity_km", []),
+                refs={name: ref for name, ref in seen.items() if name.endswith("_ref")},
+                separate=bool(seen.get("same_cost_reason") and seen.get("same_cost_reviewed")))
 
 
-def _read_resources(rows, docs, shared=False):
+def _read_resources(rows, docs, kinds=tuple(_RESOURCE_FIELDS), refusal="unknown_resource"):
     rows = _unique([] if _blank(rows) else rows, "duplicate_resource_id")
-    return [_read_resource(row, docs, shared) for row in rows]
+    return [_read_resource(row, docs, kinds, refusal) for row in rows]
 
 
-def _read_activity(item):
-    """Return the quantity of work, its unit and the hours it takes.
+def _read_activity(item, kinds):
+    """Return the quantity of work, its unit, the hours it takes and what is open about them.
 
     A stated activity or shift must be whole, even on an item with no crew. With a
-    blank left in it nobody could tell whether our quantity differs from the form's."""
-    work, shift, gaps, steps = item.get("activity"), item.get("shift"), [], None
+    blank left in it nobody could tell whether our quantity differs from the form's.
+    Only an output that is left out altogether may stay out, while nothing needs it."""
+    work, shift, gaps, steps = item.get("activity"), item.get("shift"), [], []
     if not _blank(shift):
         _fields(shift, "hours round_up_to_shifts")
         steps = [_one(shift[key], positive) for key in ("hours", "round_up_to_shifts")]
-    broken_shift = "shift" in item and (None in steps if steps else not _blank(work))
+    late = ["missing_shift"] if None in steps or ("shift" in item and not steps and not _blank(work)) else []
     if _blank(work):
-        return dict(quantity=None, unit=None, hours=None, stated=False,
-                    gaps=["missing_shift"] if broken_shift else [])
+        needed = ["missing_activity"] if {"hourly", "material"} & kinds else []
+        return dict(quantity=None, unit=None, hours=None, gaps=needed + late)
     _fields(work, "quantity unit", "production_per_hour production_unit")
     unit = _words(work["unit"], "activity unit", gaps)
     quantity = _note(gaps, _columns(work["quantity"], positive), "missing_quantity")
-    output = _note(gaps, _columns(work.get("production_per_hour"), nonnegative, falling=True), "missing_output")
+    output = _columns(work.get("production_per_hour"), nonnegative, falling=True)
+    if output is None and ("production_per_hour" in work or steps or "hourly" in kinds):
+        gaps.append("missing_output")
     if output and 0 in output:
         gaps.append("zero_output")
-    _one(work.get("production_unit"), lambda written: text(written, "production unit"))
-    if unit is not None and work.get("production_unit", unit) != unit:
+    made = _one(work.get("production_unit"), lambda written: text(written, "production unit"))
+    if "production_unit" in work and (made is None or unit and not _same_unit(made, unit)):
         gaps.append("output_unit_differs")
-    if broken_shift:
-        gaps.append("missing_shift")
+    gaps += late
     hours = None
-    if not gaps:
+    if output and not gaps:
         hours = _hours(quantity, output)
         if steps:
             hours = tuple(_whole_shifts(h, steps[0] * steps[1]) for h in hours)
-    return dict(quantity=quantity, unit=unit, hours=hours, stated=True, gaps=gaps)
+    return dict(quantity=quantity, unit=unit, hours=hours, gaps=gaps)
 
 
 def _included(item):
     return _flag(item["included"], "included")
 
 
+def _chosen_supply(item):
+    """Return the one delivered resource. A blank kind could be another, so then nobody can tell."""
+    supplies = [r for r in item["resources"] if r["kind"] in (None, "delivered")]
+    return supplies[0] if [r["kind"] for r in supplies] == ["delivered"] else None
+
+
 def _read_item(item, docs):
     _fields(item, "allocation_id words pay_quantity unit included price_basis",
             "activity shift resources supply_options imported_amount")
-    blanks = []
-    words, unit = (_words(item[field], field, blanks) for field in ("words", "unit"))
-    quantity = _one(item["pay_quantity"], positive)
-    require(unit != "lump sum" or quantity in (None, 1), "lump_sum_quantity_must_be_one")
-    included = _note(blanks, _included(item), "missing_included")
-    basis = _note(blanks, _one(item["price_basis"], lambda v: v), "missing_price_basis")
+    cost, offer = [], []
+    words, unit = (_words(item[field], field, offer) for field in ("words", "unit"))
+    given = _note(offer, _one(item["pay_quantity"], nonnegative), "missing_pay_quantity")
+    if given == 0:
+        offer.append("nonpositive_pay_quantity")
+    require(not given or given == 1 or not _same_unit(unit, "lump sum"), "lump_sum_quantity_must_be_one")
+    included = _note(cost, _included(item), "missing_included")
+    basis = _note(cost, _one(item["price_basis"], lambda v: v), "missing_price_basis")
     require(basis in (None, "build_up", "imported_all_in"), "unknown_price_basis")
     # An item that may or may not be in the job is held with it, never dropped.
-    result = dict(id=text(item["allocation_id"], "allocation id"), words=words, unit=unit,
-                  quantity=quantity, printed_quantity=item["pay_quantity"], included=included is not False,
-                  basis=basis, blanks=blanks, work=_read_activity(item), resources=[], options=[], amount=None)
+    result = dict(id=text(item["allocation_id"], "allocation id"), words=words, unit=unit, quantity=given or None,
+                  printed_quantity=item["pay_quantity"], included=included is not False, basis=basis,
+                  resources=[], options=[], amount=None)
     if "imported_amount" in item:
         require(basis != "build_up", "mixed_price_basis")
         result["amount"] = _columns(item["imported_amount"], _whole_cents)
     if basis == "imported_all_in":
         # The price covers the whole line. Parts left on the item are ignored.
         require("imported_amount" in item, "missing_imported_amount")
+        _note(offer, result["amount"], "missing_amount")
     else:
         result["resources"] = _read_resources(item.get("resources"), docs)
-        options = _read_resources(item.get("supply_options"), docs)
-        require(all(r["kind"] in (None, "delivered") for r in options)
-                and not {r["id"] for r in options} & {r["id"] for r in result["resources"]},
+        result["options"] = _read_resources(item.get("supply_options"), docs, ("delivered",), "invalid_supply_option")
+        require(not {r["id"] for r in result["options"]} & {r["id"] for r in result["resources"]},
                 "invalid_supply_option")
-        result["options"] = options
+    kinds = {r["kind"] for r in result["resources"]}
+    result["work"] = _read_activity(item, kinds)
+    if basis != "imported_all_in":
+        cost += result["work"]["gaps"]
+        if basis and not kinds:
+            cost.append("missing_build_up")
+        if result["options"] and None not in kinds and not _chosen_supply(result):
+            # Another supply is listed, so one supply must be the chosen one. Nobody has chosen yet.
+            cost.append("unclear_chosen_supply")
+    result["open_cost"] = [dict(reason=reason) for reason in cost] + [
+        dict(reason=reason, resource=r["id"]) for r in result["resources"] for reason in r["gaps"]]
+    result["open_offer"] = offer
     # Keep the place of each reference. The same two sources swapped is a change.
     sources = {r["id"]: {role: ref and [ref, *docs[ref]] for role, ref in r["refs"].items()}
-               for r in result["resources"] if "refs" in r}
-    result["terms"] = digest(dict(words=words, unit=unit, quantity=str(quantity), sources=sources))
+               for r in result["resources"] if r["refs"]}
+    result["terms"] = digest(dict(words=words, unit=_unit(unit), quantity=str(given), sources=sources))
     return result
 
 
 def _read_shared(cost, items, docs):
     _fields(cost, "words covered_by targets targets_checked resources", "days hours_per_day")
-    blanks = []
-    _words(cost["words"], "words", blanks)
+    gaps = []
+    _words(cost["words"], "words", gaps)
     targets = cost["targets"]
     require(isinstance(targets, list), "expected_list")
     require(targets, "empty_target_list")
@@ -322,15 +342,20 @@ def _read_shared(cost, items, docs):
     checked = _flag(cost["targets_checked"], "targets_checked") is True
     cover = cost["covered_by"]
     require(cover is None or (isinstance(cover, str) and cover in items), "unknown_covering_item")
-    resources = _read_resources(cost["resources"], docs, shared=True)
+    resources = _read_resources(cost["resources"], docs, _SHARED_KINDS, "unsupported_shared_resource")
+    if not resources:
+        gaps.append("missing_build_up")
+    for reason in (reason for r in resources for reason in r["gaps"]):
+        _note(gaps, None, reason)
     days = _columns(cost.get("days"), nonnegative)
     daily = _columns(cost.get("hours_per_day"), positive)
-    gaps = []
-    _note(gaps, days, "missing_days")
-    _note(gaps, daily, "missing_hours_per_day")
-    hours = None if gaps else tuple(d * h for d, h in zip(days, daily))
-    return dict(targets=targets, checked=checked, covered_by=cover, blanks=blanks,
-                resources=resources, work=dict(quantity=None, unit=None, hours=hours, gaps=gaps))
+    crew = any(r["kind"] == "hourly" for r in resources)
+    for name, value in (("days", days), ("hours_per_day", daily)):
+        if name in cost or crew:
+            _note(gaps, value, "missing_" + name)
+    hours = None if None in (days, daily) else tuple(d * h for d, h in zip(days, daily))
+    return dict(targets=targets, checked=checked, covered_by=cover, gaps=gaps,
+                resources=resources, work=dict(quantity=None, unit=None, hours=hours))
 
 
 def _read(job):
@@ -353,8 +378,10 @@ def _read(job):
     for key in sorted(fixed, key=_number):
         _fields(fixed[key], "words amount")
         gaps = []
-        sums[key] = dict(words=_words(fixed[key]["words"], "words", gaps), gaps=gaps,
-                         amount=_note(gaps, _one(fixed[key]["amount"], _whole_cents), "missing_amount"))
+        words = _words(fixed[key]["words"], "words", gaps)
+        amount = _note(gaps, _one(fixed[key]["amount"], _whole_cents), "missing_amount")
+        # A held sum has no amount anywhere, even if one was typed.
+        sums[key] = dict(words=words, amount=None if gaps else amount, gaps=gaps)
     shared = {key: _read_shared(row, items, docs)
               for key, row in sorted(_table(job["shared_costs"]).items())}
     exempt = _table(job["takes_no_shared_cost"])
@@ -375,11 +402,6 @@ def _number(key):
 
 def _hours(quantity, output):
     return tuple(q / p for q, p in zip(quantity, output))
-
-
-def _unit(written):
-    """Read a unit as a person would, so that T, t and t. are the same."""
-    return written and written.casefold().rstrip(".")
 
 
 def _whole_shifts(hours, step):
@@ -434,7 +456,7 @@ def _delivered(supply, distance):
 
 def _component(resource, work):
     """Return whole cents for each column, or None while a figure is unknown."""
-    if resource["gaps"] or resource.get("unsupported"):
+    if resource["gaps"]:
         return None
     kind = resource["kind"]
     if kind == "delivered":
@@ -505,69 +527,60 @@ def _exact(values):
     return None if values is None else [str(value) for value in values]
 
 
-# Lines, shared costs and totals. A held line keeps any cost that is known.
+# Verdicts. Each thing is judged once, in the order cost, shared cost, line. A fixed
+# sum is judged as it is read. Whatever is unknown is None from there on, so no
+# later step has to ask again whether something is held.
 
 _HELD = dict(status="held", **dict.fromkeys((
     "direct", "shared", "shared_by_row", "loaded_cost", "markup", "target", "form_rate", "form",
     "variance", "contribution")))
 
 
-def _build(item):
-    """Work out every part that can be known. One gap leaves the direct cost unknown."""
-    work, resources = item["work"], item["resources"]
-    reasons = ([] if resources else ["missing_build_up"]) + work["gaps"]
-    if not work["stated"] and {"hourly", "material"} & {r["kind"] for r in resources}:
-        reasons.append("missing_activity")
-    kinds = [r["kind"] for r in resources]
-    if item["options"] and None not in kinds and kinds.count("delivered") != 1:
-        # Another supply is listed, so one supply must be the chosen one. Without it the stone has no price.
-        reasons.append("unclear_chosen_supply")
-    gaps = [dict(reason=reason) for reason in reasons]
-    parts, waits, loads, trials = {}, {}, {}, []
-    for r in resources:
+def _judge_cost(item):
+    """Return the direct cost, or None while anything behind it is open or it is not ours to know."""
+    if item["open_cost"] or item["basis"] == "imported_all_in":
+        return None
+    return _sum(_component(r, item["work"]) for r in item["resources"])
+
+
+def _view(item):
+    """Show every part that is known, and the trial distances of each haul."""
+    work, waits, loads, trials = item["work"], {}, {}, []
+    parts = {r["id"]: _component(r, work) for r in item["resources"]}
+    for r in item["resources"]:
         key = r["id"]
-        parts[key] = _component(r, work)
-        gaps += [dict(reason=reason, resource=key) for reason in r["gaps"] + r.get("unsupported", [])]
         if r["kind"] == "waiting":
             known = r["events"] is not None and r["minutes"] is not None
             waits[key] = [n * m / 60 for n, m in zip(r["events"], r["minutes"])] if known else None
         if r["kind"] == "delivered" and not r["gaps"]:
-            if not r["unsupported"]:
-                haul = _delivered(r, r["distance"])
-                loads[key] = dict(
-                    needed_t=_exact(haul["needed"]), bought_t=_exact(haul["bought"]),
-                    parts={name: _money(cost) for name, cost in haul["parts"].items()},
-                    total=_money(haul["total"]), cost_per_extra_km=_exact(haul["per_km"]),
-                    cost_per_needed_t=_exact(Fraction(t, 100) / n
-                                             for t, n in zip(haul["total"], haul["needed"])))
-            if r["unsupported"] or r["trials"]:
-                trials.append(dict(
-                    resource=key, chosen=None, cost_per_extra_km=_exact(_delivered(r, 0)["per_km"]),
-                    rows=[dict(distance_km=km, total=_money(_delivered(r, distance)["total"]))
-                          for km, distance in r["trials"]]))
-    direct = _sum(parts.values()) if resources and None not in parts.values() else None
-    view = dict(crew_hours=_exact(work["hours"]), waiting_hours={k: _exact(v) for k, v in waits.items()},
-                delivered=loads, components={k: _money(v) for k, v in parts.items()},
-                direct=_money(direct))
-    return direct, gaps, view, trials
+            haul = _delivered(r, r["distance"])
+            loads[key] = dict(
+                needed_t=_exact(haul["needed"]), bought_t=_exact(haul["bought"]),
+                parts={name: _money(cost) for name, cost in haul["parts"].items()},
+                total=_money(haul["total"]), cost_per_extra_km=_exact(haul["per_km"]),
+                cost_per_needed_t=_exact(Fraction(t, 100) / n for t, n in zip(haul["total"], haul["needed"])))
+        if r["kind"] == "delivered" and (r["gaps"] or r["trials"]) and set(r["gaps"]) <= set(_UNSUPPORTED):
+            trials.append(dict(
+                resource=key, chosen=None, cost_per_extra_km=_exact(_delivered(r, 0)["per_km"]),
+                rows=[dict(distance_km=km, total=_money(_delivered(r, distance)["total"]))
+                      for km, distance in r["trials"]]))
+    return dict(crew_hours=_exact(work["hours"]), waiting_hours={k: _exact(v) for k, v in waits.items()},
+                delivered=loads, components={k: _money(v) for k, v in parts.items()}), trials
 
 
 def _compare(item):
     """Show other supplies beside the chosen one. Never pick the cheapest."""
-    if not item["options"]:
-        return []
-    supplies = [r for r in item["resources"] if r["kind"] == "delivered"]
-    chosen = supplies[0] if len(supplies) == 1 else None
-    current = None if chosen is None else _component(chosen, item["work"])
-    rows = []
+    chosen, work, rows = _chosen_supply(item), item["work"], []
+    current = chosen and _component(chosen, work)
     for option in item["options"]:
-        total = _component(option, item["work"])
-        reason = next(iter(option["gaps"] + option.get("unsupported", [])), None)
-        if reason is None and chosen is None:
+        total, reason = _component(option, work), None
+        if option["gaps"]:
+            reason = option["gaps"][0]
+        elif chosen is None:
             reason = "unclear_chosen_supply"
-        elif reason is None and current is None:
+        elif current is None:
             reason = "chosen_supply_not_priced"
-        elif reason is None and _delivered(option, 0)["needed"] != _delivered(chosen, 0)["needed"]:
+        elif _delivered(option, 0)["needed"] != _delivered(chosen, 0)["needed"]:
             reason = "needed_tonnes_differ"
         row = dict(id=option["id"], compared=reason is None, total=_money(total),
                    less_than_chosen=_money(_less(current, total)) if reason is None else None)
@@ -575,19 +588,13 @@ def _compare(item):
     return rows
 
 
-def _share_out(shared, items, directs, checks):
-    """Hold a whole cost when one target has no direct cost. Never move its share."""
+def _judge_shared(shared, items, directs, checks):
+    """Spread, cover or hold each shared cost. One unknown base holds the whole cost. Never move its share."""
     ready, rows = {}, {}
     for name, cost in shared.items():
         parts = {r["id"]: _component(r, cost["work"]) for r in cost["resources"]}
         amount = _sum(parts.values()) if parts and None not in parts.values() else None
-        reasons = cost["blanks"] + ([] if parts else ["missing_build_up"])
-        for r in cost["resources"]:
-            for reason in r["gaps"]:
-                _note(reasons, None, reason)
-            for reason in cost["work"]["gaps"] if r["kind"] == "hourly" else []:
-                _note(reasons, None, reason)
-        rows[name] = row = dict(amount=amount, status="held", reasons=reasons, shares=None,
+        rows[name] = row = dict(amount=amount, status="held", reasons=list(cost["gaps"]), shares=None,
                                 components={k: _money(v) for k, v in parts.items()}, targets=[])
         if cost["covered_by"] is not None:
             # This only stops the spreading. It never moves the cost into the item.
@@ -595,12 +602,12 @@ def _share_out(shared, items, directs, checks):
             continue
         targets = row["targets"] = _sharers(cost, items)
         if not checks[name]:
-            reasons.append("target_list_not_checked")
+            row["reasons"].append("target_list_not_checked")
         if any(directs[key] is None for key in targets):
-            reasons.append("allocation_base_unknown")
+            row["reasons"].append("allocation_base_unknown")
         elif not targets or 0 in _sum(directs[key] for key in targets):
-            reasons.append("no_positive_base")
-        if not reasons:
+            row["reasons"].append("no_positive_base")
+        if not row["reasons"]:
             ready[name] = amount, {items[key]["id"]: directs[key] for key in targets}
     for name, shares in _spread(ready).items():
         rows[name].update(status="spread", shares={key: shares[items[key]["id"]]
@@ -608,60 +615,50 @@ def _share_out(shared, items, directs, checks):
     return rows
 
 
-def _offer(line, quantity, reasons):
-    """Add the form figures, unless a rate would print as zero."""
-    target, cost = line["target"], line["loaded_cost"]
-    shown = [_form(t, quantity) for t in target]
-    if not all(shown_rate for shown_rate, _ in shown):
-        reasons.append("form_rate_rounds_to_zero")
-        return
-    form = tuple(extension for _, extension in shown)
-    line.update(status="priced", form=form, variance=_less(form, target),
-                form_rate=tuple(r for r, _ in shown),
-                contribution=None if cost is None else _less(form, cost))
-
-
-def _line(item, direct, rows, markup, blocked):
-    """Return the line in cents and any reason of its own for holding it."""
-    line = dict(_HELD, direct=direct)
-    quantity = item["quantity"]
-    reasons = list(item["blanks"])
-    _note(reasons, quantity, "missing_pay_quantity")
-    if item["basis"] == "imported_all_in":
-        _note(reasons, item["amount"], "missing_amount")
-        if rows:
-            reasons.append("imported_price_on_target_list")
-        if not reasons:
-            line["target"] = item["amount"]
-            _offer(line, quantity, reasons)
-        return line, reasons
-    if item["basis"] is None:
-        return line, reasons
-    _note(reasons, markup, "missing_markup")
-    work = item["work"]
-    same_unit = work["unit"] is not None and _unit(work["unit"]) == _unit(item["unit"])
-    if same_unit and quantity is not None and work["quantity"] not in (None, (quantity,) * 3):
+def _judge_line(key, item, direct, spread, exempt, markup):
+    """Return the line in cents and why it can't be offered. It is priced only when nothing is open."""
+    rows = {name: row["shares"] and row["shares"][key] for name, row in spread.items() if key in row["targets"]}
+    line = dict(_HELD, direct=direct, waiting_on=[name for name, share in rows.items() if share is None])
+    reasons, quantity, work = list(item["open_offer"]), item["quantity"], item["work"]
+    imported, differs = item["basis"] == "imported_all_in", False
+    if imported and rows:
+        reasons.append("imported_price_on_target_list")
+    if item["basis"] == "build_up":
+        _note(reasons, markup, "missing_markup")
+        if not rows and not exempt:
+            reasons.append("item_on_no_target_list")
         # Dividing by either quantity is a policy. Show the cost and leave the choice open.
-        reasons.append("our_quantity_differs")
-    if direct is None or any(row["shares"] is None for row in rows.values()):
+        # A stale item has no fresh quantity of ours to compare.
+        differs = (not item["stale"] and _same_unit(work["unit"], item["unit"])
+                   and None not in (quantity, work["quantity"]) and work["quantity"] != (quantity,) * 3)
+        if differs:
+            reasons.append("our_quantity_differs")
+    if direct is not None and (rows or exempt) and not line["waiting_on"]:
+        share = _sum(rows.values()) or (0, 0, 0)
+        loaded = _sum((direct, share))
+        line.update(shared=share, shared_by_row=rows, loaded_cost=loaded)
+        if markup is not None:
+            charge = tuple(map(_markup, direct, share, markup))
+            line.update(markup=charge, target=_sum((loaded, charge)))
+    target = item["amount"] if imported and not item["stale"] else line["target"]
+    if None in (target, quantity) or differs:
         return line, reasons
-    shares = {name: row["shares"][item["number"]] for name, row in rows.items()}
-    share = _sum(shares.values()) or (0, 0, 0)
-    loaded = _sum((direct, share))
-    line.update(shared=share, shared_by_row=shares, loaded_cost=loaded)
-    if markup is None:
-        return line, reasons
-    charge = tuple(map(_markup, direct, share, markup))
-    line.update(markup=charge, target=_sum((loaded, charge)))
-    if not reasons and not blocked:
-        _offer(line, quantity, reasons)
+    shown = [_form(t, quantity) for t in target]
+    if not all(form_rate for form_rate, _ in shown):
+        reasons.append("form_rate_rounds_to_zero")
+    if not reasons and not item["open_cost"]:
+        form = tuple(extension for _, extension in shown)
+        line.update(status="priced", target=target, form=form, variance=_less(form, target),
+                    form_rate=tuple(form_rate for form_rate, _ in shown),
+                    contribution=None if direct is None else _less(form, line["loaded_cost"]))
     return line, reasons
 
 
-def _show(line, view, waiting_on):
-    figures = {name: _money(value) for name, value in line.items() if name not in ("status", "shared_by_row")}
+def _show(line, view):
+    figures = {name: _money(value) for name, value in line.items()
+               if name not in ("status", "shared_by_row", "waiting_on")}
     shares = line["shared_by_row"]
-    return dict(view, status=line["status"], waiting_on=waiting_on, **figures,
+    return dict(view, status=line["status"], waiting_on=line["waiting_on"], **figures,
                 shared_by_row=None if shares is None else {name: _money(v) for name, v in shares.items()})
 
 
@@ -699,10 +696,8 @@ def _buyer_form(items, lines, sums, total):
     rows = [dict(item=key, words=items[key]["words"], quantity=items[key]["printed_quantity"],
                  unit=items[key]["unit"], form_rate=likely(line["form_rate"]), form=likely(line["form"]))
             for key, line in lines.items()]
-    rows += [dict(item=key, words=row["words"], quantity="1", unit="sum",
-                  form_rate=None if row["gaps"] else money(row["amount"]),
-                  form=None if row["gaps"] else money(row["amount"]))
-             for key, row in sums.items()]
+    rows += [dict(item=key, words=row["words"], quantity="1", unit="sum", form_rate=money(row["amount"]),
+                  form=money(row["amount"])) for key, row in sums.items()]
     return dict(rows=rows, total=None if total is None else total[1])
 
 
@@ -745,7 +740,7 @@ def _tonnes_differ(items):
     rows = []
     for key, item in items.items():
         grades = [grade["needed"] for r in item["resources"] if r["kind"] == "delivered" for grade in r["grades"]]
-        if (item["included"] and _unit(item["unit"]) in _TONNES and item["quantity"] is not None
+        if (item["included"] and _same_unit(item["unit"], *_TONNES) and item["quantity"] is not None
                 and grades and None not in grades and _sum(grades) != (item["quantity"],) * 3):
             rows.append(dict(reason="delivered_tonnes_differ", item=key, needed_t=_exact(_sum(grades)),
                              pay_quantity=item["printed_quantity"]))
@@ -866,68 +861,48 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         raise ValueError(str(exc)) from None
     given = digest(_as_given(job))
     terms, accepted, lists = _prior(job, given, items, sums, shared, previous, reprice, recheck, accept)
-    stale = {}
     for key, item in items.items():
-        item["number"] = key
+        item["stale"] = None
         if previous is None or key in reprice:
             terms[item["id"]] = item["terms"]
-        elif item["id"] not in terms:
-            stale[key] = "new_item_needs_reprice"
-        elif terms[item["id"]] != item["terms"]:
-            stale[key] = "stale_basis"
+        elif terms.get(item["id"]) != item["terms"]:
+            item["stale"] = "stale_basis" if item["id"] in terms else "new_item_needs_reprice"
+            item["open_cost"].insert(0, dict(reason=item["stale"]))
     active = {key: item for key, item in items.items() if item["included"]}
     checks = _check_lists(shared, {item["id"] for item in active.values()}, lists, recheck,
                           previous is None)
 
-    holds, directs, views, trials, options, blocked = [], {}, {}, [], [], set()
-    if not active:
-        holds.append(dict(job=job["id"], reason="nothing_included"))
-    if _blank(job["paid"]):
-        holds.append(dict(job=job["id"], reason="missing_paid"))
-    empty = dict.fromkeys(("crew_hours", "waiting_hours", "delivered", "components"))
+    directs = {key: _judge_cost(item) for key, item in active.items()}
+    spread = _judge_shared(shared, items, directs, checks)
+    lines, shown, trials, options = {}, {}, [], []
+    holds = [dict(job=job["id"], reason=reason) for reason, held in
+             (("nothing_included", not active), ("missing_paid", _blank(job["paid"]))) if held]
     for key, item in active.items():
-        directs[key], views[key] = None, dict(empty)
-        if key in stale:
-            holds.append(dict(item=key, reason=stale[key]))
-        elif item["basis"] == "build_up":
-            directs[key], gaps, views[key], rows = _build(item)
-            holds += [dict(item=key, **gap) for gap in gaps]
-            if gaps:
-                blocked.add(key)
-            if "missing_included" in item["blanks"]:
-                directs[key] = None
+        lines[key], reasons = _judge_line(key, item, directs[key], spread, key in exempt, markup)
+        holds += [dict(item=key, **row) for row in item["open_cost"]]
+        holds += [dict(item=key, reason=reason) for reason in reasons]
+        view = dict.fromkeys(("crew_hours", "waiting_hours", "delivered", "components"))
+        if not item["stale"] and item["basis"] != "imported_all_in":
+            # The parts of a stale item belong to its old terms, so they stay hidden.
+            view, rows = _view(item)
             trials += [dict(item=key, **row) for row in rows]
             options += [dict(item=key, **row) for row in _compare(item)]
-
-    spread = _share_out(shared, items, directs, checks)
-    holds += [dict(shared_cost=name, reason=reason) for name, row in spread.items()
-              for reason in row["reasons"]]
+        shown[key] = _show(lines[key], view)
+    holds += [dict(shared_cost=name, reason=reason) for name, row in spread.items() for reason in row["reasons"]]
     holds += [dict(buyer_fixed=key, reason=reason) for key, row in sums.items() for reason in row["gaps"]]
 
-    lines = {}
-    for key, item in active.items():
-        if key in stale:
-            lines[key] = dict(_HELD)
-            continue
-        rows = {name: row for name, row in spread.items() if key in row["targets"]}
-        if item["basis"] == "build_up" and not rows and key not in exempt:
-            holds += [dict(item=key, reason=reason) for reason in (*item["blanks"], "item_on_no_target_list")]
-            lines[key] = dict(_HELD, direct=directs[key])
-            continue
-        lines[key], reasons = _line(item, directs[key], rows, markup, key in blocked)
-        holds += [dict(item=key, reason=reason) for reason in reasons]
-
-    shown = {key: _show(line, views[key], [name for name, row in spread.items()
-                                           if key in row["targets"] and row["shares"] is None])
-             for key, line in lines.items()}
     # A price stays accepted only while its issued terms and every shown figure stay the same.
+    # Whatever is held has no price, so nothing accepted before survives the hold.
+    offers = {("item", items[key]["id"]): (key, line["status"] == "priced" and
+                                           digest(dict(terms=items[key]["terms"], line=shown[key])))
+              for key, line in lines.items()}
+    offers.update({("buyer_fixed", key): (key, row["amount"] is not None and digest(row))
+                   for key, row in sums.items()})
     pending = []
-    offers = {("item", items[key]["id"]): (key, digest(dict(terms=items[key]["terms"], line=shown[key])))
-              for key, line in lines.items() if line["status"] == "priced"}
-    offers.update({("buyer_fixed", key): (key, digest(row)) for key, row in sums.items()
-                   if row["amount"] is not None})
     for name, (key, offer) in offers.items():
-        if accept:
+        if not offer:
+            accepted.pop(name, None)
+        elif accept:
             accepted[name] = offer
         elif accepted.get(name) != offer:
             pending.append(key)
