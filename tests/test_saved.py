@@ -127,9 +127,10 @@ class SavedEstimate(unittest.TestCase):
     def test_worked_out_rows_are_marked(self):
         """The old file has no overhead or price for one item. Those two are worked out."""
         rows = check(load(made_up(**ONE_ITEM)))["rows"]
-        self.assertEqual([(row["field"], row["derived"]) for row in rows[:8]], [
-            ("line-1", False), ("line-2", False), ("item/1", False), ("item/1/op_amt", True),
-            ("item/1/ecp", True), ("direct", False), ("op_amt", False), ("ecp", False)])
+        self.assertEqual([(row["field"], row["scenario"], row["derived"]) for row in rows], [
+            (field, c, derived) for c in COLUMNS for field, derived in (
+                ("line-1", False), ("line-2", False), ("item/1", False), ("item/1/op_amt", True),
+                ("item/1/ecp", True), ("direct", False), ("op_amt", False), ("ecp", False))])
 
     def test_missing_unit_and_quantity_become_a_stated_lump_sum(self):
         record = load(EXAMPLE)
@@ -326,7 +327,7 @@ class SavedEstimate(unittest.TestCase):
                 check(record, zero_reasons={"line-2": words})
 
     def test_other_lines_of_a_held_item_are_still_compared(self):
-        rows = check(load(made_up(**WITH_ZERO)))["rows"]
+        report = check(load(made_up(**WITH_ZERO)))
         expected = []
         for c, a, zero, item, total in (("low", "4", "0", "4", "5"), ("likely", "5", "0", "5", "6"),
                                         ("high", "6", "3", "9", "10")):
@@ -335,7 +336,18 @@ class SavedEstimate(unittest.TestCase):
                          same("line-3", c, "1"), same("item/2", c, "1"), same("item/2/op_amt", c, "0"),
                          same("item/2/ecp", c, "1"),
                          held("direct", c, total), held("op_amt", c, "0"), held("ecp", c, total)]
-        self.check_rows(rows, expected)
+        self.check_rows(report["rows"], expected)
+        # Every held row is listed as a difference too, the cost line included.
+        self.check_rows(report["differences"], [row for row in expected if row[3] is None])
+
+    def test_price_after_tax_is_reported_and_not_rebuilt(self):
+        for c, amount in enumerate(("11 10 10", "10 11 10", "10 10 11")):
+            with self.subTest(column=COLUMNS[c]):
+                report = check(load(made_up(**dict(ONE_ITEM, tap=amount))))
+                self.assertEqual([(row["field"], row["scenario"], Decimal(row["saved_minus_sum"]))
+                                  for row in report["import_differences"]], [("tap", COLUMNS[c], Decimal(1))])
+                self.assertIs(report["agrees"], True)
+                self.assertEqual(report["differences"], [])
 
     def test_item_without_lines_is_held_and_not_taken_as_its_saved_total(self):
         old = dict(EXAMPLE, lines=[row for row in EXAMPLE["lines"] if row["item"] == 2])

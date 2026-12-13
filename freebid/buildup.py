@@ -33,7 +33,7 @@ _SHARED_KINDS = ("hourly", "unit_cost")
 _PARTS = ("stone", "selection", "grade_premium", "loading", "transport")
 _ZERO = " zero_rate_reason zero_rate_reviewed"
 _TWICE = " same_cost_reason same_cost_reviewed"
-_TONNES = ("t", "tonne", "tonnes")
+_TONNES = ("t", "tonne", "tonnes", "metric tonne", "metric tonnes")
 # Lists of rows. The order of any other list means low, likely and high.
 _ROWS = frozenset("sources resources supply_options grades targets sensitivity_km".split())
 _DECIMALS = frozenset(
@@ -41,6 +41,7 @@ _DECIMALS = frozenset(
     "round_up_to_shifts count rate rate_per_hour burden_rate waste_rate events minutes_each "
     "free_minutes block_minutes distance_km sensitivity_km stone_per_t selection_per_t loading_per_t "
     "transport_per_t_km needed_t loss_rate premium_per_t days hours_per_day".split())
+_PORTIONS = frozenset("burden_rate waste_rate loss_rate".split())
 _RESOURCE_FIELDS = {
     "hourly": "count rate_per_hour burden_rate",
     "material": "rate waste_rate",
@@ -182,9 +183,30 @@ def _read_delivered(row, docs, gaps):
                 refs=dict(source_ref=source, distance_ref=road))
 
 
+def _check_figures(value, field=None):
+    """Refuse an impossible figure on a row whose kind is still blank."""
+    if field in _DECIMALS:
+        _columns(value, _portion if field in _PORTIONS else nonnegative)
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            _check_figures(child, key)
+    elif isinstance(value, list):
+        for child in value:
+            _check_figures(child)
+
+
 def _read_resource(row, docs, shared):
     kind = row.get("kind")
     if _blank(kind):
+        # Nobody can tell which fields it needs. The ones that are there must still make sense.
+        kinds = _SHARED_KINDS if shared else _RESOURCE_FIELDS
+        names = " ".join(_RESOURCE_FIELDS[name] for name in kinds)
+        _fields(row, "id kind", names + _ZERO + (_TWICE if shared else " sensitivity_km"))
+        _check_figures({key: child for key, child in row.items() if key != "sensitivity_km"})
+        trials = [] if _blank(row.get("sensitivity_km")) else row["sensitivity_km"]
+        require(isinstance(trials, list), "expected_list")
+        for km in trials:
+            _one(km, nonnegative)
         return dict(id=row["id"], kind=None, gaps=["missing_kind"])
     require(isinstance(kind, str) and kind in _RESOURCE_FIELDS, "unknown_resource")
     require(not shared or kind in _SHARED_KINDS, "unsupported_shared_resource")
@@ -351,6 +373,11 @@ def _hours(quantity, output):
     return tuple(q / p for q, p in zip(quantity, output))
 
 
+def _unit(written):
+    """Read a unit as a person would, so that T, t and t. are the same."""
+    return written and written.casefold().rstrip(".")
+
+
 def _whole_shifts(hours, step):
     return ceil(hours / step) * step
 
@@ -487,6 +514,10 @@ def _build(item):
     reasons = ([] if resources else ["missing_build_up"]) + work["gaps"]
     if not work["stated"] and {"hourly", "material"} & {r["kind"] for r in resources}:
         reasons.append("missing_activity")
+    kinds = [r["kind"] for r in resources]
+    if item["options"] and None not in kinds and kinds.count("delivered") != 1:
+        # Another supply is listed, so one supply must be the chosen one. Without it the stone has no price.
+        reasons.append("unclear_chosen_supply")
     gaps = [dict(reason=reason) for reason in reasons]
     parts, waits, loads, trials = {}, {}, {}, []
     for r in resources:
@@ -604,7 +635,7 @@ def _line(item, direct, rows, markup, blocked):
         return line, reasons
     _note(reasons, markup, "missing_markup")
     work = item["work"]
-    same_unit = work["unit"] is not None and work["unit"] == item["unit"]
+    same_unit = work["unit"] is not None and _unit(work["unit"]) == _unit(item["unit"])
     if same_unit and quantity is not None and work["quantity"] not in (None, (quantity,) * 3):
         # Dividing by either quantity is a policy. Show the cost and leave the choice open.
         reasons.append("our_quantity_differs")
@@ -665,7 +696,8 @@ def _buyer_form(items, lines, sums, total):
                  unit=items[key]["unit"], form_rate=likely(line["form_rate"]), form=likely(line["form"]))
             for key, line in lines.items()]
     rows += [dict(item=key, words=row["words"], quantity="1", unit="sum",
-                  form_rate=money(row["amount"]), form=money(row["amount"]))
+                  form_rate=None if row["gaps"] else money(row["amount"]),
+                  form=None if row["gaps"] else money(row["amount"]))
              for key, row in sums.items()]
     return dict(rows=rows, total=None if total is None else total[1])
 
@@ -683,26 +715,33 @@ def _signoffs(lines):
 
 
 def _same_cost_twice(shared, items):
-    """Find one cost typed both in an item and in a shared cost, also when covered_by was forgotten."""
+    """Find one cost typed both in an item and in a shared cost, also when covered_by was forgotten.
+
+    Goods match with or without their waste, since a lump quantity may hold either."""
     def facts(r, work):
-        if r["gaps"] or r["kind"] not in _SHARED_KINDS:
-            return None
+        if r["gaps"]:
+            return set()
         if r["kind"] == "hourly":
-            return work["hours"] and ("hourly", r["count"], work["hours"], r["rate"])
-        return "unit_cost", r["quantity"], r["rate"]
+            return {("hours", r["count"], work["hours"], r["rate"])} if work["hours"] else set()
+        if r["kind"] == "unit_cost":
+            return {("goods", r["quantity"], r["rate"])}
+        if r["kind"] == "material" and work["quantity"]:
+            bought = tuple(map(_with_waste, work["quantity"], r["waste"]))
+            return {("goods", quantity, r["rate"]) for quantity in (work["quantity"], bought)}
+        return set()
 
     return [dict(reason="same_cost_twice", item=key, resource=own["id"], shared_cost=name, shared_resource=r["id"])
             for name, cost in shared.items() if cost["covered_by"] is None
-            for r in cost["resources"] if facts(r, cost["work"]) and not r["separate"]
+            for r in cost["resources"] if r["kind"] and not r["separate"]
             for key, item in items.items() if item["included"] for own in item["resources"]
-            if facts(own, items[key]["work"]) == facts(r, cost["work"])]
+            if facts(own, item["work"]) & facts(r, cost["work"])]
 
 
 def _tonnes_differ(items):
     rows = []
     for key, item in items.items():
         grades = [grade["needed"] for r in item["resources"] if r["kind"] == "delivered" for grade in r["grades"]]
-        if (item["included"] and item["unit"] in _TONNES and item["quantity"] is not None
+        if (item["included"] and _unit(item["unit"]) in _TONNES and item["quantity"] is not None
                 and grades and None not in grades and _sum(grades) != (item["quantity"],) * 3):
             rows.append(dict(reason="delivered_tonnes_differ", item=key, needed_t=_exact(_sum(grades)),
                              pay_quantity=item["printed_quantity"]))
@@ -752,7 +791,8 @@ def _as_given(value, field=None):
             return str(number(value))
         except Hold:
             # Only a part left on an imported line can reach this. It is ignored but still counts.
-            return value
+            # The mark keeps it apart from a good figure, which is stored as a fraction.
+            return ["not a decimal", value]
     return value
 
 

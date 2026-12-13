@@ -95,7 +95,8 @@ negative rate, raises `ValueError` and prices nothing.
 Waiting time sits beside crew hours and is charged only on stated terms with
 a source. A haul needs a source for both the supply and the distance. Trial
 distances show what another road would cost. They never set a price. Another
-supply is shown for comparison and is never picked for you. `warnings` points out
+supply is shown for comparison and is never picked for you. An item that lists
+another supply must have exactly one chosen supply, or it is held. `warnings` points out
 delivered tonnes that differ from an item paid by the tonne.
 
 Pass the returned `state` to the next call. An addendum holds the items it

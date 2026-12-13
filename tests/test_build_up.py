@@ -733,6 +733,21 @@ class ReviewFaults(Compare):
         self.assertTrue(accepted(job)["totals"]["final"])
         self.refuse("invalid_fields_id", change(fresh(), {"/items/1/resources/0/same_cost_reason": "No"}))
 
+    def test_04_bought_goods_count_as_the_same_cost(self):
+        bench = {"id": "bench", "kind": "material", "rate": "100", "waste_rate": "0"}
+        for waste, quantity in (("0", "5"), ("0.2", "5"), ("0.2", "6")):
+            with self.subTest(waste=waste, quantity=quantity):
+                job = change(fresh(), {
+                    "/items/12/resources/-": dict(bench, waste_rate=waste),
+                    "/shared_costs/testing/resources/-": {"id": "seats", "kind": "unit_cost",
+                                                          "quantity": quantity, "rate": "100"}})
+                if "quantity" not in job["items"]["12"].get("activity", {}):
+                    job["items"]["12"]["activity"] = {"quantity": "5", "unit": "each", "production_per_hour": "1"}
+                result = accepted(job)
+                self.not_final(result, "same_cost_twice")
+                self.assertIn(dict(reason="same_cost_twice", item="12", resource="bench",
+                                   shared_cost="testing", shared_resource="seats"), result["warnings"])
+
     def test_05_a_blank_quantity_never_settles_the_dispute(self):
         work = {"unit": "each", "production_per_hour": "1"}
         for quantity in (["5", None, "6"], None, ["5", "5", ""]):
@@ -916,6 +931,58 @@ class ReviewFaults(Compare):
                                                    needed_t=["643"] * 3, pay_quantity="700")])
         two = next(c for c in DATA["haul_cases"] if c["id"] == "haul.two_grades")["set"]
         self.assertEqual(price(change(fresh(), two))["warnings"], [])
+        for unit in ("Tonnes", "TONNE", "T", "t.", "metric tonnes"):
+            with self.subTest(unit=unit):
+                job = change(fresh(), {"/items/7/pay_quantity": "700", "/items/7/unit": unit,
+                                       "/items/7/activity/quantity": "700"})
+                self.assertEqual([row["reason"] for row in price(job)["warnings"]], ["delivered_tonnes_differ"])
+
+    def test_15_our_quantity_is_compared_however_the_unit_is_typed(self):
+        for unit in ("M2", "m2."):
+            with self.subTest(unit=unit):
+                job = change(fresh(), {"/items/9/activity/quantity": "341", "/items/9/activity/unit": unit})
+                self.assertIn(dict(item="9", reason="our_quantity_differs"), price(job)["holds"])
+
+    def test_16_an_alternative_needs_one_chosen_supply(self):
+        case = next(c for c in DATA["haul_cases"] if c["id"] == "haul.supported_alternative")["set"]
+        job = change(fresh(), case)
+        hold = dict(item="7", reason="unclear_chosen_supply")
+        self.assertNotIn(hold, price(job)["holds"])
+        rows = job["items"]["7"]["resources"]
+        stone = next(r for r in rows if r["kind"] == "delivered")
+        for left in ([r for r in rows if r is not stone], [*rows, dict(stone, id="second")]):
+            with self.subTest(supplies=len(left) - len(rows) + 1):
+                job["items"]["7"]["resources"] = left
+                result = accepted(job)
+                self.assertIn(hold, result["holds"])
+                self.assertIsNone(result["totals"]["form_total"])
+                self.assertFalse(result["totals"]["final"])
+
+    def test_17_a_blank_kind_never_hides_an_impossible_figure(self):
+        base = {"id": "mystery", "kind": None}
+        for figures, reason in (({"rate": "-3"}, "negative_rate"), ({"waste_rate": "1.5"}, None),
+                                ({"rate": ["3", "2", "1"]}, "range_inverted"),
+                                ({"rate_per_hour": "words"}, None), ({"made_up": "3"}, None),
+                                ({"grades": [{"id": "a", "needed_t": "-1"}]}, None)):
+            for place in ("/items/4/resources/-", "/shared_costs/signs/resources/-"):
+                with self.subTest(figures=figures, place=place), self.assertRaises(ValueError):
+                    price(change(fresh(), {place: dict(base, **figures)}))
+        result = price(change(fresh(), {"/items/4/resources/-": dict(base, rate="3", terms=None)}))
+        self.assertIn(dict(item="4", reason="missing_kind", resource="mystery"), result["holds"])
+
+    def test_18_a_held_fixed_sum_prints_no_amount(self):
+        result = price(change(fresh(), {"/buyer_fixed/F1/words": None}))
+        row = next(r for r in result["buyer_form"]["rows"] if r["item"] == "F1")
+        self.assertEqual((row["form_rate"], row["form"]), (None, None))
+
+    def test_19_a_bad_number_never_looks_like_a_good_one(self):
+        imported = next(c for c in DATA["variants"] if c["id"] == "import.all_in")["set"]
+        job = change(fresh(), imported)
+        state = accepted(job)["state"]
+        self.assertTrue(price(job, state)["totals"]["final"])
+        change(job, {"/items/9/resources/0/burden_rate": "47/200"})
+        self.assertFalse(price(job, state)["totals"]["final"])
+        self.refuse("review_changed_inputs", job, state, accept=True)
 
 
 def places(value, path=()):
