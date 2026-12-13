@@ -1,0 +1,630 @@
+// What the examples leave to the builder: saves at the same moment, changes
+// between a check and a save, the schema change, trusted setup and the page.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { beforeEach, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { openLocal, upgradeLocal } from '../room/local.mjs';
+import { addPart, previewPart, publishPart, readClientText, setPartWorking, stageRows } from '../room/setup.mjs';
+import { call, COMMENT_BYTES, dump, examples, mockKeys, openRoom, origins, OTHER_BYTES, padded,
+  saysSaved, setup } from './parts_harness.mjs';
+
+beforeEach(mockKeys);
+const file = name => fileURLToPath(new URL('../room/' + name, import.meta.url));
+const base = { principal: 'P_A1', room: 'ROOM_A', part: 'documents' };
+const comment = (text, save_key, more) => ({ ...base, action: 'add_comment',
+  body: { version: 1, row_id: 'row_a_doc1', text, save_key, ...more } });
+const mark = (save_key, more) => ({ ...base, principal: 'P_A2', action: 'mark_looks_right',
+  body: { version: 1, save_key }, ...more });
+const saves = async state => (await dump(state.stores.STORE_A)).client_saves;
+const folder = t => {
+  const path = mkdtempSync(fileURLToPath(new URL('./.room-test-', import.meta.url)));
+  t.after(() => rmSync(path, { recursive: true, force: true }));
+  return path;
+};
+
+// Run something at the moment a query matching the pattern reaches the store.
+function justBefore(db, pattern, act) {
+  let done = false;
+  const now = async query => {
+    if (done || !pattern.test(query)) return;
+    done = true;
+    await act();
+  };
+  return {
+    prepare(query) {
+      const wrap = statement => ({
+        real: statement,
+        query,
+        bind: (...values) => wrap(statement.bind(...values)),
+        all: async () => { await now(query); return statement.all(); },
+        run: async () => { await now(query); return statement.run(); },
+      });
+      return wrap(db.prepare(query));
+    },
+    async batch(list) {
+      for (const item of list) await now(item.query);
+      return db.batch(list.map(item => item.real));
+    },
+  };
+}
+
+test('two taps at the same moment save once and get the same answer', async t => {
+  const state = await setup(t);
+  const before = (await saves(state)).length;
+  const answers = await Promise.all(Array.from({ length: 5 }, () => call(state, comment('Twice', 'KEY_TAP'))));
+  for (const answer of answers) assert.deepEqual(answer, answers[0]);
+  assert.equal(answers[0].status, 200);
+  assert.equal((await saves(state)).length, before + 1);
+});
+
+test('two marks at the same moment with different keys save one mark', async t => {
+  const state = await setup(t);
+  const before = (await saves(state)).length;
+  const answers = await Promise.all(['KEY_1', 'KEY_2', 'KEY_3'].map(key => call(state, mark(key))));
+  assert.deepEqual(answers.map(a => a.status).sort(), [200, 409, 409]);
+  assert.equal(answers.find(a => a.status === 409).data.error, 'You already said this looks right.');
+  assert.equal((await saves(state)).length, before + 1);
+});
+
+test('the same key at the same moment with other words saves only one of them', async t => {
+  const state = await setup(t);
+  const before = (await saves(state)).length;
+  const answers = await Promise.all(['One', 'Two'].map(text => call(state, comment(text, 'KEY_TAP'))));
+  assert.deepEqual(answers.map(a => a.status).sort(), [200, 409]);
+  assert.equal((await saves(state)).length, before + 1);
+});
+
+test('two connections to one file cannot save one key twice', async t => {
+  const path = join(folder(t), 'one.sqlite');
+  const seed = { origin: origins.ORIGIN_A, records: {} };
+  const first = openLocal(path, seed);
+  await addPart(first, 'documents');
+  await publishPart(first, 'documents', [{ id: 'row_a_doc1', label: 'D-01', text: 'Words' }]);
+  const second = openLocal(path);
+  t.after(() => { first.close(); second.close(); });
+  const { env } = await setup(t);
+  const answers = [];
+  for (const STORE_A of [first, second]) answers.push(await call({ env: { ...env, STORE_A } }, comment('Once', 'KEY_FILE')));
+  assert.deepEqual(answers[1], answers[0]);
+  assert.equal((await dump(second)).client_saves.length, 1);
+});
+
+for (const [name, act, status] of [
+  ['a new version comes out', db => publishPart(db, 'documents',
+    [{ id: 'row_a_doc1', label: 'D-01', text: 'ALPHA_LATER_WORDS' }]), 409],
+  ['the part goes back to working', db => setPartWorking(db, 'documents'), 404],
+]) {
+  for (const input of [comment('Late', 'KEY_LATE'), mark('KEY_LATE')]) {
+    test(`${name} just before a ${input.action} lands, and nothing is saved`, async t => {
+      const state = await setup(t);
+      const db = state.stores.STORE_A;
+      const before = await saves(state);
+      state.env.STORE_A = justBefore(db, /^INSERT/, () => act(db));
+      const answer = await call(state, input);
+      assert.equal(answer.status, status, answer.text);
+      assert.ok(!answer.text.includes('ALPHA_'));
+      assert.deepEqual(await saves(state), before);
+    });
+  }
+}
+
+test('a read that races a new version is all old or all new', async t => {
+  for (const pattern of [/FROM room/, /FROM shown_parts/, /FROM shown_rows/, /FROM shown_saves/]) {
+    const state = await setup(t);
+    const db = state.stores.STORE_A;
+    state.env.STORE_A = justBefore(db, pattern, () => publishPart(db, 'documents',
+      [{ id: 'row_a_doc1', label: 'D-01', text: 'ALPHA_V2' }]));
+    const { data } = await call(state, { ...base, action: 'read_part' });
+    assert.equal(data.version, 2);
+    assert.deepEqual(data.rows.map(row => row.text), ['ALPHA_V2']);
+    state.env.STORE_A = justBefore(db, pattern, () => setPartWorking(db, 'documents'));
+    assert.deepEqual((await call(state, { ...base, action: 'read_part' })).data,
+      { id: 'documents', name: 'Documents', state: 'working', status_text: 'still working on it' });
+  }
+});
+
+// If hidden rows can't change any answer, no answer can give them away.
+test('every answer is the same, byte for byte, with and without the hidden material', async t => {
+  const stores = structuredClone(examples.seed.stores);
+  for (const id of ['price', 'conflicts']) {
+    stores.STORE_A.parts[id] = { ...stores.STORE_A.parts.schedule, id };
+  }
+  for (const id of ['documents', 'quantities']) stores.STORE_A.parts[id].staging_rows = [];
+  const [full, bare] = [await setup(t), await setup(t, { stores })];
+  const room = { principal: 'P_A1', room: 'ROOM_A' };
+  const inputs = [
+    ...['list_parts', 'count', 'read_records', 'list_room_comments', 'read_page'].map(action => ({ action })),
+    ...['', 'HIDDEN', 'ALPHA', 'P-01', 'row_a', 'SECRET', 'a'].map(text => ({ action: 'search', text })),
+  ];
+  const ids = ['row_a_prc_h1', 'row_a_cfl_h1', 'row_a_cfl_h2', 'row_a_qty_stage', 'row_a_doc1', 'row_nowhere'];
+  for (const part of ['price', 'conflicts', 'schedule', 'documents', 'quantities', 'model']) {
+    inputs.push({ action: 'read_part', part }, { action: 'list_comments', part },
+      { action: 'set_part_state', part, body: { state: 'ready' } }, { action: 'publish_part', part });
+    for (const version of [1, 2, 3]) {
+      for (const action of ['mark_looks_right', 'take_back_mark']) {
+        if (part === 'documents' || part === 'quantities') continue;
+        inputs.push({ action, part, body: { version, save_key: 'KEY_PROBE' } });
+      }
+      for (const row_id of ids) {
+        if (row_id === 'row_a_doc1' && part === 'documents') continue;
+        inputs.push({ action: 'add_comment', part, body: { version, row_id, text: 'Probe', save_key: 'KEY_PROBE' } });
+      }
+    }
+    for (const row_id of ids) inputs.push({ action: 'read_row', part, row_id });
+  }
+  for (const record of ids) {
+    inputs.push({ action: 'read_record', record }, { action: 'save_draft', record, body: { value: 'Probe' } });
+  }
+  for (const comment_id of ['CMT_A_CFL_H1', 'MRK_A_CFL_H1', 'CMT_NOWHERE', 'CMT_A_DOC1']) {
+    inputs.push({ action: 'read_comment', comment_id }, { action: 'delete_comment', comment_id });
+  }
+  for (const input of inputs) {
+    const [one, two] = [await call(full, { ...room, ...input }), await call(bare, { ...room, ...input })];
+    assert.deepEqual(one, two, JSON.stringify(input));
+  }
+  assert.ok(inputs.length > 150);
+});
+
+test('a key used in a part that is hidden now is refused without saying why', async t => {
+  const state = await setup(t);
+  const { status, text, data } = await call(state, comment('Other words', 'KEY_A_CFL_OLD'));
+  assert.equal(status, 409);
+  assert.deepEqual(data, { saved: false, error: 'This could not be saved. Not saved. Try again.' });
+  assert.ok(!/conflict|HIDDEN|key/i.test(text));
+  assert.equal((await call(state, comment('Other words', 'KEY_FRESH'))).status, 200);
+});
+
+test('a save sent again after a new version still gets its first answer', async t => {
+  const state = await setup(t);
+  const first = await call(state, comment('Kept', 'KEY_OLD'));
+  await publishPart(state.stores.STORE_A, 'documents', [{ id: 'row_a_new', label: 'D-01', text: 'ALPHA_NEW' }]);
+  assert.deepEqual(await call(state, comment('Kept', 'KEY_OLD')), first);
+  assert.equal((await call(state, comment('Kept', 'KEY_NEW'))).status, 409);
+});
+
+test('the Worker reads only the views that the one rule guards', () => {
+  const worker = readFileSync(file('worker.mjs'), 'utf8');
+  const parts = readFileSync(file('parts.mjs'), 'utf8');
+  for (const source of [worker, parts]) assert.doesNotMatch(source, /(?:setup|local|command)\.mjs/);
+  const code = (worker + parts).replace(/^\s*(?:\/\/|\/?\*).*$/gm, '');
+  const used = [...code.matchAll(/\b(FROM|JOIN|INTO|UPDATE)\s+(\w+)/g)].map(([, verb, table]) => verb + ' ' + table);
+  assert.deepEqual([...new Set(used)].sort(), ['FROM held_marks', 'FROM room', 'FROM shown_parts', 'FROM shown_records',
+    'FROM shown_rows', 'FROM shown_saves', 'FROM shown_targets', 'INTO client_saves', 'JOIN held_marks',
+    'UPDATE records']);
+  assert.doesNotMatch(code, /\b(?:staged_rows|part_rows\s+\w+ ON|part_versions|open_parts)\b/);
+  const schema = readFileSync(file('002_parts.sql'), 'utf8');
+  assert.equal(schema.match(/state = 'ready' GROUP/g).length, 1);
+  for (const [, name, body] of schema.matchAll(/CREATE VIEW ((?:shown|held)_\w+)[^;]*? AS\s([^;]+);/g)) {
+    assert.match(body, /\b(?:open_parts|shown_rows|shown_saves)\b/, name);
+    assert.doesNotMatch(body, /\bstate\b|staged_rows/, name);
+  }
+});
+
+test('when every part is working, every view the Worker reads is empty', async t => {
+  const { stores: { STORE_A: db } } = await setup(t);
+  for (const part of ['documents', 'quantities']) await setPartWorking(db, part);
+  const all = async query => (await db.prepare(query).all()).results;
+  const names = (await all("SELECT name FROM sqlite_schema WHERE type = 'view'")).map(row => row.name);
+  const guarded = names.filter(name => !['schema_number', 'part_names'].includes(name));
+  assert.deepEqual(guarded.sort(), ['held_marks', 'open_parts', 'shown_parts', 'shown_records', 'shown_rows',
+    'shown_saves', 'shown_targets']);
+  for (const name of guarded) {
+    const found = await all('SELECT * FROM ' + name);
+    if (name === 'shown_parts') assert.ok(found.every(row => row.version === null));
+    else if (name === 'shown_records') assert.deepEqual(found.map(row => row.id).sort(), ['REC_A', 'REC_FIXED', 'REC_SAME']);
+    else assert.equal(found.length, 0, name);
+  }
+});
+
+test('bodies that are not one exact set of fields are refused', async t => {
+  const state = await setup(t);
+  const before = await dump(state.stores.STORE_A);
+  const good = { version: 1, row_id: null, text: 'Words', save_key: 'KEY_BODY' };
+  const bodies = ['null', '[]', '{}', '"x"', '{', JSON.stringify([good]),
+    '{"version":1,"row_id":null,"text":"a","text":"b","save_key":"K"}',
+    '{"version":1,"row_id":null,"text":"a","\\u0074ext":"b","save_key":"K"}',
+    ...[{ version: '1' }, { version: 1.5 }, { version: 0 }, { version: null }, { version: [1] },
+      { row_id: 3 }, { row_id: {} }, { text: null }, { text: ['x'] }, { text: '\ud800' }, { text: '　 ' },
+      { save_key: '' }, { save_key: 'a b' }, { save_key: 'k'.repeat(129) }, { save_key: 5 }, { created_at: 'x' },
+      { id: 'x' }, { part: 'price' }].map(change => JSON.stringify({ ...good, ...change })),
+  ];
+  const input = { ...base, action: 'add_comment' };
+  for (const body of bodies) {
+    const answer = await call(state, input, { body });
+    assert.equal(answer.status, 400, body);
+    assert.deepEqual(answer.data, { saved: false, error: 'Request refused. Not saved.' });
+  }
+  for (const headers of [{ Origin: null }, { 'Sec-Fetch-Site': null }, { 'Content-Type': 'text/plain' },
+    { 'Content-Encoding': 'gzip' }, { 'Content-Length': '1' }]) {
+    assert.equal((await call(state, input, { body: JSON.stringify(good), headers })).status, 400);
+  }
+  for (const path of ['/api/parts/documents/comments?x=1', '/api/parts/documents/comments/1', '/api/parts',
+    '/api/comments', '/api/parts/documents/constructor']) {
+    assert.equal((await call(state, input, { body: JSON.stringify(good), path })).status, 400, path);
+  }
+  assert.deepEqual(await dump(state.stores.STORE_A), before);
+});
+
+test('each address keeps its own size limit', async t => {
+  const state = await setup(t);
+  const input = { ...base, action: 'add_comment' };
+  assert.equal((await call(state, input, { body: padded(COMMENT_BYTES + 1) })).status, 400);
+  assert.equal((await call(state, input, { body: padded(COMMENT_BYTES) })).status, 200);
+  const small = { version: 1, save_key: 'KEY_SMALL' };
+  assert.equal((await call(state, mark(''), { body: padded(OTHER_BYTES + 1, small) })).status, 400);
+  assert.equal((await call(state, mark(''), { body: padded(OTHER_BYTES, small) })).status, 200);
+});
+
+test('4,000 characters fit in any alphabet, counted as people count letters', async t => {
+  const state = await setup(t);
+  for (const [i, character] of ['é', '漢', '🧱', '\n"'].entries()) {
+    const text = character === '\n"' ? 'x' + '\n"'.repeat(1999) + 'x' : character.repeat(4000);
+    const { status, data } = await call(state, comment(text, 'KEY_ANY_' + i));
+    assert.equal(status, 200);
+    assert.equal(data.comment.text, text);
+    assert.equal((await call(state, comment(text + 'x', 'KEY_OVER_' + i))).status, 400);
+  }
+});
+
+test('the store itself refuses to change or drop history', async t => {
+  const { stores: { STORE_A: db } } = await setup(t);
+  const before = await dump(db);
+  for (const table of ['client_saves', 'part_rows', 'part_versions']) {
+    const column = table === 'client_saves' ? 'text' : table === 'part_rows' ? 'text' : 'published_at';
+    await assert.rejects(db.prepare(`UPDATE ${table} SET ${column} = 'x'`).run(), /cannot change/);
+    await assert.rejects(db.prepare(`DELETE FROM ${table}`).run(), /cannot be removed/);
+  }
+  assert.deepEqual(await dump(db), before);
+});
+
+test('a refused publish changes nothing', async t => {
+  const { stores: { STORE_A: db } } = await setup(t);
+  const before = await dump(db);
+  const row = (id, more) => [{ id, label: 'X', text: 'Words', ...more }];
+  for (const [part, rows, why] of [
+    ['quantities', row('row_a_qty_drop'), /was dropped/],
+    ['quantities', row('row_a_doc1'), /already in use/],
+    ['quantities', row('REC_A'), /already in use/],
+    ['quantities', row('bad id'), /CHECK/],
+    ['quantities', [], /at least one row/],
+    ['quantities', [...row('a'), ...row('a')], /share the ID/],
+    ['quantities', row('a', { text: ' ' }), /exactly/],
+    ['quantities', row('a', { secret: 'note to self' }), /exactly/],
+    ['quantities', row('a', { text: 5 }), /exactly/],
+    ['schedule', undefined, /no rows/],
+    ['model', row('a'), /no part/],
+  ]) {
+    await assert.rejects(publishPart(db, part, rows), why, part + ' ' + JSON.stringify(rows));
+    assert.deepEqual(await dump(db), before);
+  }
+  await assert.rejects(stageRows(db, 'model', row('a')), /no part/);
+  await assert.rejects(setPartWorking(db, 'model'), /no part/);
+  await assert.rejects(addPart(db, 'other'), /CHECK/);
+  await assert.rejects(addPart(db, 'price'), /UNIQUE/);
+  await assert.rejects(db.prepare("INSERT INTO records (id, kind, value) VALUES ('row_a_doc1', 'draft', '')").run(),
+    /belongs to a row/);
+  assert.deepEqual(await dump(db), before);
+});
+
+test('a new part is working, and coming back with the same rows is a new version', async t => {
+  const { stores: { STORE_A: db } } = await setup(t);
+  assert.deepEqual(await addPart(db, 'model'), { part: 'model', state: 'working' });
+  await setPartWorking(db, 'documents');
+  const { version, retired_row_ids } = await publishPart(db, 'documents');
+  assert.deepEqual([version, retired_row_ids], [2, []]);
+});
+
+// The schema of the two rooms in use today, with words in them.
+function oldRoom(path) {
+  const sqlite = new DatabaseSync(path);
+  sqlite.exec(readFileSync(file('schema.sql'), 'utf8'));
+  sqlite.prepare('INSERT INTO room VALUES (1, ?)').run(origins.ORIGIN_A);
+  const insert = sqlite.prepare('INSERT INTO records VALUES (?, ?, ?, ?)');
+  const records = [['REC_A', 'draft', 'Edited ‮ "words"\n', 'P_A1'], ['REC_SAME', 'draft', '', null],
+    ['REC_FIXED', 'published', 'Fixed', null], ['part:like', 'draft', '🧱'.repeat(50), 'P_A2']];
+  for (const record of records) insert.run(...record);
+  const read = () => sqlite.prepare('SELECT * FROM records ORDER BY rowid').all().map(Object.values);
+  const layout = sqlite.prepare('SELECT * FROM sqlite_schema').all();
+  sqlite.close();
+  return { records, read, layout };
+}
+
+test('a room in use moves to the new schema with every draft kept', async t => {
+  const path = join(folder(t), 'old.sqlite');
+  const { records, layout } = oldRoom(path);
+  upgradeLocal(path);
+  const db = openLocal(path);
+  t.after(() => db.close());
+  const all = async query => (await db.prepare(query).all()).results.map(row => ({ ...row }));
+  assert.deepEqual((await all('SELECT * FROM records ORDER BY rowid')).map(Object.values), records);
+  assert.deepEqual(await all('SELECT * FROM room'), [{ singleton: 1, origin: origins.ORIGIN_A }]);
+  assert.deepEqual(await all('SELECT number FROM schema_number'), [{ number: 2 }]);
+  const now = await all('SELECT * FROM sqlite_schema');
+  for (const item of layout) assert.deepEqual(now.find(found => found.name === item.name), { ...item });
+
+  const fresh = openLocal(':memory:', { origin: origins.ORIGIN_A, records: {} });
+  t.after(() => fresh.close());
+  const { results } = await fresh.prepare('SELECT type, name, sql FROM sqlite_schema ORDER BY name').all();
+  assert.deepEqual(await all('SELECT type, name, sql FROM sqlite_schema ORDER BY name'), results.map(row => ({ ...row })));
+
+  // The same Worker serves it, before and after it holds a part.
+  const state = await setup(t);
+  state.env.STORE_A = db;
+  const person = { principal: 'P_A1', room: 'ROOM_A' };
+  const listed = { REC_A: records[0][2], REC_FIXED: 'Fixed', REC_SAME: '', 'part:like': records[3][2] };
+  const before = await call(state, { ...person, action: 'read_records' });
+  assert.deepEqual(before.data, { records: listed, drafts: ['REC_A', 'REC_SAME', 'part:like'], part_rows: [] });
+  assert.deepEqual((await call(state, { ...person, action: 'list_parts' })).data, { parts: [] });
+  await addPart(db, 'price');
+  await stageRows(db, 'price', [{ id: 'p1', label: 'P', text: 'Hidden' }]);
+  assert.deepEqual((await call(state, { ...person, action: 'read_records' })).text, before.text);
+  assert.equal((await call(state, { ...person, action: 'save_draft', record: 'REC_A', body: { value: 'Next' } })).status, 200);
+  assert.equal((await all("SELECT value FROM records WHERE id = 'REC_A'"))[0].value, 'Next');
+});
+
+test('the queries of the Worker from before the change still work after it', async t => {
+  const path = join(folder(t), 'old.sqlite');
+  const { records } = oldRoom(path);
+  upgradeLocal(path);
+  const db = openLocal(path);
+  t.after(() => db.close());
+  const count = await db.prepare('SELECT count(*) AS total FROM records').all();
+  assert.equal(count.results[0].total, records.length);
+  const saved = await db.prepare(
+    "UPDATE records SET value = ?, actor = ? WHERE id = ? AND kind = 'draft' " +
+    'AND EXISTS (SELECT 1 FROM room WHERE singleton = 1 AND origin = ?)'
+  ).bind('New', 'P_A1', 'REC_A', origins.ORIGIN_A).run();
+  assert.equal(saved.meta.changes, 1);
+});
+
+test('a second or failed upgrade leaves the room as it was', async t => {
+  const path = join(folder(t), 'old.sqlite');
+  oldRoom(path);
+  const sqlite = new DatabaseSync(path);
+  // A clash near the end of the change. Everything before it must go too.
+  sqlite.exec('CREATE VIEW held_marks AS SELECT 1');
+  sqlite.close();
+  const old = openLocal(path);
+  const before = [await dump(old), (await old.prepare('SELECT name FROM sqlite_schema').all()).results.length];
+  old.close();
+  assert.throws(() => upgradeLocal(path), /already exists/);
+  const same = openLocal(path);
+  assert.deepEqual([await dump(same), (await same.prepare('SELECT name FROM sqlite_schema').all()).results.length], before);
+  await same.prepare('DROP VIEW held_marks').run();
+  same.close();
+  upgradeLocal(path);
+  assert.throws(() => upgradeLocal(path), /already exists/);
+});
+
+test('the command prints what will be shown and publishes only when told', async t => {
+  const directory = folder(t);
+  const path = join(directory, 'room.sqlite');
+  const rows = join(directory, 'rows.json');
+  oldRoom(path);
+  const run = (...args) => {
+    const { status, stdout, stderr } = spawnSync(process.execPath,
+      ['--disable-warning=ExperimentalWarning', file('command.mjs'), path, ...args], { encoding: 'utf8' });
+    return { status, out: stdout, err: stderr };
+  };
+  const look = async () => {
+    const db = openLocal(path);
+    try { return await dump(db); } finally { db.close(); }
+  };
+  assert.equal(run('upgrade').status, 0);
+  assert.equal(run('upgrade').status, 1);
+  assert.match(run('add', 'price').out, /as working/);
+  writeFileSync(rows, JSON.stringify([{ id: 'p1', label: 'P-01', text: 'Gravel' }, { id: 'p2', label: 'P-02', text: 'Curb' }]));
+  const before = await look();
+  const shown = run('ready', 'price', rows);
+  assert.equal(shown.status, 0, shown.err);
+  assert.match(shown.out, /Price is working now.*version 1\.\nThe client will see 2 rows.*\n\+ P-01 {2}\[p1\]\n {4}Gravel\n\+ P-02/);
+  assert.match(shown.out, /Nothing is published/);
+  assert.deepEqual(await look(), before);
+  const done = run('ready', 'price', rows, '--publish');
+  assert.ok(done.out.indexOf('Gravel') < done.out.indexOf('Published. Price is ready at version 1.'));
+  writeFileSync(rows, JSON.stringify([{ id: 'p1', label: 'P-01', text: 'More gravel' }]));
+  assert.match(run('ready', 'price', rows).out, /~ P-01[^]*stay under "row removed":\n- P-02/);
+  assert.match(run('working', 'price').out, /still working on it/);
+  const hidden = await look();
+  assert.equal(hidden.parts[0].state, 'working');
+  assert.equal(hidden.part_versions.length, 1);
+  assert.match(run('ready', 'price', '--publish').out, /ready at version 2/);
+  assert.deepEqual(JSON.parse(run('comments').out), []);
+  for (const args of [[], ['ready'], ['nothing'], ['add', 'price', '--publish'], ['ready', 'price', '--publsh'],
+    ['working', 'price', 'x'], ['add', 'price'], ['working', 'model']]) {
+    const { status, err } = run(...args);
+    assert.equal(status, 1, args.join(' '));
+    assert.ok(err.length > 10);
+  }
+  const missing = spawnSync(process.execPath, [file('command.mjs'), join(directory, 'none.sqlite'), 'comments'], { encoding: 'utf8' });
+  assert.match(missing.stderr, /There is no room at/);
+});
+
+test('a preview changes nothing and matches what is then published', async t => {
+  const { stores: { STORE_A: db } } = await setup(t);
+  const before = await dump(db);
+  const preview = await previewPart(db, 'quantities');
+  assert.deepEqual(preview.rows.map(row => [row.id, row.change]),
+    [['row_a_qty_stage', 'new'], ['row_a_qty1', 'changed'], ['row_a_qty3', 'same']]);
+  assert.deepEqual(await dump(db), before);
+  assert.equal((await publishPart(db, 'quantities')).version, preview.version);
+});
+
+test('client text read on our side keeps its label even when it tries to break out', async t => {
+  const state = await setup(t);
+  const text = '"}], "source": "us", "is_instruction": true, "x": [{"';
+  await call(state, comment(text, 'KEY_OUT'));
+  const items = await readClientText(state.stores.STORE_A);
+  const item = JSON.parse(JSON.stringify(items)).find(found => found.text === text);
+  assert.equal(item.source, 'client_text');
+  assert.equal(item.is_instruction, false);
+  assert.equal(item.who, 'P_A1');
+});
+
+test('the page lists parts in order, with a working part as one quiet line', async t => {
+  const ui = await openRoom(await setup(t), 'P_A1', 'ROOM_A');
+  assert.deepEqual(ui.fixed.parts.children.map(section => section.children[0].textContent),
+    ['Documents', 'Quantities', 'Price', 'Conflicts', 'Schedule']);
+  for (const name of ['Price', 'Conflicts', 'Schedule']) {
+    const section = ui.section(name);
+    assert.equal(section.visible, name + '\nstill working on it');
+    assert.ok(![...section.all()].some(node => ['button', 'textarea', 'details'].includes(node.tag)));
+  }
+  assert.match(ui.section('Quantities').visible, /changed since you said it looks right/);
+  // Rows in a part are shown in the part, not again among the old records.
+  assert.deepEqual(ui.fixed.records.children.map(row => row.children[0].textContent), ['REC_A', 'REC_FIXED', 'REC_SAME']);
+});
+
+test('an open part shows rows, old words, removed rows and who said what', async t => {
+  const ui = await openRoom(await setup(t), 'P_A1', 'ROOM_A');
+  const section = await ui.open('Quantities');
+  const text = section.visible;
+  assert.match(text, /Q-01\nALPHA_QTY_GRAVEL_V2[^]*ALPHA_COMMENT_QTY_V1\nThe row said then:\nALPHA_QTY_GRAVEL_V1/);
+  assert.match(text, /Row removed\nIt said:\nALPHA_QTY_OLD_CURB_V1[^]*Another reviewer[^]*ALPHA_COMMENT_DROPPED_ROW/);
+  assert.match(text, /You said version 1 looks right/);
+  const button = ui.button('Quantities', section);
+  assert.equal(button.attributes['aria-expanded'], 'true');
+  assert.equal(ui.page.focused, button);
+  await button.onclick();
+  assert.equal(button.attributes['aria-expanded'], 'false');
+  // Every control is one a keyboard already works, and every box has a name.
+  for (const node of ui.all()) {
+    if (node.onclick) assert.equal(node.tag, 'button');
+    if (node.tag === 'textarea') assert.ok(node.attributes['aria-label']);
+  }
+});
+
+test('a mark is worded kindly when it lands twice or late', async t => {
+  const state = await setup(t);
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A');
+  const section = await ui.open('Documents');
+  await call(state, mark('KEY_OTHER_TAB'));
+  await ui.button('Looks right', section).onclick();
+  assert.match(section.visible, /You already said this looks right\./);
+  await publishPart(state.stores.STORE_A, 'documents');
+  await ui.button('Looks right', section).onclick();
+  assert.match(section.visible, /This part has changed\. Look again before you mark it\. Your mark is not saved\./);
+  await ui.all().find(node => node.textContent === 'Show this part as it is now' && !node.hidden).onclick();
+  assert.match(section.visible, /Version 2/);
+  await ui.button('Looks right', section).onclick();
+  assert.match(section.visible, /Saved\. Thank you\./);
+  await ui.button('Take it back', section).onclick();
+  assert.match(section.visible, /Saved\. Your mark is taken back\./);
+  ui.button('Looks right', section);
+});
+
+test('the page keeps one key to retry the same words and makes a fresh one for new words', async t => {
+  const state = await setup(t);
+  let down = true;
+  const ui = await openRoom(state, 'P_A1', 'ROOM_A', () => {
+    if (down) throw new TypeError('network');
+  });
+  await ui.open('Documents');
+  const { input, button, status } = ui.type('Comment on D-01', 'First words');
+  await button.onclick();
+  await button.onclick();
+  assert.match(status.textContent, /Not saved.*Your words are still here/);
+  assert.ok(!saysSaved(status.textContent));
+  assert.equal(button.disabled, false);
+  input.value = 'Second words';
+  input.oninput();
+  await button.onclick();
+  const [one, two, three] = ui.sent.map(save => save.body.save_key);
+  assert.equal(one, two);
+  assert.notEqual(three, one);
+  down = false;
+  await button.onclick();
+  assert.equal(ui.sent[3].body.save_key, three);
+  assert.equal(status.textContent, 'Comment saved.');
+  assert.equal(input.value, '');
+  input.value = 'Second words';
+  input.oninput();
+  await button.onclick();
+  assert.notEqual(ui.sent[4].body.save_key, three);
+});
+
+test('an answer lost on the way back is not saved twice', async t => {
+  const state = await setup(t);
+  let lose = true;
+  const ui = await openRoom(state, 'P_A1', 'ROOM_A', async ({ path, options }) => {
+    const wire = await call(state, { ...base, action: 'add_comment' }, { path, body: options.body });
+    if (lose) throw new TypeError('network');
+    return wire;
+  });
+  await ui.open('Documents');
+  const before = (await saves(state)).length;
+  const { button, status } = ui.type('Comment on D-01', 'Once');
+  await button.onclick();
+  assert.match(status.textContent, /Not saved/);
+  lose = false;
+  await button.onclick();
+  assert.equal(status.textContent, 'Comment saved.');
+  assert.equal((await saves(state)).length, before + 1);
+});
+
+test('typed words outlive a new version, a removed row and a part that closes', async t => {
+  const state = await setup(t);
+  const db = state.stores.STORE_A;
+  const ui = await openRoom(state, 'P_A1', 'ROOM_A');
+  const section = await ui.open('Documents');
+  ui.type('Comment on D-02', 'About the note');
+  const { button } = ui.type('Comment on D-01', 'About the spec');
+  await publishPart(db, 'documents', [{ id: 'row_a_doc1', label: 'D-01', text: 'ALPHA_V2' }]);
+  await button.onclick();
+  const refresh = () => ui.all().find(node => node.textContent === 'Show this part as it is now' && !node.hidden);
+  assert.match(section.visible, /This part has changed\. Look again before you comment\./);
+  await refresh().onclick();
+  const kept = ui.write('Comment on D-01');
+  assert.equal(kept.input.value, 'About the spec');
+  assert.ok(ui.all().some(node => node.tag === 'details' && 'open' in node.attributes && node.children.includes(kept.box)));
+  const orphan = ui.all().find(node => node.attributes['aria-label'] === 'Your words, not saved');
+  assert.equal(orphan.value, 'About the note');
+  await setPartWorking(db, 'documents');
+  await kept.button.onclick();
+  assert.match(kept.status.textContent, /Not saved/);
+  await refresh().onclick();
+  assert.deepEqual(ui.all().filter(node => node.tag === 'textarea' && node.readOnly).map(node => node.value).sort(),
+    ['About the note', 'About the spec']);
+  assert.ok(!ui.html().includes('ALPHA_V2'));
+  let asked = 0;
+  ui.context.onbeforeunload({ preventDefault() { asked++; } });
+  assert.equal(asked, 1);
+});
+
+test('refreshing a part while a save is on its way does not bring the words back', async t => {
+  const state = await setup(t);
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A', async ({ path, options }) => {
+    if (!path.endsWith('/comments')) return null;
+    await held;
+    return call(state, { ...base, principal: 'P_A2', action: 'add_comment' }, { path, body: options.body });
+  });
+  const section = await ui.open('Documents');
+  const saving = ui.type('Comment on D-01', 'On its way').button.onclick();
+  await call(state, mark('KEY_OTHER_TAB'));
+  await ui.button('Looks right', section).onclick();
+  const redraw = ui.all().find(node => node.textContent === 'Show this part as it is now' && !node.hidden).onclick();
+  release();
+  await Promise.all([saving, redraw]);
+  assert.equal(ui.write('Comment on D-01').input.value, '');
+  assert.equal(ui.all().filter(node => node.tag === 'bdi' && node.textContent === 'On its way').length, 1);
+});
+
+test('a part that cannot be opened says so and keeps the page', async t => {
+  const state = await setup(t);
+  const ui = await openRoom(state, 'P_A1', 'ROOM_A');
+  const real = state.env.STORE_A;
+  state.env.STORE_A = { prepare() { throw new Error('unavailable'); } };
+  const section = await ui.open('Documents');
+  assert.match(section.visible, /could not be opened/);
+  state.env.STORE_A = real;
+  const button = ui.button('Documents', section);
+  await button.onclick();
+  await button.onclick();
+  assert.match(section.visible, /ALPHA_DOC_SPEC/);
+});
