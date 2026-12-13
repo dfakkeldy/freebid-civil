@@ -134,8 +134,21 @@ assert.equal(changes.items[0].pull_requests.length,0);
 assert.ok(changes.items[0].marked_done);
 assert.equal(changes.items[1].title,"Reopened | next");
 assert.equal(changes.items[1].marked_done,false);
+const outOfOrder = tracker.registerFromIssue({number:1,body:[header,reopened,row].join("\n")});
+assert.equal(outOfOrder.items.length,1);
+assert.equal(outOfOrder.items[0].marked_done,false);
+const prefixed = tracker.registerFromIssue({number:1,body:header+"\n"+row.replace("[#5","Reopened [#5")});
+assert.equal(prefixed.items[0].pull_requests[0],5);
 tracker.render({...tracker.workSnapshot(changes),status:"current"},evidence,"missing");
 assert.ok(nodes.changes.textContent.includes("Repository created"));
+assert.equal(nodes.work.textContent,"1 of 2 marked done");
+const pending = {...tracker.workSnapshot(changes),status:"current",as_of:1};
+tracker.render(pending,{...evidence,status:"current",as_of:1},"merged");
+assert.equal(nodes.changes.children[0].children[2].className,"warn");
+for (const [w,p] of [["stale","current"],["current","stale"]]) {
+  tracker.render({...pending,status:w},{...evidence,status:p,as_of:1},"merged");
+  assert.notEqual(nodes.changes.children[0].children[2].className,"warn");
+}
 
 const newRegister = {...tracker.workSnapshot({number:1,items:[
   {key:"NEW",marked_done:true,pull_requests:[44]}]}),status:"current",as_of:3};
