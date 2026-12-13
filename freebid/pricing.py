@@ -375,9 +375,14 @@ class PricingState:
 
 
 def _binding(shared, scope, key, item, line, old, fresh, accept):
-    """Recompute on offer changes. Require a fresh basis on changes to issued terms."""
+    """Refresh offers automatically. Issued terms and measurements require repricing."""
     terms = {k: v for k, v in item.items() if k != "offers"}
     terms["quantity"] = str(positive(item["quantity"]))
+    if "amount" in terms:
+        terms["amount"] = str(positive(item["amount"]))
+    if "our_quantity" in terms:
+        measure = item["our_quantity"]
+        terms["our_quantity"] = dict(measure, range=[str(positive(v)) for v in measure["range"]])
     issued = digest(dict(scope=scope, terms=terms))
     offers = sorted(item.get("offers", []), key=lambda row: row["id"])
     basis = digest(dict(shared=shared, item=key, issued=issued, offers=offers))

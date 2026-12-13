@@ -403,3 +403,29 @@ class PricingChecks(unittest.TestCase):
         job = schedule()
         job["items"]["x"]["offers"] = []
         self.assertIsNone(price(job)["totals"]["known_cost"])
+
+    def test_equivalent_amounts_keep_their_basis(self):
+        job = schedule()
+        job["items"]["y"] = dict(words="Fixed amount", pay="fixed_sum", unit="lot",
+                                 quantity="1", amount="2500.00")
+        job["items"]["x"]["our_quantity"] = dict(range=["1", "1.25", "2"], label="INFERRED",
+                                                 note="Includes the extension")
+        before = reviewed(job)
+        for pointer, value in (("/items/y/amount", "2500"), ("/items/x/quantity", "1.00"),
+                               ("/items/x/our_quantity/range", ["1.0", "1.250", "2.000"])):
+            with self.subTest(field=pointer):
+                changed = deepcopy(job)
+                apply_changes(changed, {pointer: value})
+                after = price(changed, before["state"])
+                self.assertEqual(after["lines"], before["lines"])
+                self.assertEqual(after["totals"], before["totals"])
+                self.assertEqual(after["pending"], [])
+        for pointer, key, value in (("/items/y/amount", "y", "2500.01"),
+                                     ("/items/x/our_quantity/range/1", "x", "1.26")):
+            changed = deepcopy(job)
+            apply_changes(changed, {pointer: value})
+            stale = price(changed, before["state"])
+            self.assertEqual(stale["lines"][key]["held"], "stale_price")
+            refreshed = price(changed, stale["state"], reprice=[key])
+            self.assertEqual(refreshed["pending"], [key])
+            self.assertFalse(refreshed["totals"]["final"])

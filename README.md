@@ -52,7 +52,9 @@ Keep the returned `state` and pass it to `price` on the next edit. Use
 a [saved record](RECORD.md) first. Retain the unbound job for each new
 revision. When a measurement is recorded, supply it as the likely value of
 `our_quantity`. A missing or conflicting measurement stops binding.
-A changed issued item needs repricing and a separate acceptance step.
+Changing an issued item or its measurement needs repricing and separate
+acceptance. Equivalent decimal spellings preserve the price on an unchanged
+source revision. A new offer recalculates the draft for review.
 Changing the whole scope revision reopens every item. A narrow range lists the items to revisit and
 stays provisional. The caller must verify the sources, supply the policy and
 decide who may accept a draft.
