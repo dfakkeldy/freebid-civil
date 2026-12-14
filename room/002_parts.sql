@@ -31,13 +31,14 @@ CREATE TABLE IF NOT EXISTS staged_rows (
   PRIMARY KEY (part, id)
 ) STRICT;
 
--- What was published, kept for good.
+-- What was published, kept for good. WITHOUT ROWID, because a hidden row number
+-- would be a second way for INSERT OR REPLACE to land on an old row.
 CREATE TABLE IF NOT EXISTS part_versions (
   part TEXT NOT NULL REFERENCES parts (id),
   version INTEGER NOT NULL CHECK (version >= 1),
   published_at TEXT NOT NULL,
   PRIMARY KEY (part, version)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS part_rows (
   part TEXT NOT NULL,
@@ -48,7 +49,7 @@ CREATE TABLE IF NOT EXISTS part_rows (
   text TEXT NOT NULL,
   PRIMARY KEY (part, version, id),
   FOREIGN KEY (part, version) REFERENCES part_versions (part, version)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS part_rows_by_id ON part_rows (id);
 
 -- Everything a client saves in a part: comments, marks and marks taken back.

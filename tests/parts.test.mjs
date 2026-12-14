@@ -286,6 +286,10 @@ test('the store refuses to write over history with REPLACE or an upsert', async 
   const state = await setup(t);
   const { STORE_A: db } = state.stores;
   const before = await dump(db);
+  // A hidden row number would be one more way to land on an old row.
+  for (const table of ['part_versions', 'part_rows']) {
+    await assert.rejects(async () => db.prepare(`SELECT rowid FROM ${table}`).all(), /no such column/);
+  }
   for (const [table, keep] of [['client_saves', ['seq']], ['client_saves', ['id']],
     ['client_saves', ['actor', 'save_key']], ['part_versions', ['part', 'version']],
     ['part_rows', ['part', 'version', 'id']]]) {
@@ -398,9 +402,13 @@ test('every read checks that a part is open before it looks at rows or saves in 
     for (const [at, step] of results.entries()) {
       if (!/^(?:SCAN|SEARCH) (?:s|r|later|part_rows|client_saves)\b/.test(step.detail)) continue;
       if (/autoindex_client_saves_\d \((?:id=\?|actor=\? AND save_key=\?)\)/.test(step.detail)) continue;
+      // Beside the step that lists the saves that may be seen, s is that list, not the table.
+      if (/^(?:SCAN s|SEARCH s USING AUTOMATIC)\b/.test(step.detail) && results.slice(0, at)
+        .some(found => found.parent === step.parent && found.detail === 'MATERIALIZE shown_saves')) continue;
       looked++;
       const opened = results.slice(0, at).some(found => found.parent === step.parent && /^(?:SCAN|SEARCH) p\b/.test(found.detail));
-      if (!opened) bad.push(query.slice(0, 90) + '\n' + results.map(found => `  ${found.parent} ${found.detail}`).join('\n'));
+      // It must also look up that part alone. Reading the whole table would meet what is hidden in the others.
+      if (!opened || !/^SEARCH .*\((?:part|id)=\?/.test(step.detail)) bad.push(query.slice(0, 90) + '\n' + results.map(found => `  ${found.parent} ${found.detail}`).join('\n'));
     }
   }
   assert.ok(looked > 10);
@@ -1151,4 +1159,125 @@ test('a publish or a withdrawal while the page loads never mixes two moments', a
     assert.deepEqual(ui.fixed.records.children.map(row => row.children[0].textContent), ['REC_A', 'REC_FIXED', 'REC_SAME']);
     assert.doesNotMatch(ui.html(), /ALPHA_QTY|row_a_/);
   }
+});
+
+test('a withdrawal hides the part even when a newer read fails', async t => {
+  const state = await setup(t);
+  const slowMark = late();
+  const slowRead = late();
+  let reads = 'plain';
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A', async ({ path, options }) => {
+    const marks = /looks-right$/.test(path);
+    const save = () => call(state, { ...base, principal: 'P_A2', action: marks ? 'mark_looks_right' : 'add_comment' },
+      { path, body: options.body });
+    if (marks) return slowMark.hold(save);
+    const wire = await save();
+    await setPartWorking(state.stores.STORE_A, 'documents');
+    return wire;
+  },
+  (path, ask) => {
+    if (reads === 'late') return slowRead.hold(ask);
+    if (reads === 'down') throw new TypeError('network');
+    return null;
+  });
+  const section = await ui.open('Documents');
+  const marking = ui.button('Looks right', section).onclick();
+  await slowMark.reached;
+  // The comment lands, and then the part is withdrawn before the page reads it again.
+  reads = 'late';
+  const { button } = ui.type('Comment on D-01', 'Landed');
+  const saving = button.onclick();
+  await slowRead.reached;
+  reads = 'down';
+  slowMark.release();
+  await marking;
+  slowRead.release();
+  await saving;
+  hidden(section);
+  assert.doesNotMatch(ui.html(), /ALPHA_DOC|ALPHA_COMMENT_DOC/);
+});
+
+test('the receipt for one comment never speaks for the next one', async t => {
+  for (const [next, says] of [['fails', /^Not saved/], ['is only typed', /^Not saved yet\.$/]]) {
+    const state = await setup(t);
+    const slow = late();
+    let hold = false;
+    let down = false;
+    const ui = await openRoom(state, 'P_A1', 'ROOM_A', () => { if (down) throw new TypeError('network'); },
+      (path, ask) => hold ? slow.hold(ask) : null);
+    await ui.open('Documents');
+    const { button, input, status } = ui.type('Comment on D-01', 'First');
+    hold = true;
+    const first = button.onclick();
+    await slow.reached;
+    down = true;
+    input.value = 'Second';
+    input.oninput();
+    if (next === 'fails') await button.onclick();
+    assert.match(status.textContent, says);
+    slow.release();
+    await first;
+    assert.match(status.textContent, says, next);
+    assert.ok(!saysSaved(status.textContent));
+    assert.equal(input.value, 'Second');
+    assert.deepEqual((await saves(state)).filter(row => /First|Second/.test(row.text)).map(row => row.text), ['First']);
+  }
+});
+
+test('a withdrawn part does not bring back receipts for comments saved before', async t => {
+  const state = await setup(t);
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A');
+  const section = await ui.open('Documents');
+  for (const name of ['Comment on D-01', 'Comment on D-02']) await ui.type(name, 'Words').button.onclick();
+  await setPartWorking(state.stores.STORE_A, 'documents');
+  await ui.button('Looks right', section).onclick();
+  assert.equal(section.visible, 'Documents\nstill working on it');
+});
+
+test('a mark that answers late says what became of it', async t => {
+  const state = await setup(t);
+  const slow = late();
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A', ({ path, options }) =>
+    slow.hold(() => call(state, { ...base, principal: 'P_A2', action: 'mark_looks_right' }, { path, body: options.body })));
+  const section = await ui.open('Documents');
+  const marking = ui.button('Looks right', section).onclick();
+  await slow.reached;
+  await publishPart(state.stores.STORE_A, 'documents');
+  // Close it and open it again.
+  await ui.open('Documents');
+  await ui.open('Documents');
+  slow.release();
+  await marking;
+  assert.match(section.visible, /Version 2/);
+  assert.match(section.visible, /Your mark on version 1 was saved\. This part has changed since\./);
+  assert.doesNotMatch(section.visible, /taken back/);
+});
+
+test('a part closed while its mark is taken back does not say it is marked', async t => {
+  const state = await setup(t);
+  await call(state, mark('KEY_BEFORE'));
+  const slow = late();
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A', ({ path, options }) =>
+    slow.hold(() => call(state, { ...base, principal: 'P_A2', action: 'take_back_mark' }, { path, body: options.body })));
+  const section = await ui.open('Documents');
+  const marking = ui.button('Take it back', section).onclick();
+  await slow.reached;
+  await ui.button('Documents', section).onclick();
+  assert.match(section.visible, /you said it looks right/);
+  slow.release();
+  await marking;
+  assert.equal(section.visible, 'Documents\nready to look at');
+});
+
+test('what was said about a mark goes when a later read says otherwise', async t => {
+  const state = await setup(t);
+  await call(state, mark('KEY_BEFORE'));
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A');
+  const section = await ui.open('Documents');
+  await ui.button('Take it back', section).onclick();
+  assert.match(section.visible, /Your mark is taken back/);
+  await call(state, mark('KEY_OTHER_TAB'));
+  await ui.type('Comment on D-01', 'Words').button.onclick();
+  assert.match(section.visible, /You said this looks right\./);
+  assert.doesNotMatch(section.visible, /taken back\./);
 });

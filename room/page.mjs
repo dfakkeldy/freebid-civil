@@ -152,7 +152,7 @@ function boxFor(view, id) {
   const look = lookButton(view, why => {
     status.textContent = why + (input.value ? ' Your words are still here, not saved.' : '');
   });
-  const box = { view, element, input, status, look, placed: false, saving: false, attempt: null };
+  const box = { view, element, input, status, look, placed: false, saving: false, attempt: null, tries: 0, landing: false };
   box.lock = () => {
     input.readOnly = box.saving || !box.placed;
     button.disabled = box.saving;
@@ -177,10 +177,11 @@ function placeBox(view, id, name) {
   return box.element;
 }
 
-// Unsaved words with no row to go to now stay on the page, below the rest.
+// Unsaved words with no row to go to now stay on the page, below the rest. So
+// does the receipt of a save that is just ending. An older receipt does not.
 function keepWords(view, why) {
   const kept = [...boxes.values()].filter(box => box.view === view && !box.placed &&
-    (box.input.value || box.status.textContent));
+    (box.input.value || box.landing));
   for (const box of kept) {
     box.input.setAttribute('aria-label', 'Your words, not saved');
     box.look.hidden = true;
@@ -208,6 +209,7 @@ async function saveComment(view, box, row_id) {
   if (box.attempt?.text !== text) box.attempt = { text, key: crypto.randomUUID(), unsure: null };
   const { attempt } = box;
   const { version } = view.part;
+  const turn = ++box.tries;
   const sendFor = async version => {
     const answer = await send('/api/parts/' + view.id + '/comments', { version, row_id, text, save_key: attempt.key });
     if (answer.unsure) attempt.unsure = version;
@@ -230,11 +232,16 @@ async function saveComment(view, box, row_id) {
   status.textContent = answer.saved ? 'Comment saved.' : answer.why + ' Your words are still here.';
   box.look.hidden = answer.status !== 409;
   box.lock();
-  await afterSave(view, answer, box.look, more => { status.textContent = 'Comment saved.' + more; });
+  box.landing = answer.saved;
+  // By the time the part is read again the box may hold new words, or a newer try.
+  await afterSave(view, answer, box.look, () => turn === box.tries && !input.value,
+    more => { status.textContent = 'Comment saved.' + more; });
+  if (turn === box.tries) box.landing = false;
 }
 
-// A receipt says only that the store has it. What is true now is read again.
-async function afterSave(view, answer, look, say) {
+// A receipt says only that the store has it. What is true now is read again. It
+// speaks only while it is the latest word: current says nothing newer happened.
+async function afterSave(view, answer, look, current, say) {
   if (answer.status === 404) {
     clearPart(view, 'This is no longer here.');
     await refresh(view, true);
@@ -243,6 +250,7 @@ async function afterSave(view, answer, look, say) {
   headline(view);
   if (!answer.saved || view.body.hidden) return;
   const outcome = await refresh(view);
+  if (!current()) return 'old';
   // Said again after the read, which may have drawn the part afresh.
   say(outcome === 'changed' ? ' This part has changed since you opened it.' :
     outcome === 'failed' ? ' The page could not show it yet.' : '');
@@ -273,6 +281,9 @@ function markArea(view) {
   history.append(make('summary', 'Who said what, and when'), acts);
   let attempt = null;
   let saving = false;
+  let tries = 0;
+  // Whether the status tells of a mark that was saved. A later read may know better.
+  let told = false;
   function show(fresh) {
     const { part } = view;
     button.textContent = part.you_marked ? 'Take it back' : 'Looks right';
@@ -282,7 +293,7 @@ function markArea(view) {
       part.changed_since_you_marked ? 'This part has changed since you said it looks right.' : '';
     line.hidden = !line.textContent;
     if (fresh) look.hidden = true;
-    if (fresh && !saving) status.textContent = '';
+    if ((fresh || told) && !saving) status.textContent = '';
     history.hidden = !part.marks.length;
     acts.replaceChildren(...part.marks.map(mark => make('p', who(mark) +
       (mark.action === 'looks_right' ? ' said version ' + mark.version + ' looks right, ' :
@@ -292,24 +303,33 @@ function markArea(view) {
     const { version, you_marked } = view.part;
     const action = you_marked ? 'take-back' : 'looks-right';
     if (attempt?.action !== action || attempt.version !== version) attempt = { action, version, key: crypto.randomUUID() };
+    const turn = ++tries;
     saving = button.disabled = true;
+    told = false;
     look.hidden = true;
     status.textContent = 'Saving…';
     const answer = await send('/api/parts/' + view.id + '/' + action, { version, save_key: attempt.key });
     saving = button.disabled = false;
     if (answer.saved || answer.status === 409) attempt = null;
+    told = answer.saved;
     status.textContent = answer.saved ? 'Saved.' : answer.why;
     look.hidden = answer.status !== 409;
     if (answer.saved) {
       // Say nothing about the mark until it has been read again.
       if (view.part) view.part = { ...view.part, you_marked: false, changed_since_you_marked: false };
+      else view.note = 'ready to look at';
       line.hidden = button.hidden = true;
     }
-    const outcome = await afterSave(view, answer, look, more => { status.textContent = 'Saved.' + more; });
+    const outcome = await afterSave(view, answer, look, () => turn === tries,
+      more => { status.textContent = 'Saved.' + more; });
     if (outcome !== 'shown') return;
+    const { part } = view;
+    const marked = part.you_marked || part.changed_since_you_marked;
     status.textContent = you_marked ?
-      view.part.you_marked ? 'Saved. You said it looks right again after that.' : 'Saved. Your mark is taken back.' :
-      view.part.you_marked ? 'Saved. Thank you.' : 'Your mark was saved, and was taken back after that.';
+      marked ? 'Saved. You said it looks right again after that.' : 'Saved. Your mark is taken back.' :
+      part.you_marked && part.version === version ? 'Saved. Thank you.' :
+      marked ? 'Your mark on version ' + version + ' was saved. This part has changed since.' :
+      'Your mark was saved, and was taken back after that.';
   };
   area.append(line, button, status, look, history);
   return { area, show };
@@ -413,8 +433,10 @@ function showAsWorking(view, why) {
 }
 
 /**
- * Read a part again and show it. Only the newest read counts. One that started
- * before it, so also before the last save ended, is dropped when it answers.
+ * Read a part again and show it. Only the newest read may show anything. One that
+ * started before it, so also before the last save ended, is dropped when it answers.
+ * But if it says the part was withdrawn, and no newer read has shown the part since,
+ * the part is hidden at once.
  * Open is true when the person asked to see the part as it is now. Otherwise a
  * newer version is only pointed out, never swapped in under what they are doing.
  */
@@ -422,10 +444,11 @@ async function refresh(view, open = false) {
   view.opening ||= open;
   const turn = ++view.turn;
   const { status, answer } = await ask('/api/parts/' + view.id);
-  if (turn !== view.turn) return 'old';
+  const withdrawn = status === 404 || (status === 200 && answer.state === 'working');
+  if (turn !== view.turn && !(withdrawn && turn > view.settled)) return 'old';
   const opening = view.opening;
-  view.opening = false;
-  if (status === 404 || (status === 200 && answer.state === 'working')) {
+  if (turn === view.turn) view.opening = false;
+  if (withdrawn) {
     showAsWorking(view, status === 404 ? 'This is not here now.' : answer.status_text);
     return 'gone';
   }
@@ -440,6 +463,7 @@ async function refresh(view, open = false) {
       (status === 403 ? 'Your sign-in may have run out. Sign in again in another tab, then try again.' : 'Please try again.'), again);
     return 'failed';
   }
+  view.settled = turn;
   if (opening || !view.part) drawPart(view, answer);
   else if (answer.version !== view.part.version) return 'changed';
   else {
@@ -460,7 +484,7 @@ async function openPart(view) {
 
 function closePart(view) {
   // A read on its way must not fill a closed part.
-  view.turn++;
+  view.settled = ++view.turn;
   view.opening = false;
   unfold(view, false);
   headline(view);
@@ -472,7 +496,7 @@ function closePart(view) {
 function showPart(listed, section) {
   const view = { id: listed.id, name: listed.name, section, title: make('h2'), button: makeButton(listed.name, 'open'),
     line: make('p', '', 'note'), body: make('div'), content: make('div'), kept: make('div', undefined, 'row'),
-    gone: null, part: null, lists: [], mark: null, note: '', turn: 0, opening: false };
+    gone: null, part: null, lists: [], mark: null, note: '', turn: 0, settled: 0, opening: false };
   view.mark = markArea(view);
   view.body.id = 'part-' + listed.id;
   view.kept.hidden = true;

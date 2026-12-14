@@ -106,13 +106,15 @@ comments in working parts.
 ## Moving a room already in use
 
 `002_parts.sql` only adds. Records and drafts are not touched, and the Worker
-from before it still works after it. Try all of this on a copy first. Keep this
-order, so no draft can be saved after the copy is made.
+from before it still works after it. Try all of this on a copy first, and keep
+this order.
 
 1. **Stop saving.** Take the room's entry out of `ROOMS` for the Worker running
    now. It is checked on every request, so this also stops people who are
-   already signed in. Then try to save a draft and see it refused. Keep the
-   room closed until step 5 is done.
+   already signed in. Then try to save a draft and see it refused. A save that
+   was let in just before can still land, even after the copy is made. The
+   change leaves it alone, so it is only missing from the copy. Keep the room
+   closed until step 5 is done.
 2. **Take the copy.** Write down how many records it holds.
 3. **Apply the change**, all of `002_parts.sql`, as one transaction if the tool
    can. For a local file use `node room/command.mjs room.sqlite upgrade`. If it
@@ -122,7 +124,10 @@ order, so no draft can be saved after the copy is made.
    change is there. `SELECT count(*) FROM records` gives the number from step 2.
 5. **Deploy the new Worker**, then put the room's entry back in `ROOMS`.
 
-The new Worker answers every address with "not available" and saves nothing
-until the whole change is there. So deploying it too early can't lose a draft.
+Until the whole change is there, the new Worker answers every new request with
+"not available". One it let in just before can still save its draft, in the same
+table as always. So deploying it too early can't lose a draft.
+
+If you ever do go back to the copy, compare its drafts with the room's first.
 
 To go back, deploy the earlier Worker. Leave the added tables where they are.

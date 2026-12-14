@@ -122,7 +122,9 @@ export async function dump(db) {
     "SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").all();
   const tables = {};
   for (const { name } of results) {
-    const { results: rows } = await db.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all();
+    // Some tables have no row number, so each is read in the order of its first columns.
+    const { results: columns } = await db.prepare(`SELECT name FROM pragma_table_info('${name}') LIMIT 4`).all();
+    const { results: rows } = await db.prepare(`SELECT * FROM "${name}" ORDER BY ${columns.map(c => c.name)}`).all();
     tables[name] = rows.map(row => ({ ...row }));
   }
   return tables;
