@@ -1230,3 +1230,36 @@ test('a save the page could not show is still named after the next one, until th
   assert.equal(one.status.textContent, '');
   assert.equal(ui.look(), undefined);
 });
+
+test('a keyboard keeps its place in the part after every save', async t => {
+  const state = await setup(t);
+  const db = state.stores.STORE_A;
+  let down = false;
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A', null, () => {
+    if (down) throw new TypeError('network');
+  });
+  const section = await ui.open('Documents');
+  const press = async button => { button.focus(); await button.onclick(); return ui.page.focused; };
+  const marks = ui.button('Looks right', section);
+  assert.equal(await press(marks), marks);
+  assert.equal(marks.textContent, 'Take it back');
+  const { button } = ui.type('Comment on D-01', 'Words');
+  assert.equal(await press(button), button);
+  // The mark button goes while the page can't show the mark.
+  down = true;
+  assert.equal(await press(marks), ui.button('Documents', section));
+  assert.equal(marks.hidden, true);
+  down = false;
+  await ui.look().onclick();
+  // The part is taken back in, with and without words to keep.
+  ui.type('Comment on D-02', 'Mine');
+  await setPartWorking(db, 'documents');
+  assert.equal(await press(button), button);
+  ui.write('Comment on D-01').input.value = 'More';
+  assert.equal(await press(button), ui.look());
+  // Somebody who pressed without a keyboard, or went elsewhere, is left alone.
+  const other = ui.button('Quantities', ui.section('Quantities'));
+  other.focus();
+  await ui.look().onclick();
+  assert.equal(ui.page.focused, other);
+});

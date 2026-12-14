@@ -37,6 +37,8 @@ export class Element {
     this.attributes[name] = String(value);
   }
   focus() { this.page.focused = this; }
+  contains(node) { return [...this.all()].includes(node); }
+  get isConnected() { return this.page.roots.some(root => root.contains(this)); }
   get textContent() { return this.words + this.children.map(node => node.textContent).join(''); }
   set textContent(value) { this.children = []; this.words = String(value); }
   set innerHTML(_) { throw new Error('Text was parsed as markup'); }
@@ -66,18 +68,21 @@ export class Element {
 }
 
 export function makePage(ids, policy) {
-  const page = { made: [], focused: null };
+  const page = { made: [], roots: [], focused: null };
   const make = tag => {
     const element = new Element(tag, page);
     page.made.push(element);
     return element;
   };
   const fixed = Object.fromEntries(ids.map(id => [id, Object.assign(make('div'), { id })]));
+  page.roots = Object.values(fixed);
   return {
     page,
     fixed,
     document: {
       createElement: make,
+      body: null,
+      get activeElement() { return page.focused; },
       getElementById: id => fixed[id] ?? null,
       querySelector: selector => {
         if (selector !== 'meta[http-equiv="Content-Security-Policy"]') throw new Error('Unexpected selector');

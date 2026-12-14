@@ -148,6 +148,7 @@ async function act(view, work, actor = null) {
   view.busy = true;
   view.actor = actor;
   view.section.setAttribute('aria-busy', 'true');
+  const inside = view.section.contains(document.activeElement);
   forget(view);
   try {
     await work();
@@ -156,6 +157,9 @@ async function act(view, work, actor = null) {
     view.actor = null;
     for (const box of boxesOf(view)) box.lock();
     view.section.setAttribute('aria-busy', 'false');
+    // If what they pressed has gone, a keyboard keeps its place in this part.
+    const at = document.activeElement;
+    if (inside && (at === document.body || at.hidden || !at.isConnected)) view.place().focus({ preventScroll: true });
   }
 }
 
@@ -345,11 +349,11 @@ function markArea(view) {
     if (answer.saved) {
       // Say nothing about the mark until it has been read again.
       view.part = { ...view.part, you_marked: false, changed_since_you_marked: false };
-      line.hidden = button.hidden = true;
+      line.hidden = true;
     }
     const outcome = await afterSave(view, answer);
     if (!outcome) return;
-    unseen = outcome in notShown;
+    unseen = button.hidden = outcome in notShown;
     look.hidden = !unseen;
     status.textContent = outcome !== 'shown' ? 'Saved.' + (notShown[outcome] ?? '') : you_marked ?
       view.part.you_marked ? 'Saved. You said it looks right again after that.' : 'Saved. Your mark is taken back.' :
@@ -437,6 +441,7 @@ function unfold(view, open) {
 function showAsReady(view) {
   if (view.section.className === 'part') return;
   view.section.className = 'part';
+  view.place = () => view.button;
   view.title.replaceChildren(view.button);
   view.section.replaceChildren(view.title, view.line, view.body);
   view.body.append(view.kept);
@@ -454,6 +459,7 @@ function showAsWorking(view, why) {
   const look = lookButton(view, why => { status.textContent = why; });
   look.hidden = false;
   view.section.replaceChildren(view.title, make('p', why), ...view.kept.hidden ? [] : [view.kept, look, status]);
+  view.place = () => view.kept.hidden ? view.title : look;
 }
 
 /**
@@ -509,7 +515,8 @@ function closePart(view) {
 function showPart(listed, section) {
   const view = { id: listed.id, name: listed.name, section, title: make('h2'), button: makeButton(listed.name, 'open'),
     line: make('p', '', 'note'), body: make('div'), content: make('div'), kept: make('div', undefined, 'row'),
-    gone: null, part: null, lists: [], mark: null, note: '', busy: false, actor: null };
+    gone: null, part: null, lists: [], mark: null, note: '', busy: false, actor: null, place: null };
+  view.title.setAttribute('tabindex', '-1');
   view.mark = markArea(view);
   view.body.id = 'part-' + listed.id;
   view.kept.hidden = true;
@@ -578,6 +585,7 @@ textarea { display:block; width:100%; min-height:7em; padding:12px; margin-botto
 button { font-family:inherit; font-size:16px; font-weight:600; background:#006756; color:white; border:0; border-radius:5px; min-height:46px; padding:10px 19px; cursor:pointer }
 button:hover { background:#064e44 }
 button:disabled, [aria-busy=true] button { cursor:progress; background:#46616b }
+[aria-busy=true] button.quiet { background:white; color:#46616b; border-color:#46616b }
 h2 button { width:100%; text-align:left; font-size:18px }
 h3 { margin:0 0 6px; font-size:16px; overflow-wrap:anywhere }
 bdi { unicode-bidi:isolate }
