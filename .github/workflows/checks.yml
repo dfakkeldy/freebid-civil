@@ -44,3 +44,12 @@ jobs:
           node --test --test-reporter=tap tests/room.test.mjs | tee "$RUNNER_TEMP/rooms.tap"
           grep -Fx '# tests 107' "$RUNNER_TEMP/rooms.tap"
           grep -Fx '# pass 107' "$RUNNER_TEMP/rooms.tap"
+      - name: Check review part by part
+        shell: bash
+        run: |
+          node --test --test-reporter=tap tests/part_examples.test.mjs | tee "$RUNNER_TEMP/examples.tap"
+          grep -Fx '# tests 102' "$RUNNER_TEMP/examples.tap"
+          grep -Fx '# pass 102' "$RUNNER_TEMP/examples.tap"
+          node --test --test-reporter=tap tests/parts.test.mjs | tee "$RUNNER_TEMP/parts.tap"
+          grep -Fx '# tests 75' "$RUNNER_TEMP/parts.tap"
+          grep -Fx '# pass 75' "$RUNNER_TEMP/parts.tap"
