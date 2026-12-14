@@ -125,8 +125,9 @@ this order.
 5. **Deploy the new Worker**, then put the room's entry back in `ROOMS`.
 
 Until the whole change is there, the new Worker answers every new request with
-"not available". One it let in just before can still save its draft, in the same
-table as always. So deploying it too early can't lose a draft.
+"not available". So deploying it too early can't lose a draft. If you apply the
+file again later, a draft save that this Worker had already let in can still
+finish. It goes in the same table as always.
 
 If you ever do go back to the copy, compare its drafts with the room's first.
 

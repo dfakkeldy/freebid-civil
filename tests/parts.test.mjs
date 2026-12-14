@@ -388,7 +388,8 @@ test('every read checks that a part is open before it looks at rows or saves in 
   const body = { version: 1, save_key: 'KEY_PLAN' };
   for (const input of [{ action: 'list_parts' }, { action: 'read_part', part }, { action: 'list_comments', part },
     { action: 'read_row', part, row_id: 'row_a_cfl_h1' }, { action: 'list_room_comments' }, { action: 'count' },
-    { action: 'read_records' }, { action: 'search', text: 'a' }, { action: 'mark_looks_right', part, body },
+    { action: 'read_records' }, { action: 'read_record', record: 'REC_A' }, { action: 'read_comment', comment_id: 'CMT_A_DOC1' },
+    { action: 'search', text: 'a' }, { action: 'mark_looks_right', part, body },
     { action: 'take_back_mark', part, body },
     { action: 'add_comment', part, body: { ...body, row_id: 'row_a_cfl_h1', text: 'Words' } }]) {
     await call(state, { ...room, ...input });
@@ -402,9 +403,6 @@ test('every read checks that a part is open before it looks at rows or saves in 
     for (const [at, step] of results.entries()) {
       if (!/^(?:SCAN|SEARCH) (?:s|r|later|part_rows|client_saves)\b/.test(step.detail)) continue;
       if (/autoindex_client_saves_\d \((?:id=\?|actor=\? AND save_key=\?)\)/.test(step.detail)) continue;
-      // Beside the step that lists the saves that may be seen, s is that list, not the table.
-      if (/^(?:SCAN s|SEARCH s USING AUTOMATIC)\b/.test(step.detail) && results.slice(0, at)
-        .some(found => found.parent === step.parent && found.detail === 'MATERIALIZE shown_saves')) continue;
       looked++;
       const opened = results.slice(0, at).some(found => found.parent === step.parent && /^(?:SCAN|SEARCH) p\b/.test(found.detail));
       // It must also look up that part alone. Reading the whole table would meet what is hidden in the others.
@@ -810,26 +808,6 @@ test('typed words outlive a new version, a removed row and a part that closes', 
   assert.equal(asked, 1);
 });
 
-test('refreshing a part while a save is on its way does not bring the words back', async t => {
-  const state = await setup(t);
-  let release;
-  const held = new Promise(resolve => { release = resolve; });
-  const ui = await openRoom(state, 'P_A2', 'ROOM_A', async ({ path, options }) => {
-    if (!path.endsWith('/comments')) return null;
-    await held;
-    return call(state, { ...base, principal: 'P_A2', action: 'add_comment' }, { path, body: options.body });
-  });
-  const section = await ui.open('Documents');
-  const saving = ui.type('Comment on D-01', 'On its way').button.onclick();
-  await call(state, mark('KEY_OTHER_TAB'));
-  await ui.button('Looks right', section).onclick();
-  const redraw = ui.all().find(node => node.textContent === 'Show this part as it is now' && !node.hidden).onclick();
-  release();
-  await Promise.all([saving, redraw]);
-  assert.equal(ui.write('Comment on D-01').input.value, '');
-  assert.equal(ui.all().filter(node => node.tag === 'bdi' && node.textContent === 'On its way').length, 1);
-});
-
 test('a part that cannot be opened says so and keeps the page', async t => {
   const state = await setup(t);
   const ui = await openRoom(state, 'P_A1', 'ROOM_A');
@@ -921,36 +899,6 @@ function late() {
   const reached = new Promise(resolve => { caught = resolve; });
   return { release, reached, async hold(ask) { const wire = await ask(); caught(); await held; return wire; } };
 }
-
-test('a refresh that started before a save cannot bring the saved words back', async t => {
-  const state = await setup(t);
-  const slow = late();
-  let hold = false;
-  const ui = await openRoom(state, 'P_A2', 'ROOM_A', null, (path, ask) => {
-    if (!hold) return null;
-    hold = false;
-    return slow.hold(ask);
-  });
-  const section = await ui.open('Documents');
-  const { button } = ui.type('Comment on D-01', 'Once only');
-  await call(state, mark('KEY_OTHER_TAB'));
-  await ui.button('Looks right', section).onclick();
-  hold = true;
-  const refresh = ui.look().onclick();
-  await slow.reached;
-  const saving = button.onclick();
-  await saving;
-  slow.release();
-  await refresh;
-  assert.deepEqual(ui.words(), []);
-  const box = ui.write('Comment on D-01');
-  assert.equal(box.input.value, '');
-  assert.equal(box.status.textContent, 'Comment saved.');
-  assert.equal(ui.all().filter(node => node.tag === 'bdi' && node.textContent === 'Once only').length, 1);
-  // Press it once more, as a person who still saw "Not saved yet" would.
-  await box.button.onclick();
-  assert.equal((await saves(state)).filter(row => row.text === 'Once only').length, 1);
-});
 
 test('a save that never answers does not hold up reading another part', { timeout: 10000 }, async t => {
   const ui = await openRoom(await setup(t), 'P_A1', 'ROOM_A', () => new Promise(() => {}));
@@ -1099,31 +1047,6 @@ test('a mark taken back is not shown as active when the part cannot be read agai
   assert.doesNotMatch(section.visible, /you said (?:it|this) looks right/i);
 });
 
-test('words in a part closed during a save are named on its line, and shown again whatever came back', async t => {
-  const state = await setup(t);
-  const db = state.stores.STORE_A;
-  const slow = late();
-  const ui = await openRoom(state, 'P_A1', 'ROOM_A', ({ path, options }) =>
-    slow.hold(() => call(state, { ...base, action: 'add_comment' }, { path, body: options.body })));
-  const section = await ui.open('Documents');
-  ui.type('Comment on D-02', 'Other words');
-  const { button } = ui.type('Comment on D-01', 'Mine');
-  await setPartWorking(db, 'documents');
-  const saving = button.onclick();
-  await slow.reached;
-  await ui.open('Documents');
-  assert.match(section.visible, /you have words here that are not saved/);
-  slow.release();
-  await saving;
-  hidden(section);
-  assert.deepEqual(ui.words().sort(), ['Mine', 'Other words']);
-  await publishPart(db, 'documents');
-  await ui.look().onclick();
-  assert.match(section.visible, /Version 2/);
-  assert.equal(ui.button('Documents', section).attributes['aria-expanded'], 'true');
-  assert.deepEqual(ui.words().sort(), ['Mine', 'Other words']);
-});
-
 test('a save never swaps the rows for a newer version without being asked', async t => {
   const state = await setup(t);
   let publish = true;
@@ -1161,69 +1084,6 @@ test('a publish or a withdrawal while the page loads never mixes two moments', a
   }
 });
 
-test('a withdrawal hides the part even when a newer read fails', async t => {
-  const state = await setup(t);
-  const slowMark = late();
-  const slowRead = late();
-  let reads = 'plain';
-  const ui = await openRoom(state, 'P_A2', 'ROOM_A', async ({ path, options }) => {
-    const marks = /looks-right$/.test(path);
-    const save = () => call(state, { ...base, principal: 'P_A2', action: marks ? 'mark_looks_right' : 'add_comment' },
-      { path, body: options.body });
-    if (marks) return slowMark.hold(save);
-    const wire = await save();
-    await setPartWorking(state.stores.STORE_A, 'documents');
-    return wire;
-  },
-  (path, ask) => {
-    if (reads === 'late') return slowRead.hold(ask);
-    if (reads === 'down') throw new TypeError('network');
-    return null;
-  });
-  const section = await ui.open('Documents');
-  const marking = ui.button('Looks right', section).onclick();
-  await slowMark.reached;
-  // The comment lands, and then the part is withdrawn before the page reads it again.
-  reads = 'late';
-  const { button } = ui.type('Comment on D-01', 'Landed');
-  const saving = button.onclick();
-  await slowRead.reached;
-  reads = 'down';
-  slowMark.release();
-  await marking;
-  slowRead.release();
-  await saving;
-  hidden(section);
-  assert.doesNotMatch(ui.html(), /ALPHA_DOC|ALPHA_COMMENT_DOC/);
-});
-
-test('the receipt for one comment never speaks for the next one', async t => {
-  for (const [next, says] of [['fails', /^Not saved/], ['is only typed', /^Not saved yet\.$/]]) {
-    const state = await setup(t);
-    const slow = late();
-    let hold = false;
-    let down = false;
-    const ui = await openRoom(state, 'P_A1', 'ROOM_A', () => { if (down) throw new TypeError('network'); },
-      (path, ask) => hold ? slow.hold(ask) : null);
-    await ui.open('Documents');
-    const { button, input, status } = ui.type('Comment on D-01', 'First');
-    hold = true;
-    const first = button.onclick();
-    await slow.reached;
-    down = true;
-    input.value = 'Second';
-    input.oninput();
-    if (next === 'fails') await button.onclick();
-    assert.match(status.textContent, says);
-    slow.release();
-    await first;
-    assert.match(status.textContent, says, next);
-    assert.ok(!saysSaved(status.textContent));
-    assert.equal(input.value, 'Second');
-    assert.deepEqual((await saves(state)).filter(row => /First|Second/.test(row.text)).map(row => row.text), ['First']);
-  }
-});
-
 test('a withdrawn part does not bring back receipts for comments saved before', async t => {
   const state = await setup(t);
   const ui = await openRoom(state, 'P_A2', 'ROOM_A');
@@ -1232,41 +1092,6 @@ test('a withdrawn part does not bring back receipts for comments saved before', 
   await setPartWorking(state.stores.STORE_A, 'documents');
   await ui.button('Looks right', section).onclick();
   assert.equal(section.visible, 'Documents\nstill working on it');
-});
-
-test('a mark that answers late says what became of it', async t => {
-  const state = await setup(t);
-  const slow = late();
-  const ui = await openRoom(state, 'P_A2', 'ROOM_A', ({ path, options }) =>
-    slow.hold(() => call(state, { ...base, principal: 'P_A2', action: 'mark_looks_right' }, { path, body: options.body })));
-  const section = await ui.open('Documents');
-  const marking = ui.button('Looks right', section).onclick();
-  await slow.reached;
-  await publishPart(state.stores.STORE_A, 'documents');
-  // Close it and open it again.
-  await ui.open('Documents');
-  await ui.open('Documents');
-  slow.release();
-  await marking;
-  assert.match(section.visible, /Version 2/);
-  assert.match(section.visible, /Your mark on version 1 was saved\. This part has changed since\./);
-  assert.doesNotMatch(section.visible, /taken back/);
-});
-
-test('a part closed while its mark is taken back does not say it is marked', async t => {
-  const state = await setup(t);
-  await call(state, mark('KEY_BEFORE'));
-  const slow = late();
-  const ui = await openRoom(state, 'P_A2', 'ROOM_A', ({ path, options }) =>
-    slow.hold(() => call(state, { ...base, principal: 'P_A2', action: 'take_back_mark' }, { path, body: options.body })));
-  const section = await ui.open('Documents');
-  const marking = ui.button('Take it back', section).onclick();
-  await slow.reached;
-  await ui.button('Documents', section).onclick();
-  assert.match(section.visible, /you said it looks right/);
-  slow.release();
-  await marking;
-  assert.equal(section.visible, 'Documents\nready to look at');
 });
 
 test('what was said about a mark goes when a later read says otherwise', async t => {
@@ -1280,4 +1105,128 @@ test('what was said about a mark goes when a later read says otherwise', async t
   await ui.type('Comment on D-01', 'Words').button.onclick();
   assert.match(section.visible, /You said this looks right\./);
   assert.doesNotMatch(section.visible, /taken back\./);
+});
+
+// Press everything a person could press in a part, and say what changed.
+async function pressAll(ui, section) {
+  const before = [section.visible, ui.sent.length];
+  for (const node of [...section.all()]) if (node.tag === 'button') await node.onclick();
+  assert.deepEqual([section.visible, ui.sent.length], before);
+}
+
+for (const [what, press] of [['comment', ui => ui.type('Comment on D-01', 'Mine').button],
+  ['mark', (ui, section) => ui.button('Looks right', section)]]) {
+  for (const wait of ['save', 'read after it']) {
+    test(`while a part waits for a ${what}'s ${wait}, its buttons do nothing and typing goes on`, async t => {
+      const state = await setup(t);
+      const slow = late();
+      let hold = false;
+      const ui = await openRoom(state, 'P_A2', 'ROOM_A', ({ path, options }) => wait === 'save' ? slow.hold(() =>
+        call(state, { ...base, principal: 'P_A2', action: what === 'mark' ? 'mark_looks_right' : 'add_comment' },
+          { path, body: options.body })) : null,
+      (path, ask) => hold && path.endsWith('documents') ? slow.hold(ask) : null);
+      const section = await ui.open('Documents');
+      const button = press(ui, section);
+      hold = wait !== 'save';
+      const ending = button.onclick();
+      await slow.reached;
+      assert.equal(section.attributes['aria-busy'], 'true');
+      await pressAll(ui, section);
+      ui.type('Comment on D-02', 'Other words');
+      assert.equal(ui.write('Comment on D-01').input.readOnly, what === 'comment');
+      // Another part is not held up.
+      assert.match((await ui.open('Quantities')).visible, /ALPHA_QTY_GRAVEL_V2/);
+      hold = false;
+      slow.release();
+      await ending;
+      assert.equal(section.attributes['aria-busy'], 'false');
+      assert.deepEqual(ui.words(), ['Other words']);
+      assert.match(section.visible, what === 'mark' ? /Saved\. Thank you\./ : /Mine[^]*Comment saved\./);
+      assert.equal(ui.sent.length, 1);
+      const box = ui.write('Comment on D-02');
+      assert.equal(box.input.readOnly, false);
+    });
+  }
+}
+
+test('a save that gets no answer ends by itself, and the same words are saved once', async t => {
+  const state = await setup(t);
+  const ends = [];
+  let lose = true;
+  const ui = await openRoom(state, 'P_A1', 'ROOM_A', async ({ path, options }) => {
+    const wire = await call(state, { ...base, action: 'add_comment' }, { path, body: options.body });
+    if (!lose) return wire;
+    return new Promise((_, fail) => options.signal.addEventListener('abort', () => fail(options.signal.reason)));
+  });
+  const real = AbortSignal.timeout;
+  ui.context.AbortSignal = { timeout(time) {
+    const end = new AbortController();
+    ends.push([time, end]);
+    return end.signal;
+  } };
+  t.after(() => { assert.equal(AbortSignal.timeout, real); });
+  const section = await ui.open('Documents');
+  const { button, status } = ui.type('Comment on D-01', 'Once only');
+  const saving = button.onclick();
+  const [time, end] = ends.at(-1);
+  assert.ok(time >= 10000 && time <= 30000);
+  while ((await saves(state)).every(row => row.text !== 'Once only')) await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  end.abort();
+  await saving;
+  assert.equal(status.textContent, 'Not saved. Please try again. Your words are still here.');
+  assert.equal(section.attributes['aria-busy'], 'false');
+  lose = false;
+  await button.onclick();
+  assert.equal(status.textContent, 'Comment saved.');
+  assert.equal((await saves(state)).filter(row => row.text === 'Once only').length, 1);
+});
+
+test('a part taken back in stays hidden when it cannot be read again', async t => {
+  const state = await setup(t);
+  let down = false;
+  const ui = await openRoom(state, 'P_A1', 'ROOM_A', null, () => {
+    if (down) throw new TypeError('network');
+  });
+  const section = await ui.open('Documents');
+  const { button } = ui.type('Comment on D-01', 'Mine');
+  await setPartWorking(state.stores.STORE_A, 'documents');
+  await button.onclick();
+  hidden(section);
+  down = true;
+  for (let tries = 0; tries < 2; tries++) {
+    await ui.look().onclick();
+    hidden(section);
+    assert.doesNotMatch(section.visible, /ready/);
+    assert.match(section.visible, /could not be opened\. Please try again\./);
+    assert.deepEqual(ui.words(), ['Mine']);
+  }
+  down = false;
+  await publishPart(state.stores.STORE_A, 'documents');
+  await ui.look().onclick();
+  assert.match(section.visible, /Version 2/);
+  assert.equal(ui.write('Comment on D-01').input.value, 'Mine');
+});
+
+test('a save the page could not show is still named after the next one, until the part is read', async t => {
+  const state = await setup(t);
+  let down = false;
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A', null, () => {
+    if (down) throw new TypeError('network');
+  });
+  const section = await ui.open('Documents');
+  down = true;
+  await ui.button('Looks right', section).onclick();
+  const one = ui.type('Comment on D-01', 'One');
+  await one.button.onclick();
+  const two = ui.type('Comment on D-02', 'Two');
+  await two.button.onclick();
+  for (const box of [one, two]) assert.equal(box.status.textContent, 'Comment saved. The page could not show it yet.');
+  assert.match(section.visible, /Saved\. The page could not show it yet\./);
+  down = false;
+  await ui.type('Comment on D-02', 'Three').button.onclick();
+  assert.match(section.visible, /You said this looks right\.[^]*One[^]*Two[^]*Three/);
+  assert.doesNotMatch(section.visible, /could not show/);
+  assert.equal(one.status.textContent, '');
+  assert.equal(ui.look(), undefined);
 });

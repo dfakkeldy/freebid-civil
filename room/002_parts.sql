@@ -122,10 +122,10 @@ CREATE VIEW shown_targets (part, version, row_id, row_words) AS
 -- Each person's newest mark in a part, unless they took it back.
 DROP VIEW IF EXISTS held_marks;
 CREATE VIEW held_marks (part, actor, version) AS
-  SELECT s.part, s.actor, s.version FROM shown_saves s
-  WHERE s.action = 'looks_right' AND NOT EXISTS (
-    SELECT 1 FROM shown_saves later WHERE later.part = s.part AND later.actor = s.actor
-    AND later.action <> 'comment' AND later.seq > s.seq);
+  SELECT mark.part, mark.actor, mark.version FROM shown_saves mark
+  WHERE mark.action = 'looks_right' AND NOT EXISTS (
+    SELECT 1 FROM shown_saves later WHERE later.part = mark.part AND later.actor = mark.actor
+    AND later.action <> 'comment' AND later.seq > mark.seq);
 
 -- Versions, comments and marks only ever gain rows.
 DROP TRIGGER IF EXISTS part_versions_no_update;

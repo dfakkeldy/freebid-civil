@@ -230,18 +230,35 @@ export async function openRoom(state, principal, room, intercept, reading) {
   const program = (await ask('/room.js')).text;
   const { page, fixed, document } = makePage(['status', 'parts', 'records'], policy);
   const sent = [];
+  const waiting = new Set();
   const context = {
     document,
     crypto: { randomUUID },
+    AbortSignal,
     async fetch(path, options) {
       assert.ok(path.startsWith('/api/'), path);
       assert.deepEqual([options.mode, options.redirect, options.cache], ['same-origin', 'error', 'no-store']);
       const save = options.method !== undefined && options.method !== 'GET';
-      if (save) sent.push({ path, body: JSON.parse(options.body) });
-      const wire = (save ? await intercept?.({ path, options }) : await reading?.(path, () => ask(path, options))) ?? await ask(path, options);
-      return new Response(wire.text, { status: wire.status, headers: wire.headers });
+      const part = path.match(/^\/api\/parts\/([a-z]+)/)?.[1];
+      if (part) {
+        // Whatever a test does, a part never has two requests on their way.
+        // The page catches what a request throws, so this is thrown outside it.
+        const wrong = waiting.has(part) ? 'two requests at once in ' + part : options.signal ? null : 'a request with no end';
+        if (wrong) setImmediate(() => { throw new Error(wrong); });
+        waiting.add(part);
+      }
+      try {
+        return await answer(path, options, save);
+      } finally {
+        waiting.delete(part);
+      }
     },
   };
+  async function answer(path, options, save) {
+    if (save) sent.push({ path, body: JSON.parse(options.body) });
+    const wire = (save ? await intercept?.({ path, options }) : await reading?.(path, () => ask(path, options))) ?? await ask(path, options);
+    return new Response(wire.text, { status: wire.status, headers: wire.headers });
+  }
   await runInNewContext(program, context);
 
   const all = () => Object.values(fixed).flatMap(node => [...node.all()]);

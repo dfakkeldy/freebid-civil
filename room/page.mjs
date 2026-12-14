@@ -106,7 +106,8 @@ function when(saved) {
 
 async function ask(path, more) {
   try {
-    const response = await fetch(path, { ...options, ...more });
+    // It always ends, so a part can't stay busy for good.
+    const response = await fetch(path, { ...options, signal: AbortSignal.timeout(20000), ...more });
     const answer = await response.json();
     // Status 0 is no answer at all, or one that did not come from the store.
     return answer !== null && typeof answer === 'object' ? { status: response.status, answer } : { status: 0 };
@@ -138,9 +139,43 @@ function showComment(comment, words) {
   return item;
 }
 
+// A part does one thing at a time: open, save or read. Until that has ended its
+// buttons do nothing, so no answer can come late and speak for something newer.
+// Nobody is stopped from typing, except in the box that is being saved. The
+// actor is the box, or the mark, that is saving.
+async function act(view, work, actor = null) {
+  if (view.busy) return;
+  view.busy = true;
+  view.actor = actor;
+  view.section.setAttribute('aria-busy', 'true');
+  forget(view);
+  try {
+    await work();
+  } finally {
+    view.busy = false;
+    view.actor = null;
+    for (const box of boxesOf(view)) box.lock();
+    view.section.setAttribute('aria-busy', 'false');
+  }
+}
+
+// What was said about an earlier act goes. Two things stay: words that are not
+// saved, and a save that the page has not been able to show. The second goes
+// too once the part has been read.
+function forget(view, read = false) {
+  for (const box of boxesOf(view)) {
+    if (read) box.unseen = false;
+    if (box === view.actor || box.unseen || box.input.value) continue;
+    box.status.textContent = '';
+    box.look.hidden = true;
+  }
+  view.mark.forget(read);
+}
+
 // Comment boxes by place. A box is made once and outlives every redraw, with
 // its words in it. Only the store's answer that it has the words empties it.
 const boxes = new Map();
+const boxesOf = view => [...boxes.values()].filter(box => box.view === view);
 
 function boxFor(view, id) {
   const place = view.id + '/' + (id ?? '');
@@ -152,15 +187,15 @@ function boxFor(view, id) {
   const look = lookButton(view, why => {
     status.textContent = why + (input.value ? ' Your words are still here, not saved.' : '');
   });
-  const box = { view, element, input, status, look, placed: false, saving: false, attempt: null, tries: 0, landing: false };
+  // Unseen: the store has it, and the page has not shown it yet.
+  const box = { view, element, input, status, look, placed: false, attempt: null, unseen: false };
   box.lock = () => {
-    input.readOnly = box.saving || !box.placed;
-    button.disabled = box.saving;
+    input.readOnly = view.actor === box || !box.placed;
     button.hidden = !box.placed;
     input.hidden = !box.placed && !input.value;
   };
   input.oninput = () => { status.textContent = input.value ? 'Not saved yet.' : ''; };
-  button.onclick = () => saveComment(view, box, id);
+  button.onclick = () => act(view, () => saveComment(view, box, id), box);
   element.append(input, button, status, look);
   boxes.set(place, box);
   return box;
@@ -171,17 +206,16 @@ function placeBox(view, id, name) {
   const box = boxFor(view, id);
   box.placed = true;
   box.input.setAttribute('aria-label', name);
-  if (!box.saving) box.status.textContent = box.input.value ? 'Not saved yet.' : '';
+  if (view.actor !== box) box.status.textContent = box.input.value ? 'Not saved yet.' : '';
   box.look.hidden = true;
   box.lock();
   return box.element;
 }
 
 // Unsaved words with no row to go to now stay on the page, below the rest. So
-// does the receipt of a save that is just ending. An older receipt does not.
+// does what is being said about the save that is just ending.
 function keepWords(view, why) {
-  const kept = [...boxes.values()].filter(box => box.view === view && !box.placed &&
-    (box.input.value || box.landing));
+  const kept = boxesOf(view).filter(box => !box.placed && (box.input.value || box === view.actor));
   for (const box of kept) {
     box.input.setAttribute('aria-label', 'Your words, not saved');
     box.look.hidden = true;
@@ -209,14 +243,12 @@ async function saveComment(view, box, row_id) {
   if (box.attempt?.text !== text) box.attempt = { text, key: crypto.randomUUID(), unsure: null };
   const { attempt } = box;
   const { version } = view.part;
-  const turn = ++box.tries;
   const sendFor = async version => {
     const answer = await send('/api/parts/' + view.id + '/comments', { version, row_id, text, save_key: attempt.key });
     if (answer.unsure) attempt.unsure = version;
     else if (answer.status === 409) attempt.unsure = null;
     return answer;
   };
-  box.saving = true;
   box.lock();
   box.look.hidden = true;
   status.textContent = 'Saving…';
@@ -224,49 +256,48 @@ async function saveComment(view, box, row_id) {
   // store says it has it, or that it can't take it any more. Never both.
   let answer = attempt.unsure !== null && attempt.unsure !== version ? await sendFor(attempt.unsure) : null;
   if (!answer || answer.status === 409) answer = await sendFor(version);
-  box.saving = false;
   if (answer.saved) {
     box.attempt = null;
     input.value = '';
   }
   status.textContent = answer.saved ? 'Comment saved.' : answer.why + ' Your words are still here.';
   box.look.hidden = answer.status !== 409;
-  box.lock();
-  box.landing = answer.saved;
-  // By the time the part is read again the box may hold new words, or a newer try.
-  await afterSave(view, answer, box.look, () => turn === box.tries && !input.value,
-    more => { status.textContent = 'Comment saved.' + more; });
-  if (turn === box.tries) box.landing = false;
+  const outcome = await afterSave(view, answer);
+  if (!outcome) return;
+  box.unseen = outcome in notShown;
+  status.textContent = 'Comment saved.' + (notShown[outcome] ?? '');
+  box.look.hidden = !box.unseen;
 }
 
-// A receipt says only that the store has it. What is true now is read again. It
-// speaks only while it is the latest word: current says nothing newer happened.
-async function afterSave(view, answer, look, current, say) {
+// Why a save is not on the page, by what reading the part again came to.
+const notShown = {
+  changed: ' This part has changed since you opened it.',
+  failed: ' The page could not show it yet.',
+};
+
+// A receipt says only that the store has it. What is true now is read again.
+// Gives what that read came to, or nothing if the store did not save.
+async function afterSave(view, answer) {
   if (answer.status === 404) {
     clearPart(view, 'This is no longer here.');
-    await refresh(view, true);
+    await read(view, true);
     return;
   }
   headline(view);
-  if (!answer.saved || view.body.hidden) return;
-  const outcome = await refresh(view);
-  if (!current()) return 'old';
-  // Said again after the read, which may have drawn the part afresh.
-  say(outcome === 'changed' ? ' This part has changed since you opened it.' :
-    outcome === 'failed' ? ' The page could not show it yet.' : '');
-  look.hidden = outcome !== 'changed' && outcome !== 'failed';
-  return outcome;
+  return answer.saved ? read(view) : undefined;
 }
 
 function lookButton(view, failed) {
   const look = makeButton('Show this part as it is now', 'quiet');
   look.hidden = true;
-  look.onclick = async () => {
+  look.onclick = () => act(view, async () => {
     unfold(view, true);
-    const outcome = await refresh(view, true);
+    const outcome = await read(view, true);
     if (outcome === 'shown') view.button.focus();
-    if (outcome === 'failed' && view.part) failed('This part could not be opened. Please try again.');
-  };
+    if (outcome !== 'failed' || !(view.part || isWorking(view))) return;
+    failed('This part could not be opened. Please try again.');
+    look.hidden = false;
+  });
   return look;
 }
 
@@ -280,11 +311,15 @@ function markArea(view) {
   const acts = make('div');
   history.append(make('summary', 'Who said what, and when'), acts);
   let attempt = null;
-  let saving = false;
-  let tries = 0;
-  // Whether the status tells of a mark that was saved. A later read may know better.
-  let told = false;
-  function show(fresh) {
+  // As for a box: the store has it, and the page has not shown it yet.
+  let unseen = false;
+  function forget(read) {
+    if (read) unseen = false;
+    if (view.actor === area || unseen) return;
+    status.textContent = '';
+    look.hidden = true;
+  }
+  function show() {
     const { part } = view;
     button.textContent = part.you_marked ? 'Take it back' : 'Looks right';
     button.className = part.you_marked ? 'quiet' : '';
@@ -292,52 +327,41 @@ function markArea(view) {
     line.textContent = part.you_marked ? 'You said this looks right.' :
       part.changed_since_you_marked ? 'This part has changed since you said it looks right.' : '';
     line.hidden = !line.textContent;
-    if (fresh) look.hidden = true;
-    if ((fresh || told) && !saving) status.textContent = '';
     history.hidden = !part.marks.length;
     acts.replaceChildren(...part.marks.map(mark => make('p', who(mark) +
       (mark.action === 'looks_right' ? ' said version ' + mark.version + ' looks right, ' :
         ' took back the mark on version ' + mark.version + ', ') + when(mark.created_at), 'by')));
   }
-  button.onclick = async () => {
+  button.onclick = () => act(view, async () => {
     const { version, you_marked } = view.part;
     const action = you_marked ? 'take-back' : 'looks-right';
     if (attempt?.action !== action || attempt.version !== version) attempt = { action, version, key: crypto.randomUUID() };
-    const turn = ++tries;
-    saving = button.disabled = true;
-    told = false;
     look.hidden = true;
     status.textContent = 'Saving…';
     const answer = await send('/api/parts/' + view.id + '/' + action, { version, save_key: attempt.key });
-    saving = button.disabled = false;
     if (answer.saved || answer.status === 409) attempt = null;
-    told = answer.saved;
     status.textContent = answer.saved ? 'Saved.' : answer.why;
     look.hidden = answer.status !== 409;
     if (answer.saved) {
       // Say nothing about the mark until it has been read again.
-      if (view.part) view.part = { ...view.part, you_marked: false, changed_since_you_marked: false };
-      else view.note = 'ready to look at';
+      view.part = { ...view.part, you_marked: false, changed_since_you_marked: false };
       line.hidden = button.hidden = true;
     }
-    const outcome = await afterSave(view, answer, look, () => turn === tries,
-      more => { status.textContent = 'Saved.' + more; });
-    if (outcome !== 'shown') return;
-    const { part } = view;
-    const marked = part.you_marked || part.changed_since_you_marked;
-    status.textContent = you_marked ?
-      marked ? 'Saved. You said it looks right again after that.' : 'Saved. Your mark is taken back.' :
-      part.you_marked && part.version === version ? 'Saved. Thank you.' :
-      marked ? 'Your mark on version ' + version + ' was saved. This part has changed since.' :
-      'Your mark was saved, and was taken back after that.';
-  };
+    const outcome = await afterSave(view, answer);
+    if (!outcome) return;
+    unseen = outcome in notShown;
+    look.hidden = !unseen;
+    status.textContent = outcome !== 'shown' ? 'Saved.' + (notShown[outcome] ?? '') : you_marked ?
+      view.part.you_marked ? 'Saved. You said it looks right again after that.' : 'Saved. Your mark is taken back.' :
+      view.part.you_marked ? 'Saved. Thank you.' : 'Your mark was saved, and was taken back after that.';
+  }, area);
   area.append(line, button, status, look, history);
-  return { area, show };
+  return { area, show, forget };
 }
 
 // The line under the name of a ready part.
 function headline(view) {
-  const unsaved = [...boxes.values()].some(box => box.view === view && box.input.value);
+  const unsaved = boxesOf(view).some(box => box.input.value);
   if (view.part) {
     view.note = view.part.changed_since_you_marked ? view.part.mark_notice :
       view.part.you_marked ? 'you said it looks right' : 'ready to look at';
@@ -383,11 +407,8 @@ function drawPart(view, part) {
   view.lists.push({ id: null, list });
   whole.append(make('h3', 'The whole part'), list, placeBox(view, null, 'Comment on ' + view.name));
   view.content.append(view.gone, whole);
-  for (const box of boxes.values()) {
-    if (box.view === view && !box.placed && !box.saving && !box.input.value) box.status.textContent = '';
-  }
   fillPart(view);
-  view.mark.show(true);
+  view.mark.show();
   headline(view);
   keepWords(view, noPlace);
 }
@@ -397,7 +418,7 @@ function emptyPart(view) {
   view.part = null;
   view.lists = [];
   view.content.replaceChildren();
-  for (const box of boxes.values()) if (box.view === view) box.placed = false;
+  for (const box of boxesOf(view)) box.placed = false;
 }
 
 function clearPart(view, why, ...more) {
@@ -421,71 +442,63 @@ function showAsReady(view) {
   view.body.append(view.kept);
 }
 
+const isWorking = view => view.section.className === 'working';
+
 function showAsWorking(view, why) {
   emptyPart(view);
   view.section.className = 'working';
   view.title.replaceChildren();
   view.title.textContent = view.name;
   keepWords(view, noPlace);
-  const look = lookButton(view, () => {});
+  const status = statusLine();
+  const look = lookButton(view, why => { status.textContent = why; });
   look.hidden = false;
-  view.section.replaceChildren(view.title, make('p', why), ...view.kept.hidden ? [] : [view.kept, look]);
+  view.section.replaceChildren(view.title, make('p', why), ...view.kept.hidden ? [] : [view.kept, look, status]);
 }
 
 /**
- * Read a part again and show it. Only the newest read may show anything. One that
- * started before it, so also before the last save ended, is dropped when it answers.
- * But if it says the part was withdrawn, and no newer read has shown the part since,
- * the part is hidden at once.
- * Open is true when the person asked to see the part as it is now. Otherwise a
- * newer version is only pointed out, never swapped in under what they are doing.
+ * Read a part again and show it. Only inside act, so never two at once. Open is
+ * true when the person asked to see the part as it is now. Otherwise a newer
+ * version is only pointed out, never swapped in under what they are doing.
  */
-async function refresh(view, open = false) {
-  view.opening ||= open;
-  const turn = ++view.turn;
+async function read(view, open = false) {
   const { status, answer } = await ask('/api/parts/' + view.id);
-  const withdrawn = status === 404 || (status === 200 && answer.state === 'working');
-  if (turn !== view.turn && !(withdrawn && turn > view.settled)) return 'old';
-  const opening = view.opening;
-  if (turn === view.turn) view.opening = false;
-  if (withdrawn) {
+  if (status === 404 || (status === 200 && answer.state === 'working')) {
     showAsWorking(view, status === 404 ? 'This is not here now.' : answer.status_text);
     return 'gone';
   }
   if (status !== 200 || answer.state !== 'ready') {
-    // Words in an open part stay in their boxes. With no part open, say so.
-    if (view.part && status !== 403) return 'failed';
+    // Words in an open part stay in their boxes. A part last seen as working
+    // stays so. With neither, say that it could not be opened.
+    if ((view.part && status !== 403) || isWorking(view)) return 'failed';
     const again = makeButton('Try again', 'quiet');
     again.onclick = () => openPart(view);
-    showAsReady(view);
     unfold(view, true);
     clearPart(view, 'This part could not be opened. ' +
       (status === 403 ? 'Your sign-in may have run out. Sign in again in another tab, then try again.' : 'Please try again.'), again);
     return 'failed';
   }
-  view.settled = turn;
-  if (opening || !view.part) drawPart(view, answer);
-  else if (answer.version !== view.part.version) return 'changed';
+  if (view.part && !open && answer.version !== view.part.version) return 'changed';
+  if (open || !view.part) drawPart(view, answer);
   else {
     view.part = answer;
     fillPart(view);
     view.mark.show();
     headline(view);
   }
+  forget(view, true);
   return 'shown';
 }
 
 // Opening always asks the store. What was shown before is never shown again.
-async function openPart(view) {
+const openPart = view => act(view, async () => {
   unfold(view, true);
   clearPart(view, 'Opening…');
-  if (await refresh(view, true) === 'shown') view.button.focus();
-}
+  if (await read(view, true) === 'shown') view.button.focus();
+});
 
 function closePart(view) {
-  // A read on its way must not fill a closed part.
-  view.settled = ++view.turn;
-  view.opening = false;
+  if (view.busy) return;
   unfold(view, false);
   headline(view);
   const { note } = view;
@@ -496,7 +509,7 @@ function closePart(view) {
 function showPart(listed, section) {
   const view = { id: listed.id, name: listed.name, section, title: make('h2'), button: makeButton(listed.name, 'open'),
     line: make('p', '', 'note'), body: make('div'), content: make('div'), kept: make('div', undefined, 'row'),
-    gone: null, part: null, lists: [], mark: null, note: '', turn: 0, settled: 0, opening: false };
+    gone: null, part: null, lists: [], mark: null, note: '', busy: false, actor: null };
   view.mark = markArea(view);
   view.body.id = 'part-' + listed.id;
   view.kept.hidden = true;
@@ -564,7 +577,7 @@ section { padding:21px 0; border-top:1px solid #bccfcf }
 textarea { display:block; width:100%; min-height:7em; padding:12px; margin-bottom:12px; font:inherit; color:inherit; background:#f7faf9; border:1px solid #718b92; border-radius:5px; resize:vertical }
 button { font-family:inherit; font-size:16px; font-weight:600; background:#006756; color:white; border:0; border-radius:5px; min-height:46px; padding:10px 19px; cursor:pointer }
 button:hover { background:#064e44 }
-button:disabled { cursor:progress; background:#46616b }
+button:disabled, [aria-busy=true] button { cursor:progress; background:#46616b }
 h2 button { width:100%; text-align:left; font-size:18px }
 h3 { margin:0 0 6px; font-size:16px; overflow-wrap:anywhere }
 bdi { unicode-bidi:isolate }
