@@ -12,18 +12,22 @@ from freebid.codec import decode, digest
 FIXTURE = Path(__file__).with_name("book_examples.json").read_bytes()
 DATA = decode(FIXTURE)
 DEFAULTS = DATA["query_defaults"]
+COMBINED_FIXTURE = Path(__file__).with_name("book_combined_examples.json").read_bytes()
+COMBINED = decode(COMBINED_FIXTURE)
 
 
-def make_book(rows=None, **changes):
-    settings = {key: DATA[key] for key in ("places", "sectors", "firms", "must_state")}
+def make_book(rows=None, data=DATA, **changes):
+    settings = {key: data[key] for key in ("places", "sectors", "firms", "must_state")}
     settings.update(changes)
     if rows is None:
-        rows = DATA["rows"]
-    return Book({key: {**DATA["shared_row_fields"], **row} for key, row in rows.items()},
+        rows = data["rows"]
+    return Book({key: {**data["shared_row_fields"], **row} for key, row in rows.items()},
                 **settings)
 
 
 class IndependentExamples(unittest.TestCase):
+    data = DATA
+
     def test_book(self):
         self.assertEqual(digest(FIXTURE),
                          "865f6f4c996e477ec6bb0b35ae3476a9ecb37f75baa149f190fc619481264fa6")
@@ -50,14 +54,14 @@ class IndependentExamples(unittest.TestCase):
             self.assertCountEqual(actual["warnings"], expected.get("warnings", []))
             if "total" in actual:
                 self.assertEqual(actual["rights"],
-                                 {k: DATA["rows"][k]["paid_use"] for k in expected["rows"]})
+                                 {k: self.data["rows"][k]["paid_use"] for k in expected["rows"]})
         elif actual["status"] != "selected":
             for field in ("amount", "percent", "total", "unit_cost", "added"):
                 self.assertIsNone(actual.get(field), field)
 
     def examples(self, group, evaluate):
         statuses, reasons = Counter(), Counter()
-        for name, case in DATA[group].items():
+        for name, case in self.data[group].items():
             with self.subTest(case=name):
                 actual = evaluate(case)
                 self.compare(actual, case["expect"])
@@ -65,7 +69,7 @@ class IndependentExamples(unittest.TestCase):
                 if "reason" in actual:
                     reasons[actual["reason"]] += 1
         self.assertEqual(dict(cases=sum(statuses.values()), by_status=statuses, by_reason=reasons),
-                         DATA["expected_counts"][group])
+                         self.data["expected_counts"][group])
 
     def test_picks(self):
         book = make_book()
@@ -89,6 +93,28 @@ class IndependentExamples(unittest.TestCase):
         def refuse(case):
             with self.assertRaises(BookError) as error:
                 make_book(case["rows"])
+            return error.exception.details
+
+        self.examples("faulty_books", refuse)
+
+
+class CombinedExamples(IndependentExamples):
+    data = COMBINED
+    test_picks = None
+
+    def test_book(self):
+        self.assertEqual(digest(COMBINED_FIXTURE),
+                         "aeb167b51a4cd7391424fe26f8fdf7d87bb7a4ff107af41bde0897f35cc70b63")
+        self.assertEqual(make_book(data=COMBINED).summary(), COMBINED["rows_expect"])
+
+    def test_costs(self):
+        book = make_book(data=COMBINED)
+        self.examples("costs", lambda case: book.cost(**(COMBINED["query_defaults"] | case["input"])))
+
+    def test_faulty_books(self):
+        def refuse(case):
+            with self.assertRaises(BookError) as error:
+                make_book(case["rows"], data=COMBINED)
             return error.exception.details
 
         self.examples("faulty_books", refuse)
@@ -309,3 +335,148 @@ class Boundaries(unittest.TestCase):
                          must_state=dict(material=["freight"], freight=["material"]))
         self.assertEqual(book.cost("G2", **DEFAULTS, quantity="1"),
                          dict(status="refused", reason="duplicate_component", total=None))
+
+
+class CombinedPayroll(unittest.TestCase):
+    """One invented rate stands for several payroll parts and is charged once."""
+
+    def setUp(self):
+        parts = ["payroll-a", "payroll-b", "payroll-c"]
+        self.rows = {
+            "w": dict(DATA["rows"]["w01"], supplied_by=dict.fromkeys(parts, "all-in")),
+            "p": dict(DATA["rows"]["p04"], item="all-in", percent="10", of=["base"], covers=parts)}
+        self.query = dict(DEFAULTS, item="T1-C1", firm="firm-u", quantity="2")
+
+    def refused(self, reason):
+        with self.assertRaisesRegex(BookError, reason) as error:
+            make_book(self.rows)
+        return error.exception.details
+
+    def test_charged_once_under_its_own_name(self):
+        result = make_book(self.rows).cost(**self.query)
+        self.assertEqual(result["added"], {"all-in": Fraction("2.4")})
+        self.assertEqual((result["unit_cost"], result["total"]), (Fraction("32.4"), "64.80"))
+        self.assertEqual(result["rows"], ["w", "p"])
+
+    def test_wage_must_name_exactly_the_covered_parts(self):
+        del self.rows["w"]["supplied_by"]["payroll-c"]
+        self.rows["c"] = dict(DATA["rows"]["p04"], item="payroll-c")
+        self.assertEqual(self.refused("duplicate_component")["rows"], ["w"])
+        self.rows["w"]["supplied_by"]["payroll-c"] = "all-in"
+        self.rows["p"]["covers"] = ["payroll-a", "payroll-b"]
+        self.refused("duplicate_component")
+        self.rows["p"]["covers"] = ["payroll-a", "payroll-b", "payroll-c", "vacation"]
+        self.refused("duplicate_component")
+        del self.rows["p"]["covers"]
+        self.refused("duplicate_component")
+
+    def test_covers_is_checked(self):
+        for change in (dict(covers=[]), dict(covers=["payroll-a"]), dict(covers=["payroll-a", "base"]),
+                       dict(covers=["payroll-a", "unknown"]), dict(covers=["payroll-a"] * 2),
+                       dict(covers="payroll-a"), dict(covers=None),
+                       dict(covers=["payroll-a", "payroll-b"], item="payroll-c"),
+                       dict(of=["base", "payroll-a"]), dict(of=[])):
+            with self.subTest(change=change), self.assertRaises(BookError):
+                make_book(self.rows | {"p": self.rows["p"] | change})
+        with self.assertRaisesRegex(BookError, "invalid_basis"):
+            make_book(self.rows | {"p": self.rows["p"] | dict(of=[])})
+        self.rows["m"] = dict(DATA["rows"]["m01"], covers=["payroll-a", "payroll-b"])
+        with self.assertRaises(BookError):
+            make_book(self.rows)
+
+    def test_a_fixed_amount_cannot_cover_several_parts(self):
+        fixed = self.rows["p"]
+        del fixed["percent"], fixed["of"]
+        fixed["amount"] = "2.40"
+        self.assertEqual(self.refused("invalid_covers")["rows"], ["p"])
+        fixed["of"] = ["base"]
+        self.refused("invalid_covers")
+
+    def test_one_item_keeps_the_same_coverage(self):
+        self.rows["p"]["valid_until"] = "2031-06-30"
+        self.rows["q"] = dict(self.rows["p"], starts="2031-07-01", valid_until="2031-12-31",
+                              covers=["payroll-a", "payroll-b"])
+        self.refused("inconsistent_item")
+
+    def test_missing_rate_names_every_part(self):
+        del self.rows["p"]
+        self.refused("duplicate_component")
+        self.rows["p"] = dict(DATA["rows"]["p04"], item="all-in", starts="2040-01-01",
+                              valid_until="2040-12-31", covers=["payroll-a", "payroll-b", "payroll-c"])
+        result = make_book(self.rows).cost(**self.query)
+        self.assertEqual((result["reason"], result["total"]), ("component_not_covered", None))
+        self.assertEqual(result["components"], ["payroll-a", "payroll-b", "payroll-c"])
+
+    def test_no_other_charge_can_use_a_part_without_its_own_amount(self):
+        self.rows["p"]["covers"] = ["payroll-a", "payroll-b"]
+        self.rows["w"]["supplied_by"]["payroll-c"] = "extra"
+        self.rows["x"] = dict(DATA["rows"]["p04"], item="extra", percent="5", of=["base", "payroll-a"])
+        result = make_book(self.rows).cost(**self.query)
+        self.assertEqual(result, dict(status="refused", reason="combined_basis", total=None))
+        self.rows["x"]["of"] = ["base"]
+        self.assertEqual(make_book(self.rows).cost(**self.query)["added"],
+                         {"all-in": Fraction("2.4"), "payroll-c": Fraction("1.2")})
+
+
+class CombinedPayrollInside(unittest.TestCase):
+    """A price that already holds a combined charge, or one of its parts, never pays it again."""
+
+    DUPLICATE = dict(status="refused", reason="duplicate_component", total=None)
+
+    def cost(self, case, rows=None, query=(), **must_state):
+        rows = {**deepcopy(COMBINED["rows"]), **(rows or {})}
+        book = make_book(rows, data=COMBINED, must_state={**COMBINED["must_state"], **must_state})
+        return book.cost(**(COMBINED["query_defaults"] | COMBINED["costs"][case]["input"] | dict(query)))
+
+    def machine(self, *inside, **changes):
+        row = deepcopy(COMBINED["rows"]["m10"])
+        return dict(row, includes=row["includes"] + list(inside), **changes)
+
+    def test_machine_that_names_the_combined_charge(self):
+        # One operator pays the combined charge. The other already holds some of its parts.
+        for case in ("combined.machine_with_nonunion_operator", "combined.machine_with_union_operator"):
+            self.assertIsNotNone(self.cost(case)["total"])
+            for name in ("bundle-all", "vacation"):
+                with self.subTest(case=case, name=name):
+                    result = self.cost(case, dict(m10=self.machine(name)), machine=["operator", name])
+                    self.assertEqual(result, self.DUPLICATE)
+
+    def test_either_branch_can_come_first(self):
+        helper = dict(COMBINED["rows"]["s04"], item="helper", kind="helper", includes=["bundle-all"],
+                      missing=[], amount="3.00")
+        helper = {key: value for key, value in helper.items() if key not in ("percent", "of")}
+        for order in (["operator", "helper"], ["helper", "operator"]):
+            for inside in (["bundle-all"], ["benefits"], []):
+                rows = dict(m10=self.machine(missing=order), h=dict(helper, includes=inside))
+                with self.subTest(order=order, inside=inside):
+                    result = self.cost("combined.machine_with_nonunion_operator", rows,
+                                       machine=["operator", "helper"], helper=inside)
+                    if inside:
+                        self.assertEqual(result, self.DUPLICATE)
+                    else:
+                        self.assertEqual(result["status"], "priced")
+
+    def test_a_charge_under_another_name(self):
+        # The operator's last payroll part comes from a separate item with its own name.
+        operator = COMBINED["rows"]["k03"]
+        name = operator["supplied_by"]["payroll-c"]
+        machine = self.machine(supplied_by={"operator": operator["item"]})
+        case, query = "combined.beside_separate_pct_row", dict(item="M9")
+        self.assertEqual(self.cost(case, dict(m10=machine), query)["status"], "priced")
+        machine["includes"] = [name]
+        self.assertEqual(self.cost(case, dict(m10=machine), query, machine=["operator", name]), self.DUPLICATE)
+
+    def test_one_row_cannot_hold_the_charge_and_ask_for_a_part(self):
+        part = dict(COMBINED["rows"]["s04"], item="part", kind="payroll-a", amount="1.00")
+        part = {key: value for key, value in part.items() if key not in ("percent", "of")}
+        machine = self.machine("operator", "bundle-all", missing=["payroll-a"],
+                               supplied_by={"payroll-a": "part"})
+        result = self.cost("combined.machine_with_nonunion_operator", dict(m10=machine, x=part),
+                           machine=["operator", "bundle-all", "payroll-a"], **{"payroll-a": []})
+        self.assertEqual(result, self.DUPLICATE)
+
+    def test_a_missing_combined_rate_does_not_hide_the_repeat(self):
+        bundle = dict(COMBINED["rows"]["c01"], starts="2040-01-01", valid_until="2040-12-31")
+        result = self.cost("combined.machine_with_nonunion_operator",
+                           dict(m10=self.machine("bundle-all"), c01=bundle), machine=["operator", "bundle-all"])
+        self.assertEqual(result, self.DUPLICATE)

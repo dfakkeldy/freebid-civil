@@ -69,7 +69,8 @@ class PublicCheckTests(unittest.TestCase):
         for path in ("rates.csv", "Plan.pdf", "export.db", "secrets.json",
                      "tests/record_examples.json", "tests/progress_examples.json", "tests/identity_examples.json",
                      "tests/room_examples.json", "tests/pricing_examples.json",
-                     "tests/book_examples.json", "other.sql", "other.mjs"):
+                     "tests/book_examples.json", "tests/book_combined_examples.json",
+                     "other.sql", "other.mjs"):
             with self.subTest(path=path):
                 (self.root / path).parent.mkdir(exist_ok=True)
                 self.write(path, b"Canary")
