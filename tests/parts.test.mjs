@@ -694,6 +694,7 @@ test('the page lists parts in order, with a working part as one quiet line', asy
 
 test('an open part shows rows, old words, removed rows and who said what', async t => {
   const ui = await openRoom(await setup(t), 'P_A1', 'ROOM_A');
+  ui.button('Quantities', ui.section('Quantities')).focus();
   const section = await ui.open('Quantities');
   const text = section.visible;
   assert.match(text, /Q-01\nALPHA_QTY_GRAVEL_V2[^]*ALPHA_COMMENT_QTY_V1\nThe row said then:\nALPHA_QTY_GRAVEL_V1/);
@@ -1254,12 +1255,44 @@ test('a keyboard keeps its place in the part after every save', async t => {
   // The part is taken back in, with and without words to keep.
   ui.type('Comment on D-02', 'Mine');
   await setPartWorking(db, 'documents');
-  assert.equal(await press(button), button);
-  ui.write('Comment on D-01').input.value = 'More';
-  assert.equal(await press(button), ui.look());
-  // Somebody who pressed without a keyboard, or went elsewhere, is left alone.
+  assert.equal(await press(marks), ui.look());
+  await publishPart(db, 'documents');
+  assert.equal(await press(ui.look()), ui.button('Documents', section));
+  const { input } = ui.write('Comment on D-02');
+  input.value = '';
+  input.oninput();
+  await setPartWorking(db, 'documents');
+  assert.equal(await press(marks), section.children[0]);
+  assert.equal(section.children[0].attributes.tabindex, '-1');
+});
+
+test('a part that opens or refreshes slowly never takes the keyboard from another part', async t => {
+  const state = await setup(t);
+  let slow = late();
+  let hold = true;
+  const ui = await openRoom(state, 'P_A2', 'ROOM_A', null,
+    (path, ask) => hold && path.endsWith('documents') ? slow.hold(ask) : null);
   const other = ui.button('Quantities', ui.section('Quantities'));
-  other.focus();
-  await ui.look().onclick();
-  assert.equal(ui.page.focused, other);
+  const leave = async pressing => {
+    await slow.reached;
+    other.focus();
+    slow.release();
+    await pressing;
+    assert.equal(ui.page.focused, other);
+  };
+  const section = ui.section('Documents');
+  const own = ui.button('Documents', section);
+  own.focus();
+  await leave(own.onclick());
+  assert.match(section.visible, /ALPHA_DOC_SPEC/);
+  hold = false;
+  await call(state, mark('KEY_OTHER_TAB'));
+  await publishPart(state.stores.STORE_A, 'documents');
+  await ui.button('Looks right', section).onclick();
+  slow = late();
+  hold = true;
+  const look = ui.look();
+  look.focus();
+  await leave(look.onclick());
+  assert.match(section.visible, /Version 2/);
 });

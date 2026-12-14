@@ -159,7 +159,7 @@ async function act(view, work, actor = null) {
     view.section.setAttribute('aria-busy', 'false');
     // If what they pressed has gone, a keyboard keeps its place in this part.
     const at = document.activeElement;
-    if (inside && (at === document.body || at.hidden || !at.isConnected)) view.place().focus({ preventScroll: true });
+    if (inside && (!at || at === document.body || at.hidden || !at.isConnected)) view.place().focus({ preventScroll: true });
   }
 }
 
@@ -297,7 +297,6 @@ function lookButton(view, failed) {
   look.onclick = () => act(view, async () => {
     unfold(view, true);
     const outcome = await read(view, true);
-    if (outcome === 'shown') view.button.focus();
     if (outcome !== 'failed' || !(view.part || isWorking(view))) return;
     failed('This part could not be opened. Please try again.');
     look.hidden = false;
@@ -500,7 +499,7 @@ async function read(view, open = false) {
 const openPart = view => act(view, async () => {
   unfold(view, true);
   clearPart(view, 'Opening…');
-  if (await read(view, true) === 'shown') view.button.focus();
+  await read(view, true);
 });
 
 function closePart(view) {
@@ -597,6 +596,7 @@ bdi { unicode-bidi:isolate }
 .quiet:hover { color:white }
 .row { margin-top:22px; padding-top:16px; border-top:1px solid #dbe6e6 }
 .mark, .comment, .write { margin-top:14px }
+.mark button { margin-top:8px }
 .comment { padding-left:14px; border-left:3px solid #bccfcf }
 .then { padding:6px 10px; background:#f0f4f4 }
 .by, .note, .state { color:#46616b; font-size:14px }
