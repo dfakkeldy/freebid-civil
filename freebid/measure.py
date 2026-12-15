@@ -6,12 +6,20 @@ Nothing here fills in a default: a job passes every value it uses.
 """
 
 import re
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
+import unicodedata
+from decimal import (ROUND_HALF_UP, Context, Decimal, DivisionByZero, Inexact,
+                     InvalidOperation, Overflow, localcontext)
 
 PI = Decimal("3.141592653589793")
 PLACES = Decimal("0.0001")
 # Plain decimal text only: no exponents, spaces, underscores or signs other than minus.
 NUMBER = re.compile(r"-?[0-9]{1,15}(?:\.[0-9]{1,12})?")
+# Inputs hold at most 27 digits, so the longest product (bedding to order) needs
+# well under 200. Inexact is trapped: if a sum were ever rounded, it raises
+# instead of giving a slightly wrong ceiling or comparison.
+EXACT = Context(prec=400, traps=[InvalidOperation, DivisionByZero, Overflow, Inexact])
+ROUNDING = Context(prec=400, rounding=ROUND_HALF_UP, traps=[InvalidOperation, Overflow])
+INVISIBLE = {"Cc", "Cf", "Zs", "Zl", "Zp"}
 
 INPUTS = ("od_mm", "invert_depth_m", "length_m", "walls", "surface")
 PARAMS = ("min_width_m", "side_clearance_m", "bedding_below_m", "cover_above_m",
@@ -20,6 +28,8 @@ PARAMS = ("min_width_m", "side_clearance_m", "bedding_below_m", "cover_above_m",
 CHOICES = {"walls": ("vertical", "sloped"), "surface": ("paved", "unpaved")}
 # Zero would make a trench, a pipe or a truck that does not exist.
 ABOVE_ZERO = ("od_mm", "invert_depth_m", "length_m", "min_width_m", "truck_m3")
+# Nova Scotia allows a sloped wall no steeper than 1 m rise to 1 m run.
+SAFE_SLOPE = Decimal(1)
 COVERED = ("excavation", "fill", "truck")
 SOURCE_KINDS = ("drawing", "measured")
 
@@ -43,11 +53,18 @@ def _number(value):
 
 
 def _out(value):
-    try:
-        return str(value.quantize(PLACES, rounding=ROUND_HALF_UP))
-    except InvalidOperation:
-        # More digits than the decimal context holds: no real trench is this big.
-        raise MeasureError("bad_number") from None
+    return str(value.quantize(PLACES, context=ROUNDING))
+
+
+def _filled(value):
+    """Text with at least one visible character."""
+    return isinstance(value, str) and any(
+        not char.isspace() and unicodedata.category(char) not in INVISIBLE for char in value)
+
+
+def _ceiling(amount, size):
+    whole, rest = divmod(amount, size)
+    return int(whole) + (rest > 0)
 
 
 def trench(inputs, params):
@@ -65,46 +82,58 @@ def trench(inputs, params):
         _require(raw[name] in words, "bad_choice")
     for name, amount in value.items():
         _require(amount > 0 if name in ABOVE_ZERO else amount >= 0, "not_positive")
-    od = value["od_mm"] / 1000
-    _require(od + value["cover_above_m"] <= value["invert_depth_m"], "cover_above_ground")
 
-    length = value["length_m"]
-    width = max(value["min_width_m"], od + 2 * value["side_clearance_m"])
-    depth = value["invert_depth_m"] + value["bedding_below_m"]
-    zone_depth = value["bedding_below_m"] + od + value["cover_above_m"]
-    sloped = raw["walls"] == "sloped"
-    top = width + 2 * depth * value["slope_h_per_v"] if sloped else width
-    excavation = (width + top) / 2 * depth * length
-    zone = width * zone_depth * length
-    pipe = PI * (od / 2) ** 2 * length
-    bedding = zone - pipe
-    loose = zone * (1 + value["swell"])
-    loads = (loose / value["truck_m3"]).to_integral_value(rounding=ROUND_CEILING)
-    order = bedding * (1 + value["bedding_compaction"]) * (1 + value["bedding_waste"])
-    paving = (top + 2 * value["cutback_m"]) * length if raw["surface"] == "paved" else Decimal(0)
-    return {
-        "width_m": _out(width),
-        "depth_m": _out(depth),
-        "top_width_m": _out(top),
-        "excavation_m3": _out(excavation),
-        "bedding_m3": _out(bedding),
-        "backfill_m3": _out(excavation - zone),
-        "haul_bank_m3": _out(zone),
-        "haul_loose_m3": _out(loose),
-        "truck_loads": int(loads),
-        "bedding_order_m3": _out(order),
-        "paving_m2": _out(paving),
-        "needs_support": not sloped and depth > value["support_depth_m"],
-    }
+    with localcontext(EXACT):
+        od = value["od_mm"] / 1000
+        _require(od + value["cover_above_m"] <= value["invert_depth_m"], "cover_above_ground")
+        length = value["length_m"]
+        slope = value["slope_h_per_v"]
+        width = max(value["min_width_m"], od + 2 * value["side_clearance_m"])
+        depth = value["invert_depth_m"] + value["bedding_below_m"]
+        zone_depth = value["bedding_below_m"] + od + value["cover_above_m"]
+        sloped = raw["walls"] == "sloped"
+        top = width + 2 * depth * slope if sloped else width
+        excavation = (width + top) / 2 * depth * length
+        zone = width * zone_depth * length
+        pipe = PI * (od / 2) ** 2 * length
+        bedding = zone - pipe
+        loose = zone * (1 + value["swell"])
+        order = bedding * (1 + value["bedding_compaction"]) * (1 + value["bedding_waste"])
+        paving = (top + 2 * value["cutback_m"]) * length if raw["surface"] == "paved" else Decimal(0)
+        unsafe_walls = not sloped or slope < SAFE_SLOPE
+        result = {
+            "width_m": width,
+            "depth_m": depth,
+            "top_width_m": top,
+            "excavation_m3": excavation,
+            "bedding_m3": bedding,
+            "backfill_m3": excavation - zone,
+            "haul_bank_m3": zone,
+            "haul_loose_m3": loose,
+            "truck_loads": _ceiling(loose, value["truck_m3"]),
+            "bedding_order_m3": order,
+            "paving_m2": paving,
+            "needs_support": depth > value["support_depth_m"] and unsafe_walls,
+        }
+    return {name: _out(amount) if isinstance(amount, Decimal) else amount
+            for name, amount in result.items()}
 
 
 def agree(a, b, tolerance):
     """Compare two separate measurements of one quantity. Never averages them."""
     first, second, limit = _number(a), _number(b), _number(tolerance)
     _require(min(first, second, limit) >= 0, "not_positive")
-    larger = max(first, second)
-    difference = abs(first - second) / larger if larger else Decimal(0)
-    return {"agree": difference <= limit, "difference": _out(difference)}
+    with localcontext(EXACT):
+        larger = max(first, second)
+        gap = abs(first - second)
+        if not larger:
+            return {"agree": True, "difference": "0.0000"}
+        # Compare gap / larger <= limit without dividing, so nothing is rounded.
+        together = gap <= limit * larger
+        # Round gap / larger half up to 4 places from an exact quotient and remainder.
+        whole, rest = divmod(gap * 10000, larger)
+        whole += 2 * rest >= larger
+    return {"agree": together, "difference": _out(whole.scaleb(-4))}
 
 
 def same_items(runs):
@@ -113,7 +142,7 @@ def same_items(runs):
     for run in runs:
         _require(isinstance(run, list), "bad_choice")
         for code in run:
-            _require(isinstance(code, str) and code.strip(), "bad_choice")
+            _require(_filled(code), "bad_choice")
         _require(len(set(run)) == len(run), "duplicate_item")
     union = sorted(set().union(*runs))
     missing = [[code for code in union if code not in run] for run in runs]
@@ -124,10 +153,6 @@ def _positive_text(value):
     if not isinstance(value, str) or not NUMBER.fullmatch(value):
         return False
     return Decimal(value) > 0
-
-
-def _filled(value):
-    return isinstance(value, str) and bool(value.strip())
 
 
 def _supported(entry):

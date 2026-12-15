@@ -38,11 +38,17 @@ length. **W** is the trench width at the bottom. **D** is the trench depth.
 
 W = the larger of the minimum width and OD + 2 × side clearance.
 
-- Side clearance: 0.3 m a side. The Plastics Pipe Institute gives OD + 12 in
-  (about 0.15 m a side) for 3 to 24 in pipe and OD + 24 in (0.3 m a side) above
-  24 in ([PPI Handbook, ch. 7, Table 2][ppi]). FreeBid uses 0.3 m for every
-  size: one rule, room to compact beside the pipe. **Waiting for the Blue
-  Book.**
+- Side clearance: 0.3 m a side. Table 2 of the [PPI Handbook, ch. 7][ppi]
+  gives minimum widths in stable ground: 12 in for nominal sizes under 3 in,
+  OD + 12 in (about 0.15 m a side) from 3 through 24 in, and OD + 24 in
+  (0.3 m a side) above 24 through 63 in. It adds that the width may need to
+  grow for compaction equipment, and that for pipe of 18 in and larger the
+  clearance is typically 12 to 18 in (0.3 to 0.46 m) a side. FreeBid uses
+  0.3 m a side for every size: one rule, the low end of that range. **Waiting
+  for the Blue Book.**
+- Pipe above 63 in nominal (about 1600 mm), or in unstable ground, is outside
+  Table 2. Its width is a FreeBid choice made per job and written down,
+  **waiting for the Blue Book**.
 - Minimum width: 0.6 m. FreeBid choice: room for a person and a plate
   compactor. **Waiting for the Blue Book.**
 - W is measured at the bottom. Sloped walls add width above it (rule 4).
@@ -96,9 +102,13 @@ Z = bedding below + OD + cover above, over the full width W.
   trench bottom, although the regulation lets the lowest 1.2 m stand
   vertical. FreeBid choice: it never under-measures, and a box in the bottom
   is a method the estimator can choose later.
-- With vertical walls the tool sets `needs_support` when D is over the support
-  depth (1.2 m, from s. 166(1)). Sloped walls never set it. A trench box or
-  shoring is then priced by the metre of run (`trench_support`).
+- `needs_support` is true when D is over the support depth (1.2 m, from
+  s. 166(1)) and the walls do not count as a safe slope: they are vertical,
+  or they are sloped steeper than 1 m rise to 1 m run (`slope_h_per_v` under
+  1). A steeper slope is allowed only when an engineer certifies in writing
+  that it is stable ([s. 166(5)][ns]). FreeBid never assumes that
+  certificate, so a steep slope still needs support. A trench box or shoring
+  is then priced by the metre of trench (`trench_support`).
 - Spoil is kept at least 1 m from the trench edge ([s. 168][ns]). Allow for
   this in the working width when clearing.
 
@@ -108,6 +118,12 @@ Z = bedding below + OD + cover above, over the full width W.
   patch sits on undisturbed base: paving = (top width + 2 × cutback) × L, on
   paved runs only. Cutback 0.3 m a side. FreeBid choice; **waiting for the
   Blue Book**.
+- **Rock.** Trench excavation counts all material, rock included. Rock found
+  in the trench is measured as extra over trench excavation
+  (`rock_excavation`): it pays only the extra cost of breaking and removing
+  rock, and nothing is taken off `trench_excavation`. FreeBid choice: no
+  cubic metre is counted twice, and the trench figure stays the same whether
+  rock turns up or not.
 - **Two runs that meet.** Measure the main run through the junction. Measure
   the branch from the main trench's centre line, less half the main trench's
   bottom width W. FreeBid choice: the small wedge left where sloped walls and
@@ -151,6 +167,14 @@ Z = bedding below + OD + cover above, over the full width W.
 - Truck loads = loose volume ÷ truck size, rounded **up** to a whole load,
   worked out on the unrounded volume. Truck size 10 m3. FreeBid choice: a
   common tandem dump body; ask the hauler.
+- **When native material is unsuitable.** If a soils report or a person says
+  the dug material cannot go back, the backfill volume becomes imported fill,
+  and the same volume is added to the surplus haul. FreeBid choice: what is
+  not put back must leave the site, and what replaces it must come in.
+  Worked line, with example t01 (backfill 40.5000 m3, haul 33.7500 m3 bank,
+  swell 0.25, 10 m3 trucks): imported fill = 40.5000 m3; haul in bank =
+  33.7500 + 40.5000 = 74.2500 m3, which is the whole excavation; loose =
+  74.2500 × 1.25 = 92.8125 m3; truck loads = 92.8125 ÷ 10 = 9.28, so 10.
 
 ## 8. Rounding
 
@@ -159,6 +183,9 @@ Z = bedding below + OD + cover above, over the full width W.
   that was typed is a number that can be checked.
 - The tool works on unrounded figures and rounds each output once, to 4
   decimals, half up. Truck loads are whole numbers, rounded up.
+- The arithmetic is exact for every number the input rule allows: the truck
+  ceiling and the 2 percent test never see a rounded figure. A volume that
+  shows as 100.0000 m3 but is a hair over still takes an eleventh 10 m3 load.
 - Round to the bid's units only at the very end, on the bid sheet. Never
   round a figure and then use it again.
 
@@ -170,7 +197,9 @@ FreeBid choice, and the heart of this file:
    without either seeing the other.
 2. `same_items` first checks that both lists hold the same items. An item one
    measurement left out is a finding, not a zero.
-3. `agree(a, b, "0.02")` compares each quantity: difference = |a − b| ÷ the
+3. `agree(a, b, "0.02")` compares the recorded quantities, which are the
+   4-decimal figures each measurement wrote down, by design. It compares
+   each quantity: difference = |a − b| ÷ the
    larger of the two. They agree at 2 percent or less.
 4. Outside 2 percent, a person settles the number once, from the drawings,
    and writes down why. The tool keeps both measurements and the settled
@@ -202,8 +231,8 @@ does. Summary:
 | `traffic_control` | Traffic control and signs | lump sum | traffic plan |
 | `clearing` | Clearing and grubbing | m2 | measured area |
 | `pavement_removal` | Saw cut and remove pavement | m2 | `paving_m2` |
-| `trench_excavation` | Trench excavation, common material | m3 | `excavation_m3` |
-| `rock_excavation` | Rock excavation, only if found | m3 | measured in place |
+| `trench_excavation` | Trench excavation, all material | m3 | `excavation_m3` |
+| `rock_excavation` | Rock, extra over trench excavation, only if found | m3 | measured in place |
 | `trench_support` | Trench box or shoring | m | trench length of runs with `needs_support` |
 | `pipe` | Pipe by size (`pipe_300` and so on) | m | pipe length, centre to centre |
 | `bedding` | Pipe bedding and cover | m3 | `bedding_m3` (buy `bedding_order_m3`) |
@@ -235,7 +264,12 @@ hold:
 - there is exactly one entry for it;
 - its quantity is a positive number;
 - its source is a `drawing` or a `measured` take-off;
-- the source names a sheet and shows the sum (for example `12.0 x 3.5`).
+- the source names a sheet and shows the sum (for example `12.5 x 3.4`).
+  A sheet or sum made only of spaces or invisible characters counts as blank.
+
+The sum must be the item's own working, not a figure borrowed from the
+trench. The tool cannot judge what a sum means, so a person checks it before
+it counts.
 
 Anything else is **unresolved** and left for a person: no entry, a zero, a
 quantity that is not a number, a blank sheet or sum, or a source of any other

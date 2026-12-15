@@ -12,7 +12,7 @@
     "side_clearance_m": {
       "value": "0.3",
       "unit": "m",
-      "source": "Plastics Pipe Institute Handbook, chapter 7, Table 2: trench width OD + 12 in for 3 to 24 in pipe, OD + 24 in (0.3 m a side) for pipe over 24 in. FreeBid uses 0.3 m a side for every size: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
+      "source": "Plastics Pipe Institute Handbook, chapter 7, Table 2: minimum widths in stable ground, OD + 12 in for nominal sizes 3 through 24 in and OD + 24 in (0.3 m a side) above 24 through 63 in; for 18 in and larger the clearance is typically 12 to 18 in a side. FreeBid uses 0.3 m a side for every size, and pipe above 63 in is a per-job choice: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
       "freebid_choice": true,
       "waiting_for_blue_book": true
     },
