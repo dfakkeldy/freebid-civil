@@ -72,7 +72,7 @@
         "truck_loads": 4,
         "bedding_order_m3": "29.1884",
         "paving_m2": "146.0000",
-        "needs_support": false
+        "needs_support": true
       }
     },
     {
@@ -146,7 +146,7 @@
         "truck_loads": 8,
         "bedding_order_m3": "44.4125",
         "paving_m2": "0.0000",
-        "needs_support": false
+        "needs_support": true
       }
     },
     {
@@ -442,7 +442,7 @@
         "truck_loads": 5,
         "bedding_order_m3": "33.2165",
         "paving_m2": "57.7500",
-        "needs_support": false
+        "needs_support": true
       }
     },
     {
@@ -516,7 +516,7 @@
         "truck_loads": 5,
         "bedding_order_m3": "40.2201",
         "paving_m2": "0.0000",
-        "needs_support": false
+        "needs_support": true
       }
     },
     {
@@ -1224,7 +1224,7 @@
           "source": {
             "kind": "drawing",
             "sheet": "C-101",
-            "sum": "12.0 x 3.5"
+            "sum": "12.5 x 3.4"
           }
         },
         {
@@ -1233,7 +1233,7 @@
           "source": {
             "kind": "measured",
             "sheet": "C-102",
-            "sum": "40 x 0.9"
+            "sum": "50 x 0.85"
           }
         },
         {
@@ -1242,7 +1242,7 @@
           "source": {
             "kind": "drawing",
             "sheet": "C-101",
-            "sum": "12.0 x 3.5"
+            "sum": "42.5 x 1.25 / 8 = 6.64, so 7"
           }
         }
       ],
