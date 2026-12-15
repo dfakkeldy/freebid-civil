@@ -319,7 +319,9 @@ throughout, except where a source is named.
 6. If any two lines on the form would get the same `item_` key (for example
    two schedules that each start at 1), every line on the form is keyed by
    position instead. One rule for the whole form keeps the two runs in step.
-7. A form with a single price for the whole job is one line: `line_1`.
+7. A form with a single price line is keyed by points 4 and 5 like any
+   other: a numbered line stays `item_<number>` (a sole line printed `1` is
+   `item_1`), and only an unnumbered one is `line_1`.
 
 ### 13.3 Which lines are broken into parts
 
@@ -332,18 +334,36 @@ throughout, except where a source is named.
   invents a code, never adds a size or kind to one (`pipe`, not
   `pipe_300`), and lists each code at most once per line. Sizes, kinds and
   thicknesses go in the part's sum.
-- Where work fits two codes, the code that comes **first** in the list wins.
-  The list is ordered so the narrower code comes first.
+- Each code says what it excludes, so work fits one code. These pairs are
+  settled outright:
+  - all removal inside a concrete repair's outline, at any depth, and the
+    repair's forming are `repair_concrete`, never `removal_pavement`,
+    `removal_concrete` or `formwork`;
+  - all sheet piling, temporary or permanent, is `sheet_piling`, never
+    `excavation_support`;
+  - `concrete_footing`, `concrete_wall`, `concrete_frame` and
+    `concrete_slab` are cast-in-place only; all precast concrete is
+    `installed_unit`.
+- If work still fits two codes, the code that comes **first** in the list
+  wins. The list is ordered so the narrower code comes first.
 - A part with nothing to measure is left out. Work that fits no code goes in
   `<line key>/open`, never under a code it does not fit.
-- A lump-sum line with no physical quantity at all (bonds, mobilization, an
-  allowance) is still listed, as `<line key>/general` with quantity 1, so both
-  runs hold the key.
-- Work shown on the drawings that no line names is not slipped into a line.
-  It goes under the key `unlisted/<part code>`, and a person decides where it
-  belongs.
-- Work that two lines both name belongs to the earlier line by position.
-  Each quantity belongs to exactly one key (as in rule 5).
+- Every lump-sum line has exactly one `<line key>/general` part, quantity 1,
+  whatever else it holds. It carries the line's share of work with nothing
+  to measure (bonds, mobilization, overheads, an allowance). A line with
+  nothing measurable holds only `general`. One rule, no judgement, so both
+  runs always hold the key.
+- **Which line drawn work belongs to.** In order:
+  1. Work a line's printed words name belongs to that line. Work two lines
+     both name belongs to the earlier line by position.
+  2. Work no line names belongs to the **whole-job line**, if there is one:
+     the only price line on the form, or else the first line whose words
+     cover work not listed elsewhere (for example "all other work",
+     "balance of the work", "complete the work").
+  3. Only if there is no whole-job line does it go under the key
+     `unlisted/<part code>`, and a person decides where it belongs. A form
+     with a whole-job line never has `unlisted` keys.
+- Each quantity belongs to exactly one key (as in rule 5).
 
 ### 13.4 Jobs without a printed form
 
@@ -360,13 +380,21 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
   the drawings, with no waste, swell or compaction in it. This follows the
   general rule of standard methods of measurement that work is measured net
   as fixed in position ([RICS NRM2][nrm2]; [CIQS method of
-  measurement][ciqs]). Waste, swell and compaction change only what is
-  bought or hauled (rules 6 and 7).
+  measurement][ciqs]), both cited by title only. Waste and compaction
+  change only what is bought (rule 6). **One exception:** `surplus_haul` is
+  measured loose, bank volume × (1 + swell), as in rule 7, because haul is
+  priced by the truck. Excavation stays in bank volume; fill and granular
+  stay compacted in place.
 - **Units.** m, m2 and m3 as in rules 1 to 12; `kg` for reinforcing; `t`
   for steel; `each` for counted things; `lump sum` with quantity 1 for work
   with nothing to measure. Rounding follows rule 8.
 - **Earthwork.** Trenches by rules 1 to 5 (`excavation_trench`); pits by
-  rule 5's pit size (`excavation_structure`); bulk and underwater excavation
+  rule 5's pit size and depth (`excavation_structure`): outside size + 2 ×
+  side clearance, down to the underside of the structure's base plus the
+  bedding below, the same bottom as rule 5. A pit needs support
+  (`excavation_support`, its bottom perimeter) by rule 4's test: deeper than
+  1.2 m with vertical walls or walls steeper than 1 to 1 (`slope_h_per_v`
+  under 1). Bulk and underwater excavation
   between existing ground or the surveyed bottom and the formation drawn,
   with no overdredge (`excavation_bulk`). Rock is extra over, as in rule 5.
   Fill and granular material are compacted volume in place.
@@ -379,25 +407,49 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
   steeper than 15 degrees; deduct openings over 1 m2; none against earth or
   existing concrete. FreeBid choice: fixed thresholds, so the same faces are
   counted.
-- **Reinforcing**: bar length × the nominal mass per metre of the bar size in
-  [CSA G30.18][csa] (10M 0.785, 15M 1.570, 20M 2.355, 25M 3.925, 30M 5.495,
-  35M 7.850 kg/m). Laps as drawn or scheduled. A bar longer than the 12 m
-  stock length with no drawn lap gets one lap per 12 m, at the lap length in
-  the general notes or else 40 bar diameters. Chairs and tie wire are not
-  counted. FreeBid choice for the lap rule: it makes an unstated lap the same
-  in both runs.
-- **Steel**: section mass per metre from the [CISC Handbook of Steel
-  Construction][cisc] × length, plus plates at 7850 kg/m3; no deduction for
-  holes or copes and no addition for welds or bolts. FreeBid choice: the
-  handbook mass is the one number both runs can read the same way.
+- **Reinforcing bars**: kg = (run length L + n × lap) × the nominal mass
+  per metre of the bar size in [CSA G30.18][csa] (cited by title only):
+
+  | Bar | Nominal diameter, mm | kg/m |
+  |---|---|---|
+  | 10M | 11.3 | 0.785 |
+  | 15M | 16.0 | 1.570 |
+  | 20M | 19.5 | 2.355 |
+  | 25M | 25.2 | 3.925 |
+  | 30M | 29.9 | 5.495 |
+  | 35M | 35.7 | 7.850 |
+
+  Laps drawn or scheduled are counted as drawn. A run with no drawn lap is
+  made of 12 m stock bars: the first covers 12 m and each further bar adds
+  12 m − lap. So a run longer than 12 m gets n = ceil((L − 12) ÷ (12 −
+  lap)) laps, and a run of 12 m or less gets none. The lap is the length in
+  the general notes, or else 40 bar diameters. Worked line: a 24 m run of
+  25M, lap 40 × 25.2 mm = 1.008 m: n = ceil(12 ÷ 10.992) = ceil(1.0917) =
+  2 laps; length = 24 + 2 × 1.008 = 26.016 m; mass = 26.016 × 3.925 =
+  102.1128 kg. Chairs and tie wire are not counted. FreeBid choice: 12 m
+  stock and 40 diameters make an unstated lap the same in both runs.
+- **Welded wire mesh**: kg = net area covered × the mass per m2 of the mesh
+  style (maker's table, or worked from wire sizes and spacing). Laps drawn
+  are counted; where none are drawn, none are added and the order waste
+  carries them. FreeBid choice.
+- **Steel and aluminium**: kg = section mass per metre × length as drawn,
+  plus plates at area × thickness × density; t = kg ÷ 1000. Steel section
+  masses from the [CISC Handbook of Steel Construction][cisc] (cited by
+  title only) and steel plates at 7850 kg/m3; aluminium sections from the
+  maker's table and aluminium plates at 2700 kg/m3. No deduction for holes
+  or copes and no addition for welds or bolts. FreeBid choice: one
+  published mass per section is the number both runs can read the same way;
+  the two densities are the usual round figures for each metal.
 - **Coatings**: area of the faces the drawings say are coated; for steel,
   section perimeter × length. Faces bearing on concrete or on each other are
   not counted. FreeBid choice.
 - **Concrete repair**: face area of the repair as drawn or scheduled; where
   the drawings give a share of a surface, the area is that share × the
-  surface area, written as the sum. Cracks by length along the crack.
-- **Removals**: pavement by plan area, concrete and masonry by volume in
-  place before removal, everything else by count.
+  surface area, written as the sum. It includes all removal inside its
+  outline at any depth, and its forming. Cracks by length along the crack.
+- **Removals**: pavement by plan area, whole concrete and masonry elements
+  by volume in place before removal, everything else by count; never inside
+  a repair outline.
 - **Overlaps**: each quantity belongs to one key. Pits belong to
   `excavation_structure`, not to the trench; bedding under riprap is
   `granular`; rock is extra over and takes nothing off the excavation code.
@@ -411,9 +463,13 @@ The sum also carries the sizes, kinds and thicknesses the code leaves out.
 ```
 {"key": "item_5", "lump_sum": true,
  "printed_quantity": "1", "printed_unit": "LS",
- "parts": [{"key": "item_5/concrete_wall", "quantity": "12.4000",
+ "parts": [{"key": "item_5/general", "quantity": "1",
+            "unit": "lump sum", "sheet": "G-1", "sum": "bonds, mobilization"},
+           {"key": "item_5/concrete_wall", "quantity": "12.3750",
             "unit": "m3", "sheet": "S-2", "sum": "0.3 x 2.5 x 16.5"}]}
 ```
+
+(0.3 × 2.5 × 16.5 = 12.375, written to 4 decimals as 12.3750.)
 
 - `same_items()` takes every line key and every part key of each run. A key
   one run has and the other lacks is a finding, as in rule 9.
