@@ -80,7 +80,8 @@ def check(files):
                            b"room/002_parts.sql", b"room/command.mjs", b"room/parts.mjs",
                            b"room/setup.mjs", b"tests/page_dom.mjs", b"tests/parts_harness.mjs",
                            b"tests/part_examples.test.mjs", b"tests/parts.test.mjs",
-                           b"rules/measuring_defaults.json", b"rules/standard_items.json"):
+                           b"rules/measuring_defaults.json", b"rules/standard_items.json",
+                           b"rules/lump_sum_parts.json"):
             return False
         if b"\0" in data or MARKERS.search(data.decode("utf-8")) or MARKERS.search(name.decode()):
             return False

@@ -80,6 +80,17 @@ class PublicCheckTests(unittest.TestCase):
                 self.check(False)
                 self.git("rm", "-qf", path)
 
+    def test_listed_rules_files_only(self):
+        for path, ok in (("rules/lump_sum_parts.json", True), ("rules/standard_items.json", True),
+                         ("rules/other.json", False)):
+            with self.subTest(path=path):
+                (self.root / "rules").mkdir(exist_ok=True)  # git rm drops the emptied folder.
+                self.write(path, b'{"parts": []}\n')
+                self.write("PUBLIC.sha256", self.digest("README.md") + self.digest(path))
+                self.git("add", ".")
+                self.check(ok)
+                self.git("rm", "-qf", path)
+
     def test_unexpected_manifest_contents(self):
         for extra in (b"# Canary\n", self.digest("README.md"), b"\n"):
             self.write("PUBLIC.sha256", self.digest("README.md") + extra)
