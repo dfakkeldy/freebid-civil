@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "about": "Default value of every trench() param. A job never gets these silently: it must list which defaults it took, and a person can change any of them. Values are decimal text, as trench() takes them. Rules and reasons are in rules/MEASURING.md.",
+  "params": {
+    "min_width_m": {
+      "value": "0.6",
+      "unit": "m",
+      "source": "FreeBid choice. Room for a person to stand beside the pipe and for a plate compactor. The Plastics Pipe Institute's smallest trench is 12 in (0.3 m), for pipe under 3 in: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
+      "freebid_choice": true,
+      "waiting_for_blue_book": true
+    },
+    "side_clearance_m": {
+      "value": "0.3",
+      "unit": "m",
+      "source": "Plastics Pipe Institute Handbook, chapter 7, Table 2: minimum widths in stable ground, OD + 12 in for nominal sizes 3 through 24 in and OD + 24 in (0.3 m a side) above 24 through 63 in; for 18 in and larger the clearance is typically 12 to 18 in a side. FreeBid uses 0.3 m a side for every size, and pipe above 63 in is a per-job choice: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
+      "freebid_choice": true,
+      "waiting_for_blue_book": true
+    },
+    "bedding_below_m": {
+      "value": "0.15",
+      "unit": "m",
+      "source": "Plastics Pipe Institute Handbook, chapter 7: bedding layer of 4 to 6 in under the pipe. FreeBid choice: the upper end, 150 mm, for every pipe material (the guide is written for PE pipe): https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
+      "freebid_choice": true,
+      "waiting_for_blue_book": true
+    },
+    "cover_above_m": {
+      "value": "0.3",
+      "unit": "m",
+      "source": "FreeBid choice between two figures in the Plastics Pipe Institute Handbook, chapter 7: embedment to at least 6 in over the pipe, and one foot of cover before machine compaction of the backfill above: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
+      "freebid_choice": true,
+      "waiting_for_blue_book": true
+    },
+    "slope_h_per_v": {
+      "value": "1.0",
+      "unit": "m horizontal per m vertical",
+      "source": "Nova Scotia Occupational Safety General Regulations, s. 166(1)(b): a sloped wall may not be steeper than 1 m rise to 1 m run unless an engineer certifies a steeper slope: https://novascotia.ca/just/regulations/regs/ohsgensf.htm",
+      "freebid_choice": false,
+      "waiting_for_blue_book": false
+    },
+    "support_depth_m": {
+      "value": "1.2",
+      "unit": "m",
+      "source": "Nova Scotia Occupational Safety General Regulations, s. 166(1): a wall over 1.2 m high that a person may enter must be shored, braced or protected by a trench cage, unless sloped or in sound rock: https://novascotia.ca/just/regulations/regs/ohsgensf.htm",
+      "freebid_choice": false,
+      "waiting_for_blue_book": false
+    },
+    "swell": {
+      "value": "0.25",
+      "unit": "fraction of bank volume",
+      "source": "Caterpillar material density table: earth, dry packed, load factor 0.80, so loose volume is 1 / 0.80 = 1.25 times bank volume. Gravel (0.89) and rock swell differently; change it when the soil is known: https://cat.com/en_US/articles/ci-articles/earthwork-volumes-reference-tables.html",
+      "freebid_choice": false,
+      "waiting_for_blue_book": false
+    },
+    "truck_m3": {
+      "value": "10",
+      "unit": "m3 loose per load",
+      "source": "FreeBid choice. A common tandem dump body. Ask the hauler for the real body size and any weight limit.",
+      "freebid_choice": true,
+      "waiting_for_blue_book": false
+    },
+    "bedding_compaction": {
+      "value": "0.15",
+      "unit": "fraction of placed volume",
+      "source": "FreeBid choice. Caterpillar's table gives dry sand and gravel at 1720 kg/m3 loose and 1930 kg/m3 in bank, about 12 percent; compacted bedding is denser than bank, so FreeBid allows 15 percent: https://cat.com/en_US/articles/ci-articles/earthwork-volumes-reference-tables.html",
+      "freebid_choice": true,
+      "waiting_for_blue_book": false
+    },
+    "bedding_waste": {
+      "value": "0.05",
+      "unit": "fraction of placed volume",
+      "source": "FreeBid choice. Spill at the stockpile and in the bucket, and over-dig at the trench bottom.",
+      "freebid_choice": true,
+      "waiting_for_blue_book": false
+    },
+    "cutback_m": {
+      "value": "0.3",
+      "unit": "m each side",
+      "source": "FreeBid choice: cut the pavement back 0.3 m beyond each trench edge so the patch sits on undisturbed base. Public stand-in only; the Nova Scotia municipal specification sets the real figure.",
+      "freebid_choice": true,
+      "waiting_for_blue_book": true
+    }
+  }
+}
