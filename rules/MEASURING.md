@@ -342,12 +342,17 @@ throughout, except where a source is named.
   - all sheet piling, temporary or permanent, is `sheet_piling`, never
     `excavation_support`;
   - `concrete_footing`, `concrete_wall`, `concrete_frame` and
-    `concrete_slab` are cast-in-place only; all precast concrete is
+    `concrete_slab` are cast-in-place only; precast concrete other than
+    pipe and bearing piles is `installed_unit`;
+  - bearing piles of any material, steel and precast concrete included, are
+    always `piles`, never `steel` or `installed_unit`;
+  - concrete pipe, precast or not, is always `pipe`, never
     `installed_unit`.
 - If work still fits two codes, the code that comes **first** in the list
   wins. The list is ordered so the narrower code comes first.
-- A part with nothing to measure is left out. Work that fits no code goes in
-  `<line key>/open`, never under a code it does not fit.
+- A part with nothing to measure is left out, with one exception: `general`,
+  which every lump-sum line always holds (below). Work that fits no code goes
+  in `<line key>/open`, never under a code it does not fit.
 - Every lump-sum line has exactly one `<line key>/general` part, quantity 1,
   whatever else it holds. It carries the line's share of work with nothing
   to measure (bonds, mobilization, overheads, an allowance). A line with
@@ -356,13 +361,16 @@ throughout, except where a source is named.
 - **Which line drawn work belongs to.** In order:
   1. Work a line's printed words name belongs to that line. Work two lines
      both name belongs to the earlier line by position.
-  2. Work no line names belongs to the **whole-job line**, if there is one:
-     the only price line on the form, or else the first line whose words
-     cover work not listed elsewhere (for example "all other work",
-     "balance of the work", "complete the work").
+  2. Work no line names belongs to the **whole-job line**, if there is one.
+     Only a lump-sum line can be the whole-job line: the only price line on
+     the form when it is lump sum, or else the first lump-sum line whose
+     words cover work not listed elsewhere (for example "all other work",
+     "balance of the work", "complete the work"). A unit-price line never
+     takes work it does not name, even when it is the only line.
   3. Only if there is no whole-job line does it go under the key
-     `unlisted/<part code>`, and a person decides where it belongs. A form
-     with a whole-job line never has `unlisted` keys.
+     `unlisted/<part code>`, and a person decides where it belongs. So a
+     form with no lump-sum line puts unnamed drawn work in `unlisted`, and
+     a form with a whole-job line never has `unlisted` keys.
 - Each quantity belongs to exactly one key (as in rule 5).
 
 ### 13.4 Jobs without a printed form

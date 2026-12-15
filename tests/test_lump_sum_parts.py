@@ -17,9 +17,9 @@ EXPECTED = [
     ("rock_extra", "m3"), ("fill", "m3"), ("granular", "m3"), ("riprap", "m3"),
     ("geotextile", "m2"), ("surplus_haul", "m3 loose"), ("concrete_footing", "m3"),
     ("concrete_wall", "m3"), ("concrete_frame", "m3"), ("concrete_slab", "m3"),
-    ("formwork", "m2"), ("reinforcing", "kg"), ("anchors_dowels", "each"), ("steel", "t"),
-    ("coating_steel", "m2"), ("coating_concrete", "m2"), ("paving_asphalt", "m2"),
-    ("pipe", "m"), ("installed_unit", "each"), ("piles", "m"), ("sheet_piling", "m2"),
+    ("formwork", "m2"), ("reinforcing", "kg"), ("anchors_dowels", "each"), ("piles", "m"),
+    ("steel", "t"), ("coating_steel", "m2"), ("coating_concrete", "m2"), ("paving_asphalt", "m2"),
+    ("pipe", "m"), ("installed_unit", "each"), ("sheet_piling", "m2"),
     ("topsoil_seeding", "m2"), ("open", "each"),
 ]
 
