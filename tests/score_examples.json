@@ -1,0 +1,2055 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "sc01",
+      "about": "Three runs agree on two items: 1.1 is |100-101|/101 = 0.0099 and A3 is |40-40.5|/40.5 = 0.0123, both <= 0.02.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-a",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe line A", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "60 + 40"},
+              {"item": "A3", "words": "Bedding zone", "unit": "m3", "quantity": "40", "kind": "drawing", "sheet": "S-2", "sum": "100 x 0.4"}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "80", "source": {"kind": "drawing", "sheet": "S-1", "sum": "40 x 2"}},
+              {"item": "fill", "quantity": "50", "source": {"kind": "measured", "sheet": "S-2", "sum": "25 x 2"}},
+              {"item": "truck", "quantity": "30", "source": {"kind": "drawing", "sheet": "S-2", "sum": "24 x 1.25"}}
+            ],
+            "open": []
+          },
+          {
+            "job": "job-a",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe line A", "unit": "m", "quantity": "101", "kind": "measured", "sheet": "S-1", "sum": "61 + 40"},
+              {"item": "A3", "words": "Bedding zone", "unit": "m3", "quantity": "40.5", "kind": "drawing", "sheet": "S-2", "sum": "101.25 x 0.4"}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "81", "source": {"kind": "drawing", "sheet": "S-1", "sum": "40.5 x 2"}},
+              {"item": "fill", "quantity": "51", "source": {"kind": "measured", "sheet": "S-2", "sum": "25.5 x 2"}},
+              {"item": "truck", "quantity": "31", "source": {"kind": "drawing", "sheet": "S-2", "sum": "24.8 x 1.25"}}
+            ],
+            "open": []
+          },
+          {
+            "job": "job-a",
+            "run": "r3",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe line A", "unit": "m", "quantity": "100.5", "kind": "drawing", "sheet": "S-1", "sum": "60.5 + 40"},
+              {"item": "A3", "words": "Bedding zone", "unit": "m3", "quantity": "40.2", "kind": "measured", "sheet": "S-2", "sum": "100.5 x 0.4"}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "80.5", "source": {"kind": "measured", "sheet": "S-1", "sum": "40.25 x 2"}},
+              {"item": "fill", "quantity": "50.5", "source": {"kind": "drawing", "sheet": "S-2", "sum": "25.25 x 2"}},
+              {"item": "truck", "quantity": "30.5", "source": {"kind": "measured", "sheet": "S-2", "sum": "24.4 x 1.25"}}
+            ],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "100", "high": "101", "difference": "0.0099", "printed": null},
+          {"item": "A3", "status": "agree", "units": ["m3"], "low": "40", "high": "40.5", "difference": "0.0123", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["supported", "supported", "supported"],
+          "fill": ["supported", "supported", "supported"],
+          "truck": ["supported", "supported", "supported"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc02",
+      "about": "Three runs with one run 2.5% off on 1.1: |97.5-100|/100 = 0.0250 > 0.02, so 1.1 differs and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-b",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Curb run", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "50 + 50"},
+              {"item": "1.2", "words": "Valve box", "unit": "each", "quantity": "12", "kind": "drawing", "sheet": "S-1", "sum": "6 + 6"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-b",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Curb run", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "50 + 50"},
+              {"item": "1.2", "words": "Valve box", "unit": "each", "quantity": "12", "kind": "drawing", "sheet": "S-1", "sum": "6 + 6"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-b",
+            "run": "r3",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Curb run", "unit": "m", "quantity": "97.5", "kind": "measured", "sheet": "S-1", "sum": "47.5 + 50"},
+              {"item": "1.2", "words": "Valve box", "unit": "each", "quantity": "12", "kind": "drawing", "sheet": "S-1", "sum": "6 + 6"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {"item": "1.1", "status": "differs", "units": ["m"], "low": "97.5", "high": "100", "difference": "0.0250", "printed": null},
+          {"item": "1.2", "status": "agree", "units": ["each"], "low": "12", "high": "12", "difference": "0.0000", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc03",
+      "about": "Exact 2% boundary agrees: |98-100|/100 = 0.0200 <= 0.02.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-c",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Trench line", "unit": "m", "quantity": "98", "kind": "measured", "sheet": "S-1", "sum": "48 + 50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-c",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Trench line", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "50 + 50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "98", "high": "100", "difference": "0.0200", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc04",
+      "about": "Unrounded boundary just above 2% differs even though difference displays as 0.0200: |97.999-100|/100 = 0.02001 > 0.02.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-c",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Trench line", "unit": "m", "quantity": "97.999", "kind": "measured", "sheet": "S-1", "sum": "97.999"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-c",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Trench line", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "differs", "units": ["m"], "low": "97.999", "high": "100", "difference": "0.0200", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc05",
+      "about": "Half-up rounding at 4th place and given text preserved: 17/800 = 0.02125 -> 0.0213 (differs); 1/800 = 0.00125 -> 0.0013 (agrees).",
+      "call": {
+        "runs": [
+          {
+            "job": "job-d",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Cut block", "unit": "m3", "quantity": "783", "kind": "measured", "sheet": "S-1", "sum": "783"},
+              {"item": "1.2", "words": "Pipe main", "unit": "m", "quantity": "799.0", "kind": "measured", "sheet": "S-1", "sum": "799.0"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-d",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Cut block", "unit": "m3", "quantity": "800", "kind": "measured", "sheet": "S-1", "sum": "800"},
+              {"item": "1.2", "words": "Pipe main", "unit": "m", "quantity": "800.00", "kind": "measured", "sheet": "S-1", "sum": "800.00"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "differs", "units": ["m3"], "low": "783", "high": "800", "difference": "0.0213", "printed": null},
+          {"item": "1.2", "status": "agree", "units": ["m"], "low": "799.0", "high": "800.00", "difference": "0.0013", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc06",
+      "about": "Missing item 1.2 in run 2 of 3 sets same false, missing_by_run, and row status missing.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-e",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "1.2", "words": "Patch", "unit": "m2", "quantity": "20", "kind": "measured", "sheet": "S-1", "sum": "10 x 2"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-e",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-e",
+            "run": "r3",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "1.2", "words": "Patch", "unit": "m2", "quantity": "20", "kind": "measured", "sheet": "S-1", "sum": "10 x 2"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], ["1.2"], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "50", "high": "50", "difference": "0.0000", "printed": null},
+          {"item": "1.2", "status": "missing", "units": ["m2"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc07",
+      "about": "Different units across runs (m vs m2) produce status unit_differs and fail pass even with equal numbers.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-f",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Surface", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-f",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Surface", "unit": "m2", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "25 x 2"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "unit_differs", "units": ["m", "m2"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc08",
+      "about": "An unresolved_all row fails pass and increments open_rows even when other rows agree (1.1: 1/101 = 0.0099).",
+      "call": {
+        "runs": [
+          {
+            "job": "job-g",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "printed_quantity": null, "kind": "measured", "sheet": "S-1", "sum": "100"},
+              {"item": "1.2", "words": "Rock cut", "unit": "m3", "quantity": null, "printed_quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.2"]
+          },
+          {
+            "job": "job-g",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "101", "kind": "measured", "sheet": "S-1", "sum": "101"},
+              {"item": "1.2", "words": "Rock cut", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.2"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "100", "high": "101", "difference": "0.0099", "printed": null},
+          {"item": "1.2", "status": "unresolved_all", "units": ["m3"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc09",
+      "about": "Either kind unresolved (with non-null quantity) or quantity null (with kind measured) marks a run unresolved -> unresolved_all.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-g",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Rock cut", "unit": "m3", "quantity": "10", "kind": "unresolved", "sheet": "S-1", "sum": "note"}
+            ],
+            "coverage": [],
+            "open": ["1.1"]
+          },
+          {
+            "job": "job-g",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Rock cut", "unit": "m3", "quantity": null, "kind": "measured", "sheet": "S-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.1"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "unresolved_all", "units": ["m3"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc10",
+      "about": "One unresolved run among three gives unresolved_some, fails pass, and is not counted in open_rows.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-h",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Duct", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-h",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Duct", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.1"]
+          },
+          {
+            "job": "job-h",
+            "run": "r3",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Duct", "unit": "m", "quantity": "101", "kind": "drawing", "sheet": "S-1", "sum": "101"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {"item": "1.1", "status": "unresolved_some", "units": ["m"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc11",
+      "about": "open_rows counts both unresolved_all (1) and printed_only (1) rows (= 2) and excludes unresolved_some (1).",
+      "call": {
+        "runs": [
+          {
+            "job": "job-h",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Open A", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "1.2", "words": "Printed B", "unit": "m2", "quantity": null, "printed_quantity": "30", "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "1.3", "words": "Half open", "unit": "m3", "quantity": "25", "kind": "measured", "sheet": "S-1", "sum": "5 x 5"}
+            ],
+            "coverage": [],
+            "open": ["1.1", "1.2"]
+          },
+          {
+            "job": "job-h",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Open A", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "1.2", "words": "Printed B", "unit": "m2", "quantity": null, "printed_quantity": "30", "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "1.3", "words": "Half open", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.1", "1.2", "1.3"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "unresolved_all", "units": ["m"], "printed": null},
+          {"item": "1.2", "status": "printed_only", "units": ["m2"], "printed": "30"},
+          {"item": "1.3", "status": "unresolved_some", "units": ["m3"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 2,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc12",
+      "about": "Row check precedence: unit_differs beats missing (1.1) and printed_only (1.2); missing beats printed_only/unresolved_all (1.3).",
+      "call": {
+        "runs": [
+          {
+            "job": "job-i",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Item A", "unit": "m", "quantity": "10", "kind": "measured", "sheet": "S-1", "sum": "10"},
+              {"item": "1.2", "words": "Item B", "unit": "m", "quantity": null, "printed_quantity": "40", "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "1.3", "words": "Item C", "unit": "m3", "quantity": null, "printed_quantity": "30", "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.2", "1.3"]
+          },
+          {
+            "job": "job-i",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Item A", "unit": "m2", "quantity": "10", "kind": "measured", "sheet": "S-1", "sum": "10"},
+              {"item": "1.2", "words": "Item B", "unit": "m2", "quantity": null, "printed_quantity": "40", "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "1.3", "words": "Item C", "unit": "m3", "quantity": null, "printed_quantity": "30", "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.2", "1.3"]
+          },
+          {
+            "job": "job-i",
+            "run": "r3",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.2", "words": "Item B", "unit": "m", "quantity": null, "printed_quantity": "40", "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.2"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], [], ["1.1", "1.3"]],
+        "rows": [
+          {"item": "1.1", "status": "unit_differs", "units": ["m", "m2"], "printed": null},
+          {"item": "1.2", "status": "unit_differs", "units": ["m", "m2"], "printed": "40"},
+          {"item": "1.3", "status": "missing", "units": ["m3"], "printed": "30"}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc13",
+      "about": "omit drops item 2.1 that would otherwise differ (10 vs 90); remaining 1.1 agrees (1/101 = 0.0099) so pass is true.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-j",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"},
+              {"item": "2.1", "words": "Excluded lump", "unit": "m3", "quantity": "10", "kind": "measured", "sheet": "S-2", "sum": "10"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-j",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "101", "kind": "measured", "sheet": "S-1", "sum": "101"},
+              {"item": "2.1", "words": "Excluded lump", "unit": "m3", "quantity": "90", "kind": "measured", "sheet": "S-2", "sum": "90"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": ["2.1"],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "100", "high": "101", "difference": "0.0099", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc14",
+      "about": "omit drops an item present in only one run so same becomes true and omitted_absent stays empty.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-j",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "2.1", "words": "Extra", "unit": "m2", "quantity": "20", "kind": "measured", "sheet": "S-2", "sum": "20"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-j",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": ["2.1"],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "50", "high": "50", "difference": "0.0000", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc15",
+      "about": "Omit keys absent from every run are reported sorted in omitted_absent and do not fail pass.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-k",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-k",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": ["Z9", "A1"],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "50", "high": "50", "difference": "0.0000", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": ["A1", "Z9"],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc16",
+      "about": "Omitting every item leaves an empty union with same true, no rows, and pass true.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-k",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-k",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "99", "kind": "measured", "sheet": "S-1", "sum": "99"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": ["1.1"],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc17",
+      "about": "Reference agree across 3 runs: run spread 1.5/101.5 = 0.0148; vs ref 100.5 worst is |101.5-100.5|/101.5 = 0.0099.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-l",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-l",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "101", "kind": "measured", "sheet": "S-1", "sum": "101"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-l",
+            "run": "r3",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "101.5", "kind": "measured", "sheet": "S-1", "sum": "101.5"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "1.1": {"quantity": "100.5", "unit": "m"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "100",
+            "high": "101.5",
+            "difference": "0.0148",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0099"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc18",
+      "about": "Runs agree (1/100 = 0.0100) but reference differs: vs ref 97.5, r1 is 1.5/99 = 0.0152 (ok), r2 is 2.5/100 = 0.0250 (differs).",
+      "call": {
+        "runs": [
+          {
+            "job": "job-l",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "99", "kind": "measured", "sheet": "S-1", "sum": "99"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-l",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "1.1": {"quantity": "97.5", "unit": "m"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "99",
+            "high": "100",
+            "difference": "0.0100",
+            "printed": null,
+            "reference": {"status": "differs", "worst_difference": "0.0250"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc19",
+      "about": "Runs differ (3/103 = 0.0291) while both agree with midpoint ref 101.5 (worst 1.5/101.5 = 0.0148); pass is still false.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-l",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-l",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "103", "kind": "measured", "sheet": "S-1", "sum": "103"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "1.1": {"quantity": "101.5", "unit": "m"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "differs",
+            "units": ["m"],
+            "low": "100",
+            "high": "103",
+            "difference": "0.0291",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0148"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc20",
+      "about": "Item absent from reference gets reference status no_reference with worst_difference null and fails pass.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-m",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "1.2", "words": "Patch", "unit": "m2", "quantity": "20", "kind": "measured", "sheet": "S-1", "sum": "20"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-m",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "1.2", "words": "Patch", "unit": "m2", "quantity": "20", "kind": "measured", "sheet": "S-1", "sum": "20"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "1.1": {"quantity": "50", "unit": "m"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {
+            "item": "1.2",
+            "status": "agree",
+            "units": ["m2"],
+            "low": "20",
+            "high": "20",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "no_reference", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc21",
+      "about": "Reference with a different unit (m2 vs runs' m) gives reference status unit_differs with worst_difference null and fails pass.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-m",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-m",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "1.1": {"quantity": "50", "unit": "m2"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "unit_differs", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc22",
+      "about": "Reference keys not in the post-omit union (omitted 2.1 and unknown Z9) appear sorted in reference_unused without failing pass.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-n",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "2.1", "words": "Omitted", "unit": "m", "quantity": "10", "kind": "measured", "sheet": "S-2", "sum": "10"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-n",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "2.1", "words": "Omitted", "unit": "m", "quantity": "90", "kind": "measured", "sheet": "S-2", "sum": "90"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": ["2.1"],
+        "reference": {
+          "1.1": {"quantity": "50", "unit": "m"},
+          "2.1": {"quantity": "50", "unit": "m"},
+          "Z9": {"quantity": "5", "unit": "each"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": ["2.1", "Z9"]
+      }
+    },
+    {
+      "id": "sc23",
+      "about": "Missing and unresolved_all rows get no reference block, and their keys in reference are in the union so not reference_unused.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-n",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "1.2", "words": "Patch", "unit": "m2", "quantity": "20", "kind": "measured", "sheet": "S-1", "sum": "20"},
+              {"item": "1.3", "words": "Rock", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.3"]
+          },
+          {
+            "job": "job-n",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "1.3", "words": "Rock", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.3"]
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "1.1": {"quantity": "50", "unit": "m"},
+          "1.2": {"quantity": "20", "unit": "m2"},
+          "1.3": {"quantity": "15", "unit": "m3"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], ["1.2"]],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {"item": "1.2", "status": "missing", "units": ["m2"], "printed": null},
+          {"item": "1.3", "status": "unresolved_all", "units": ["m3"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc24",
+      "about": "Mixed coverage states across 3 runs stay in input run order and unresolved coverage never fails pass.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-p",
+            "run": "r1",
+            "item_list": "standard",
+            "items": [
+              {"item": "pipe_300", "words": "Pipe 300mm", "unit": "m", "quantity": "60", "kind": "measured", "sheet": "S-1", "sum": "60"}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "40", "source": {"kind": "drawing", "sheet": "S-1", "sum": "20 x 2"}},
+              {"item": "fill", "quantity": "0", "source": {"kind": "drawing", "sheet": "S-1", "sum": "0"}}
+            ],
+            "open": []
+          },
+          {
+            "job": "job-p",
+            "run": "r2",
+            "item_list": "standard",
+            "items": [
+              {"item": "pipe_300", "words": "Pipe 300mm", "unit": "m", "quantity": "60", "kind": "measured", "sheet": "S-1", "sum": "60"}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "40", "source": {"kind": "inferred_from_trench", "sheet": "S-1", "sum": "20 x 2"}},
+              {"item": "fill", "quantity": "15", "source": {"kind": "measured", "sheet": "S-2", "sum": "5 x 3"}},
+              {"item": "truck", "quantity": "20", "source": {"kind": "drawing", "sheet": "S-2", "sum": "16 x 1.25"}}
+            ],
+            "open": []
+          },
+          {
+            "job": "job-p",
+            "run": "r3",
+            "item_list": "standard",
+            "items": [
+              {"item": "pipe_300", "words": "Pipe 300mm", "unit": "m", "quantity": "60", "kind": "measured", "sheet": "S-1", "sum": "60"}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "40", "source": {"kind": "drawing", "sheet": "   ", "sum": "20 x 2"}},
+              {"item": "fill", "quantity": "15", "source": {"kind": "drawing", "sheet": "S-2", "sum": "5 x 3"}},
+              {"item": "truck", "quantity": null, "source": {"kind": "drawing", "sheet": "S-2", "sum": "16 x 1.25"}}
+            ],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {"item": "pipe_300", "status": "agree", "units": ["m"], "low": "60", "high": "60", "difference": "0.0000", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["supported", "unresolved", "unresolved"],
+          "fill": ["unresolved", "supported", "supported"],
+          "truck": ["unresolved", "supported", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc25",
+      "about": "Zero quantities agree with difference 0.0000 both between runs and against a zero reference.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-q",
+            "run": "r1",
+            "item_list": "standard",
+            "items": [
+              {"item": "backfill", "words": "Native backfill", "unit": "m3", "quantity": "0", "kind": "measured", "sheet": "S-1", "sum": "0"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-q",
+            "run": "r2",
+            "item_list": "standard",
+            "items": [
+              {"item": "backfill", "words": "Native backfill", "unit": "m3", "quantity": "0", "kind": "measured", "sheet": "S-1", "sum": "0"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "backfill": {"quantity": "0", "unit": "m3"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "backfill",
+            "status": "agree",
+            "units": ["m3"],
+            "low": "0",
+            "high": "0",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc26",
+      "about": "Zero vs positive quantity differs with |0-5|/5 = 1.0000 both between runs and against a zero reference.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-q",
+            "run": "r1",
+            "item_list": "standard",
+            "items": [
+              {"item": "backfill", "words": "Native backfill", "unit": "m3", "quantity": "0", "kind": "measured", "sheet": "S-1", "sum": "0"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-q",
+            "run": "r2",
+            "item_list": "standard",
+            "items": [
+              {"item": "backfill", "words": "Native backfill", "unit": "m3", "quantity": "5", "kind": "measured", "sheet": "S-1", "sum": "5"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "backfill": {"quantity": "0", "unit": "m3"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "backfill",
+            "status": "differs",
+            "units": ["m3"],
+            "low": "0",
+            "high": "5",
+            "difference": "1.0000",
+            "printed": null,
+            "reference": {"status": "differs", "worst_difference": "1.0000"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc27",
+      "about": "Custom tolerance 0.05 passes 1.1 (2/52=0.0385), 10.1 (10/210=0.0476), 2.1 (0), A3 (4/100=0.0400) in sorted key order.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-r",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "A3", "words": "Surface", "unit": "m2", "quantity": "96", "kind": "measured", "sheet": "S-1", "sum": "96"},
+              {"item": "2.1", "words": "Box", "unit": "each", "quantity": "10", "kind": "drawing", "sheet": "S-1", "sum": "10"},
+              {"item": "10.1", "words": "Fill", "unit": "m3", "quantity": "200", "kind": "measured", "sheet": "S-2", "sum": "200"},
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "drawing", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-r",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "52", "kind": "drawing", "sheet": "S-1", "sum": "52"},
+              {"item": "10.1", "words": "Fill", "unit": "m3", "quantity": "210", "kind": "measured", "sheet": "S-2", "sum": "210"},
+              {"item": "2.1", "words": "Box", "unit": "each", "quantity": "10", "kind": "drawing", "sheet": "S-1", "sum": "10"},
+              {"item": "A3", "words": "Surface", "unit": "m2", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.05"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "50", "high": "52", "difference": "0.0385", "printed": null},
+          {"item": "10.1", "status": "agree", "units": ["m3"], "low": "200", "high": "210", "difference": "0.0476", "printed": null},
+          {"item": "2.1", "status": "agree", "units": ["each"], "low": "10", "high": "10", "difference": "0.0000", "printed": null},
+          {"item": "A3", "status": "agree", "units": ["m2"], "low": "96", "high": "100", "difference": "0.0400", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc28",
+      "about": "Error too_few_runs when only one run is supplied.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-x",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect_error": "too_few_runs"
+    },
+    {
+      "id": "sc29",
+      "about": "Error too_few_runs when zero runs are supplied.",
+      "call": {
+        "runs": [],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect_error": "too_few_runs"
+    },
+    {
+      "id": "sc30",
+      "about": "Error job_differs when runs name different jobs (job-x vs job-y).",
+      "call": {
+        "runs": [
+          {
+            "job": "job-x",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-y",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect_error": "job_differs"
+    },
+    {
+      "id": "sc31",
+      "about": "Error duplicate_item when a run lists item key 1.1 twice.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-x",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe A", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "1.1", "words": "Pipe B", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-x",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe A", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect_error": "duplicate_item"
+    },
+    {
+      "id": "sc32",
+      "about": "Error missing_field when a run omits the job field.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-x",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "sc33",
+      "about": "Error missing_field when an item omits the unit field.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-x",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-x",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "sc34",
+      "about": "Error missing_field when a run omits the coverage field.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-x",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "open": []
+          },
+          {
+            "job": "job-x",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "sc35",
+      "about": "printed_only fails pass and counts in open_rows when both runs are unmeasured with shared printed_quantity 250.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-s",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"},
+              {"item": "1.2", "words": "Allowance", "unit": "m3", "quantity": null, "printed_quantity": "250", "kind": "unresolved", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.2"]
+          },
+          {
+            "job": "job-s",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "101", "kind": "measured", "sheet": "S-1", "sum": "101"},
+              {"item": "1.2", "words": "Allowance", "unit": "m3", "quantity": null, "printed_quantity": "250", "kind": "unresolved", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.2"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "agree", "units": ["m"], "low": "100", "high": "101", "difference": "0.0099", "printed": null},
+          {"item": "1.2", "status": "printed_only", "units": ["m3"], "printed": "250"}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc36",
+      "about": "Unmeasured rows with printed_quantity on one run only (1.1: printed 80) or differing printed texts (1.2: 50 vs 60) both get printed_only and count in open_rows.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-s",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Curb repair", "unit": "m", "quantity": null, "printed_quantity": "80", "kind": "unresolved", "sheet": "T-1", "sum": ""},
+              {"item": "1.2", "words": "Subgrade", "unit": "m3", "quantity": null, "printed_quantity": "50", "kind": "unresolved", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.1", "1.2"]
+          },
+          {
+            "job": "job-s",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Curb repair", "unit": "m", "quantity": null, "printed_quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "1.2", "words": "Subgrade", "unit": "m3", "quantity": null, "printed_quantity": "60", "kind": "unresolved", "sheet": "T-2", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["1.1", "1.2"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "1.1", "status": "printed_only", "units": ["m"], "printed": "80"},
+          {"item": "1.2", "status": "printed_only", "units": ["m3"], "printed": "differs"}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 2,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc37",
+      "about": "Measured runs agree (1.5/100.5 = 0.0149) and printed 100 agrees: worse of |100.5-100|/100.5 = 0.0050 and |99-100|/100 = 0.0100 is 0.0100.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-t",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "99", "printed_quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "99"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-t",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100.5", "printed_quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100.5"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "99",
+            "high": "100.5",
+            "difference": "0.0149",
+            "printed": "100",
+            "against_printed": {"agree": true, "difference": "0.0100"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc38",
+      "about": "Measured runs agree (1/101 = 0.0099) while printed 80 differs (worse |101-80|/101 = 0.2079); against_printed is info-only so pass stays true.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-t",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "printed_quantity": "80", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-t",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "101", "printed_quantity": "80", "kind": "measured", "sheet": "S-1", "sum": "101"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "100",
+            "high": "101",
+            "difference": "0.0099",
+            "printed": "80",
+            "against_printed": {"agree": false, "difference": "0.2079"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc39",
+      "about": "1.1 picks worse end against printed 97.5 (2.5/100 = 0.0250 false beats 1.5/99 = 0.0152 true); 1.2 has differing printed texts (48 vs 52) so printed is differs with no against_printed; pass stays true.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-t",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "99", "printed_quantity": "97.5", "kind": "measured", "sheet": "S-1", "sum": "99"},
+              {"item": "1.2", "words": "Patch", "unit": "m2", "quantity": "50", "printed_quantity": "48", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-t",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "printed_quantity": "97.5", "kind": "measured", "sheet": "S-1", "sum": "100"},
+              {"item": "1.2", "words": "Patch", "unit": "m2", "quantity": "50", "printed_quantity": "52", "kind": "measured", "sheet": "S-1", "sum": "50"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "99",
+            "high": "100",
+            "difference": "0.0100",
+            "printed": "97.5",
+            "against_printed": {"agree": false, "difference": "0.0250"}
+          },
+          {
+            "item": "1.2",
+            "status": "agree",
+            "units": ["m2"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": "differs"
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc40",
+      "about": "Differs row (4/104 = 0.0385) with printed_quantity 105 on one run only still computes against_printed: worse of 5/105 = 0.0476 (false) and 1/105 = 0.0095 (true).",
+      "call": {
+        "runs": [
+          {
+            "job": "job-t",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "100", "printed_quantity": "105", "kind": "measured", "sheet": "S-1", "sum": "100"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-t",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "1.1", "words": "Pipe", "unit": "m", "quantity": "104", "kind": "drawing", "sheet": "S-1", "sum": "104"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "1.1",
+            "status": "differs",
+            "units": ["m"],
+            "low": "100",
+            "high": "104",
+            "difference": "0.0385",
+            "printed": "105",
+            "against_printed": {"agree": false, "difference": "0.0476"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    }
+  ]
+}
