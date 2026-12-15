@@ -115,6 +115,9 @@ class Rulings(unittest.TestCase):
         tight = score(runs, reference=reference, tolerance="0.04")
         self.assertFalse(tight["pass"])
         self.assertEqual(tight["rows"][0]["reference"], {"status": "differs", "worst_difference": "0.0485"})
+        # At 0.06 the printed comparison must flip to agree: proves it uses the given tolerance.
+        loose = score(runs, reference=reference, tolerance="0.06")
+        self.assertEqual(loose["rows"][0]["against_printed"], {"agree": True, "difference": "0.0577"})
 
     def test_measured_item_needs_sheet_and_sum(self):
         for field in ("sheet", "sum"):
