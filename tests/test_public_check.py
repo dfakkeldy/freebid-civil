@@ -70,6 +70,7 @@ class PublicCheckTests(unittest.TestCase):
                      "tests/record_examples.json", "tests/progress_examples.json", "tests/identity_examples.json",
                      "tests/room_examples.json", "tests/part_examples.json", "tests/pricing_examples.json",
                      "tests/book_examples.json", "tests/book_combined_examples.json",
+                     "tests/measure_examples.json",
                      "other.sql", "other.mjs"):
             with self.subTest(path=path):
                 (self.root / path).parent.mkdir(exist_ok=True)

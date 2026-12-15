@@ -21,6 +21,7 @@ EXAMPLES = {
     b"tests/record_examples.json": "50f1fc1dc38409e8448f4894c63e1e2c2a562bb1ee572d7a35d8125b11f001e4",
     b"tests/part_examples.json": "da01fa112f14bb86a1d0b2c4c5f6ff4f06d94045061550a31b778dd26e410e14",
     b"tests/progress_examples.json": "89e7f17656fa0e67ce910fe96fdd816336a5f56061a7b7a75fcd2b53c09f4faa",
+    b"tests/measure_examples.json": "c5dc625c95647d3d13eeba73a5487286f0e80ffdadfe87f93e0f41e2dd2b411f",
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
@@ -77,7 +78,8 @@ def check(files):
                            b"room/schema.sql", b"room/worker.mjs", b"tests/room.test.mjs",
                            b"room/002_parts.sql", b"room/command.mjs", b"room/parts.mjs",
                            b"room/setup.mjs", b"tests/page_dom.mjs", b"tests/parts_harness.mjs",
-                           b"tests/part_examples.test.mjs", b"tests/parts.test.mjs"):
+                           b"tests/part_examples.test.mjs", b"tests/parts.test.mjs",
+                           b"rules/measuring_defaults.json", b"rules/standard_items.json"):
             return False
         if b"\0" in data or MARKERS.search(data.decode("utf-8")) or MARKERS.search(name.decode()):
             return False
