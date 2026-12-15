@@ -1,0 +1,1531 @@
+{
+  "version": 1,
+  "trench": [
+    {
+      "id": "t01",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "0.9000",
+        "depth_m": "1.6500",
+        "top_width_m": "0.9000",
+        "excavation_m3": "74.2500",
+        "bedding_m3": "30.2157",
+        "backfill_m3": "40.5000",
+        "haul_bank_m3": "33.7500",
+        "haul_loose_m3": "42.1875",
+        "truck_loads": 5,
+        "bedding_order_m3": "36.4855",
+        "paving_m2": "0.0000",
+        "needs_support": true
+      }
+    },
+    {
+      "id": "t02",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "2.0",
+        "length_m": "40",
+        "walls": "sloped",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "0.9000",
+        "depth_m": "2.1500",
+        "top_width_m": "3.0500",
+        "excavation_m3": "169.8500",
+        "bedding_m3": "24.1726",
+        "backfill_m3": "142.8500",
+        "haul_bank_m3": "27.0000",
+        "haul_loose_m3": "33.7500",
+        "truck_loads": 4,
+        "bedding_order_m3": "29.1884",
+        "paving_m2": "146.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t03",
+      "inputs": {
+        "od_mm": "150",
+        "invert_depth_m": "1.2",
+        "length_m": "25",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.9",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "0.9000",
+        "depth_m": "1.3500",
+        "top_width_m": "0.9000",
+        "excavation_m3": "30.3750",
+        "bedding_m3": "13.0582",
+        "backfill_m3": "16.8750",
+        "haul_bank_m3": "13.5000",
+        "haul_loose_m3": "16.8750",
+        "truck_loads": 2,
+        "bedding_order_m3": "15.7678",
+        "paving_m2": "37.5000",
+        "needs_support": true
+      }
+    },
+    {
+      "id": "t04",
+      "inputs": {
+        "od_mm": "1200",
+        "invert_depth_m": "3.0",
+        "length_m": "20",
+        "walls": "sloped",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.8000",
+        "depth_m": "3.1500",
+        "top_width_m": "4.9500",
+        "excavation_m3": "212.6250",
+        "bedding_m3": "36.7805",
+        "backfill_m3": "153.2250",
+        "haul_bank_m3": "59.4000",
+        "haul_loose_m3": "74.2500",
+        "truck_loads": 8,
+        "bedding_order_m3": "44.4125",
+        "paving_m2": "0.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t05",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.05",
+        "length_m": "30",
+        "walls": "vertical",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "0.9000",
+        "depth_m": "1.2000",
+        "top_width_m": "0.9000",
+        "excavation_m3": "32.4000",
+        "bedding_m3": "18.1294",
+        "backfill_m3": "12.1500",
+        "haul_bank_m3": "20.2500",
+        "haul_loose_m3": "25.3125",
+        "truck_loads": 3,
+        "bedding_order_m3": "21.8913",
+        "paving_m2": "0.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t06",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.0501",
+        "length_m": "30",
+        "walls": "vertical",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "0.9000",
+        "depth_m": "1.2001",
+        "top_width_m": "0.9000",
+        "excavation_m3": "32.4027",
+        "bedding_m3": "18.1294",
+        "backfill_m3": "12.1527",
+        "haul_bank_m3": "20.2500",
+        "haul_loose_m3": "25.3125",
+        "truck_loads": 3,
+        "bedding_order_m3": "21.8913",
+        "paving_m2": "0.0000",
+        "needs_support": true
+      }
+    },
+    {
+      "id": "t07",
+      "inputs": {
+        "od_mm": "550",
+        "invert_depth_m": "1.0",
+        "length_m": "40",
+        "walls": "vertical",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "1.0",
+        "side_clearance_m": "0.2",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.0000",
+        "depth_m": "1.1500",
+        "top_width_m": "1.0000",
+        "excavation_m3": "46.0000",
+        "bedding_m3": "30.4967",
+        "backfill_m3": "6.0000",
+        "haul_bank_m3": "40.0000",
+        "haul_loose_m3": "50.0000",
+        "truck_loads": 5,
+        "bedding_order_m3": "36.8247",
+        "paving_m2": "0.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t08",
+      "inputs": {
+        "od_mm": "550",
+        "invert_depth_m": "1.0",
+        "length_m": "40.0016",
+        "walls": "vertical",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "1.0",
+        "side_clearance_m": "0.2",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.0000",
+        "depth_m": "1.1500",
+        "top_width_m": "1.0000",
+        "excavation_m3": "46.0018",
+        "bedding_m3": "30.4979",
+        "backfill_m3": "6.0002",
+        "haul_bank_m3": "40.0016",
+        "haul_loose_m3": "50.0020",
+        "truck_loads": 6,
+        "bedding_order_m3": "36.8262",
+        "paving_m2": "0.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t09",
+      "inputs": {
+        "od_mm": "250",
+        "invert_depth_m": "1.4",
+        "length_m": "60",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0",
+        "truck_m3": "10",
+        "bedding_compaction": "0",
+        "bedding_waste": "0",
+        "cutback_m": "0"
+      },
+      "expected": {
+        "width_m": "0.8500",
+        "depth_m": "1.5500",
+        "top_width_m": "0.8500",
+        "excavation_m3": "79.0500",
+        "bedding_m3": "32.7548",
+        "backfill_m3": "43.3500",
+        "haul_bank_m3": "35.7000",
+        "haul_loose_m3": "35.7000",
+        "truck_loads": 4,
+        "bedding_order_m3": "32.7548",
+        "paving_m2": "51.0000",
+        "needs_support": true
+      }
+    },
+    {
+      "id": "t10",
+      "inputs": {
+        "od_mm": "600",
+        "invert_depth_m": "0.9",
+        "length_m": "15",
+        "walls": "vertical",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.2000",
+        "depth_m": "1.0500",
+        "top_width_m": "1.2000",
+        "excavation_m3": "18.9000",
+        "bedding_m3": "14.6588",
+        "backfill_m3": "0.0000",
+        "haul_bank_m3": "18.9000",
+        "haul_loose_m3": "23.6250",
+        "truck_loads": 3,
+        "bedding_order_m3": "17.7006",
+        "paving_m2": "0.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t11",
+      "inputs": {
+        "od_mm": "150",
+        "invert_depth_m": "0.85",
+        "length_m": "1.23445",
+        "walls": "vertical",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "1",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.0000",
+        "depth_m": "1.0000",
+        "top_width_m": "1.0000",
+        "excavation_m3": "1.2345",
+        "bedding_m3": "0.7189",
+        "backfill_m3": "0.4938",
+        "haul_bank_m3": "0.7407",
+        "haul_loose_m3": "0.9258",
+        "truck_loads": 1,
+        "bedding_order_m3": "0.8680",
+        "paving_m2": "0.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t12",
+      "inputs": {
+        "od_mm": "450",
+        "invert_depth_m": "1.8",
+        "length_m": "35",
+        "walls": "sloped",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.0500",
+        "depth_m": "1.9500",
+        "top_width_m": "1.0500",
+        "excavation_m3": "71.6625",
+        "bedding_m3": "27.5085",
+        "backfill_m3": "38.5875",
+        "haul_bank_m3": "33.0750",
+        "haul_loose_m3": "41.3438",
+        "truck_loads": 5,
+        "bedding_order_m3": "33.2165",
+        "paving_m2": "57.7500",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t13",
+      "inputs": {
+        "od_mm": "900",
+        "invert_depth_m": "2.75",
+        "length_m": "22.5",
+        "walls": "sloped",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "1.0",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.5000",
+        "depth_m": "2.9000",
+        "top_width_m": "7.3000",
+        "excavation_m3": "287.1000",
+        "bedding_m3": "31.2486",
+        "backfill_m3": "241.5375",
+        "haul_bank_m3": "45.5625",
+        "haul_loose_m3": "56.9531",
+        "truck_loads": 6,
+        "bedding_order_m3": "37.7327",
+        "paving_m2": "177.7500",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t14",
+      "inputs": {
+        "od_mm": "375",
+        "invert_depth_m": "2.2",
+        "length_m": "48",
+        "walls": "sloped",
+        "surface": "unpaved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.25",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "0.9750",
+        "depth_m": "2.3500",
+        "top_width_m": "2.1500",
+        "excavation_m3": "176.2500",
+        "bedding_m3": "33.3086",
+        "backfill_m3": "137.6400",
+        "haul_bank_m3": "38.6100",
+        "haul_loose_m3": "48.2625",
+        "truck_loads": 5,
+        "bedding_order_m3": "40.2201",
+        "paving_m2": "0.0000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t15",
+      "inputs": {
+        "od_mm": "600",
+        "invert_depth_m": "2",
+        "length_m": "100",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "1",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "12",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.2000",
+        "depth_m": "2.1500",
+        "top_width_m": "1.2000",
+        "excavation_m3": "258.0000",
+        "bedding_m3": "97.7257",
+        "backfill_m3": "132.0000",
+        "haul_bank_m3": "126.0000",
+        "haul_loose_m3": "157.5000",
+        "truck_loads": 14,
+        "bedding_order_m3": "118.0037",
+        "paving_m2": "180.0000",
+        "needs_support": true
+      }
+    },
+    {
+      "id": "t16",
+      "inputs": {
+        "od_mm": "1200",
+        "invert_depth_m": "2.4",
+        "length_m": "12",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "1.2",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "3",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "expected": {
+        "width_m": "1.8000",
+        "depth_m": "2.5500",
+        "top_width_m": "1.8000",
+        "excavation_m3": "55.0800",
+        "bedding_m3": "22.0683",
+        "backfill_m3": "19.4400",
+        "haul_bank_m3": "35.6400",
+        "haul_loose_m3": "44.5500",
+        "truck_loads": 5,
+        "bedding_order_m3": "26.6475",
+        "paving_m2": "28.8000",
+        "needs_support": false
+      }
+    },
+    {
+      "id": "t17",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": 0.25,
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "bad_number"
+    },
+    {
+      "id": "t18",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": 50.5,
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "bad_number"
+    },
+    {
+      "id": "t19",
+      "inputs": {
+        "od_mm": "",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "bad_number"
+    },
+    {
+      "id": "t20",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "0.5999",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "cover_above_ground"
+    },
+    {
+      "id": "t21",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "ten",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "bad_number"
+    },
+    {
+      "id": "t22",
+      "inputs": {
+        "od_mm": "0",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "not_positive"
+    },
+    {
+      "id": "t23",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "-5",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "not_positive"
+    },
+    {
+      "id": "t24",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "0",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "not_positive"
+    },
+    {
+      "id": "t25",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "not_positive"
+    },
+    {
+      "id": "t26",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "-0.01",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "not_positive"
+    },
+    {
+      "id": "t27",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "battered",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "bad_choice"
+    },
+    {
+      "id": "t28",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "gravel"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "bad_choice"
+    },
+    {
+      "id": "t29",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "missing_field"
+    },
+    {
+      "id": "t30",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "1.5",
+        "length_m": "50",
+        "walls": "vertical"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "missing_field"
+    },
+    {
+      "id": "t31",
+      "inputs": {
+        "od_mm": "300",
+        "invert_depth_m": "0",
+        "length_m": "50",
+        "walls": "vertical",
+        "surface": "paved"
+      },
+      "params": {
+        "min_width_m": "0.6",
+        "side_clearance_m": "0.3",
+        "bedding_below_m": "0.15",
+        "cover_above_m": "0.3",
+        "slope_h_per_v": "0.5",
+        "support_depth_m": "1.2",
+        "swell": "0.25",
+        "truck_m3": "10",
+        "bedding_compaction": "0.15",
+        "bedding_waste": "0.05",
+        "cutback_m": "0.3"
+      },
+      "error": "not_positive"
+    }
+  ],
+  "agree": [
+    {
+      "id": "a01",
+      "a": "100",
+      "b": "101.5",
+      "tolerance": "0.02",
+      "expected": {
+        "agree": true,
+        "difference": "0.0148"
+      }
+    },
+    {
+      "id": "a02",
+      "a": "0",
+      "b": "0",
+      "tolerance": "0",
+      "expected": {
+        "agree": true,
+        "difference": "0.0000"
+      }
+    },
+    {
+      "id": "a03",
+      "a": "0",
+      "b": "5",
+      "tolerance": "0.5",
+      "expected": {
+        "agree": false,
+        "difference": "1.0000"
+      }
+    },
+    {
+      "id": "a04",
+      "a": "100",
+      "b": "98",
+      "tolerance": "0.02",
+      "expected": {
+        "agree": true,
+        "difference": "0.0200"
+      }
+    },
+    {
+      "id": "a05",
+      "a": "100",
+      "b": "97.99",
+      "tolerance": "0.02",
+      "expected": {
+        "agree": false,
+        "difference": "0.0201"
+      }
+    },
+    {
+      "id": "a06",
+      "a": "-1",
+      "b": "2",
+      "tolerance": "0.1",
+      "error": "not_positive"
+    },
+    {
+      "id": "a07",
+      "a": 100,
+      "b": "101",
+      "tolerance": "0.02",
+      "error": "bad_number"
+    },
+    {
+      "id": "a08",
+      "a": "100",
+      "b": "abc",
+      "tolerance": "0.02",
+      "error": "bad_number"
+    },
+    {
+      "id": "a09",
+      "a": "12.5",
+      "b": "12.5",
+      "tolerance": "0",
+      "expected": {
+        "agree": true,
+        "difference": "0.0000"
+      }
+    },
+    {
+      "id": "a10",
+      "a": "3",
+      "b": "2",
+      "tolerance": "0.5",
+      "expected": {
+        "agree": true,
+        "difference": "0.3333"
+      }
+    },
+    {
+      "id": "a11",
+      "a": "2",
+      "b": "3",
+      "tolerance": "0.3333",
+      "expected": {
+        "agree": false,
+        "difference": "0.3333"
+      }
+    },
+    {
+      "id": "a12",
+      "a": "100",
+      "b": "101",
+      "tolerance": "",
+      "error": "bad_number"
+    }
+  ],
+  "same_items": [
+    {
+      "id": "s01",
+      "runs": [
+        [
+          "exc-01",
+          "fill-02"
+        ],
+        [
+          "fill-02",
+          "exc-01"
+        ]
+      ],
+      "expected": {
+        "same": true,
+        "union": [
+          "exc-01",
+          "fill-02"
+        ],
+        "missing_by_run": [
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "id": "s02",
+      "runs": [
+        [
+          "exc-01",
+          "fill-02",
+          "truck-03"
+        ],
+        [
+          "exc-01",
+          "truck-03"
+        ]
+      ],
+      "expected": {
+        "same": false,
+        "union": [
+          "exc-01",
+          "fill-02",
+          "truck-03"
+        ],
+        "missing_by_run": [
+          [],
+          [
+            "fill-02"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "s03",
+      "runs": [
+        [
+          "exc-01",
+          "fill-02"
+        ],
+        [
+          "fill-02",
+          "pave-04"
+        ],
+        [
+          "exc-01",
+          "fill-02",
+          "pave-04"
+        ]
+      ],
+      "expected": {
+        "same": false,
+        "union": [
+          "exc-01",
+          "fill-02",
+          "pave-04"
+        ],
+        "missing_by_run": [
+          [
+            "pave-04"
+          ],
+          [
+            "exc-01"
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "s04",
+      "runs": [
+        [
+          "exc-01",
+          "fill-02",
+          "truck-03"
+        ],
+        [
+          "exc-01",
+          "fill-02",
+          "truck-03"
+        ],
+        [
+          "truck-03",
+          "exc-01",
+          "fill-02"
+        ]
+      ],
+      "expected": {
+        "same": true,
+        "union": [
+          "exc-01",
+          "fill-02",
+          "truck-03"
+        ],
+        "missing_by_run": [
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "id": "s05",
+      "runs": [
+        [
+          "exc-01",
+          "fill-02",
+          "exc-01"
+        ],
+        [
+          "exc-01",
+          "fill-02"
+        ]
+      ],
+      "error": "duplicate_item"
+    },
+    {
+      "id": "s06",
+      "runs": [
+        [
+          "exc-01",
+          "fill-02"
+        ]
+      ],
+      "error": "too_few_runs"
+    },
+    {
+      "id": "s07",
+      "runs": [],
+      "error": "too_few_runs"
+    }
+  ],
+  "coverage": [
+    {
+      "id": "c01",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "fill",
+          "quantity": "42.5",
+          "source": {
+            "kind": "measured",
+            "sheet": "C-102",
+            "sum": "40 x 0.9"
+          }
+        },
+        {
+          "item": "truck",
+          "quantity": "7",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "expected": {
+        "excavation": "supported",
+        "fill": "supported",
+        "truck": "supported"
+      }
+    },
+    {
+      "id": "c02",
+      "entries": [],
+      "expected": {
+        "excavation": "unresolved",
+        "fill": "unresolved",
+        "truck": "unresolved"
+      }
+    },
+    {
+      "id": "c03",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": null,
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "fill",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "truck",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "expected": {
+        "excavation": "unresolved",
+        "fill": "supported",
+        "truck": "supported"
+      }
+    },
+    {
+      "id": "c04",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "fill",
+          "quantity": "42.5",
+          "source": null
+        },
+        {
+          "item": "truck",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "expected": {
+        "excavation": "supported",
+        "fill": "unresolved",
+        "truck": "supported"
+      }
+    },
+    {
+      "id": "c05",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "fill",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "truck",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "expected": {
+        "excavation": "unresolved",
+        "fill": "supported",
+        "truck": "supported"
+      }
+    },
+    {
+      "id": "c06",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "fill",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "truck",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": ""
+          }
+        }
+      ],
+      "expected": {
+        "excavation": "supported",
+        "fill": "supported",
+        "truck": "unresolved"
+      }
+    },
+    {
+      "id": "c07",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "fill",
+          "quantity": "42.5",
+          "source": {
+            "kind": "inferred_from_trench",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "truck",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "expected": {
+        "excavation": "supported",
+        "fill": "unresolved",
+        "truck": "supported"
+      }
+    },
+    {
+      "id": "c08",
+      "entries": [
+        {
+          "item": "truck",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "measured",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "expected": {
+        "excavation": "supported",
+        "fill": "unresolved",
+        "truck": "supported"
+      }
+    },
+    {
+      "id": "c09",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "excavation",
+          "quantity": "10",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "fill",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "error": "duplicate_item"
+    },
+    {
+      "id": "c10",
+      "entries": [
+        {
+          "item": "excavation",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        },
+        {
+          "item": "rock",
+          "quantity": "42.5",
+          "source": {
+            "kind": "drawing",
+            "sheet": "C-101",
+            "sum": "12.0 x 3.5"
+          }
+        }
+      ],
+      "error": "bad_choice"
+    }
+  ]
+}
