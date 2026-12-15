@@ -29,11 +29,15 @@ def _text(value):
     return value
 
 
-def _optional_number(value):
-    """Decimal text or null."""
-    if value is not None:
-        _number(value)
+def _quantity(value):
+    """Decimal text, never below zero."""
+    _require(_number(value) >= 0, "not_positive")
     return value
+
+
+def _optional_quantity(value):
+    """Decimal text or null."""
+    return value if value is None else _quantity(value)
 
 
 def _check_run(run):
@@ -48,13 +52,18 @@ def _check_run(run):
     _require(_filled(run["job"]), "bad_choice")
     _text(run["run"])
     _require(run["item_list"] in ITEM_LISTS, "bad_choice")
+    for note in run["open"]:
+        _text(note)
     for entry in run["items"]:
         _require(_filled(entry["item"]) and _filled(entry["unit"]), "bad_choice")
         for name in ("words", "sheet", "sum"):
             _text(entry[name])
         _require(entry["kind"] in KINDS, "bad_choice")
-        _optional_number(entry["quantity"])
-        _optional_number(entry.get("printed_quantity"))
+        _optional_quantity(entry["quantity"])
+        _optional_quantity(entry.get("printed_quantity"))
+        # A measurement names the sheet it came from and the sum that gives it.
+        if not _unmeasured(entry):
+            _require(_filled(entry["sheet"]) and _filled(entry["sum"]), "missing_source")
     keys = [entry["item"] for entry in run["items"]]
     _require(len(set(keys)) == len(keys), "duplicate_item")
 
@@ -65,7 +74,7 @@ def _check_reference(reference):
         _require(isinstance(entry, dict) and "quantity" in entry and "unit" in entry,
                  "missing_field")
         _require(_filled(key) and _filled(entry["unit"]), "bad_choice")
-        _number(entry["quantity"])
+        _quantity(entry["quantity"])
 
 
 def _unmeasured(entry):
@@ -130,6 +139,10 @@ def score(runs, omit=(), reference=None, tolerance="0.02"):
     for run in runs:
         _check_run(run)
     _require(len({run["job"] for run in runs}) == 1, "job_differs")
+    # One file given twice must not count as two separate runs.
+    names = [run["run"] for run in runs]
+    _require(all(_filled(name) for name in names) and len(set(names)) == len(names),
+             "duplicate_run")
     _require(isinstance(omit, (list, tuple)), "missing_field")
     for key in omit:
         _require(_filled(key), "bad_choice")
@@ -183,10 +196,14 @@ def main(argv=None):
     parser.add_argument("--tolerance", default="0.02")
     args = parser.parse_args(argv)
     try:
-        result = score([_load(path) for path in args.runs],
-                       omit=_load(args.omit) if args.omit else (),
-                       reference=_load(args.reference) if args.reference else None,
-                       tolerance=args.tolerance)
+        runs = [_load(path) for path in args.runs]
+        omit = _load(args.omit) if args.omit is not None else ()
+        reference = None
+        if args.reference is not None:
+            reference = _load(args.reference)
+            # A given reference file always checks; null must not turn the check off.
+            _require(isinstance(reference, dict), "missing_field")
+        result = score(runs, omit=omit, reference=reference, tolerance=args.tolerance)
     except OSError:
         print(json.dumps({"error": "unreadable_file"}))
         return 2

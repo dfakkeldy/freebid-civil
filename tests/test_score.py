@@ -94,6 +94,78 @@ class Rulings(unittest.TestCase):
         row = score(runs)["rows"][0]
         self.assertEqual(row["against_printed"], {"agree": False, "difference": "0.0200"})
 
+    def assert_code(self, runs, code, **options):
+        with self.assertRaises(MeasureError) as caught:
+            score(runs, **options)
+        self.assertEqual(caught.exception.code, code)
+
+    def test_custom_tolerance_with_printed_and_reference(self):
+        # 98 vs 100 is 2/100 = 0.0200. Against printed 104: 6/104 = 0.0577 (worse) and
+        # 4/104 = 0.0385. Against reference 103: 5/103 = 0.0485 (worse) and 3/103 = 0.0291.
+        runs = runs_of("sc03")
+        runs[1]["items"][0]["printed_quantity"] = "104"
+        reference = {"1.1": {"quantity": "103", "unit": "m"}}
+        result = score(runs, reference=reference, tolerance="0.05")
+        self.assertTrue(result["pass"])
+        self.assertEqual(result["rows"][0], {
+            "item": "1.1", "status": "agree", "units": ["m"], "low": "98", "high": "100",
+            "difference": "0.0200", "printed": "104",
+            "against_printed": {"agree": False, "difference": "0.0577"},
+            "reference": {"status": "agree", "worst_difference": "0.0485"}})
+        tight = score(runs, reference=reference, tolerance="0.04")
+        self.assertFalse(tight["pass"])
+        self.assertEqual(tight["rows"][0]["reference"], {"status": "differs", "worst_difference": "0.0485"})
+
+    def test_measured_item_needs_sheet_and_sum(self):
+        for field in ("sheet", "sum"):
+            for blank in ("", "  ", "\u200b\t", "\u00a0"):
+                with self.subTest(field=field, blank=blank):
+                    runs = runs_of("sc03")
+                    runs[1]["items"][0][field] = blank
+                    self.assert_code(runs, "missing_source")
+
+    def test_unmeasured_item_may_have_blank_source(self):
+        runs = runs_of("sc03")
+        runs[0]["items"][0].update(kind="unresolved", sheet="", sum="")
+        self.assertEqual(score(runs)["rows"][0]["status"], "unresolved_some")
+        runs = runs_of("sc03")
+        runs[0]["items"][0].update(quantity=None, sheet="", sum="")
+        self.assertEqual(score(runs)["rows"][0]["status"], "unresolved_some")
+
+    def test_run_names_must_be_filled_and_different(self):
+        runs = runs_of("sc03")
+        self.assert_code([runs[0], deepcopy(runs[0])], "duplicate_run")
+        for blank in ("", " ", "\u200b"):
+            with self.subTest(blank=blank):
+                runs = runs_of("sc03")
+                runs[1]["run"] = blank
+                self.assert_code(runs, "duplicate_run")
+
+    def test_negative_numbers_are_refused_everywhere(self):
+        runs = runs_of("sc03")
+        runs[0]["items"][0]["quantity"] = "-1"
+        self.assert_code(runs, "not_positive")
+        runs = runs_of("sc03")
+        runs[0]["items"][0]["printed_quantity"] = "-100"
+        self.assert_code(runs, "not_positive")
+        # Even on a row that ends up unresolved, or on an omitted item.
+        runs = runs_of("sc09")
+        runs[0]["items"][0]["quantity"] = "-10"
+        self.assert_code(runs, "not_positive")
+        runs = runs_of("sc13")
+        runs[0]["items"][-1]["quantity"] = "-10"
+        self.assert_code(runs, "not_positive", omit=["2.1"])
+        # And on an unused reference entry.
+        self.assert_code(runs_of("sc03"), "not_positive",
+                         reference={"Z9": {"quantity": "-5", "unit": "m"}})
+
+    def test_open_entries_must_be_text(self):
+        for value in (1, None, ["1.1"], {"item": "1.1"}):
+            with self.subTest(value=value):
+                runs = runs_of("sc03")
+                runs[0]["open"] = ["1.1", value]
+                self.assert_code(runs, "bad_choice")
+
 
 class CommandLine(unittest.TestCase):
     def setUp(self):
@@ -144,6 +216,12 @@ class CommandLine(unittest.TestCase):
             ((runs[0], broken), "bad_json"),
             ((runs[0], missing), "unreadable_file"),
             ((*runs, "--tolerance", "1e-2"), "bad_number"),
+            ((*runs, "--omit", ""), "unreadable_file"),
+            ((*runs, "--reference", ""), "unreadable_file"),
+            ((*runs, "--reference", self.write("null.json", "null")), "missing_field"),
+            ((*runs, "--reference", self.write("list.json", [])), "missing_field"),
+            ((*runs, "--omit", self.write("omit_null.json", "null")), "missing_field"),
+            ((runs[0], runs[0]), "duplicate_run"),
         ):
             with self.subTest(error=error):
                 code, out = self.cli(*args)
