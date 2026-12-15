@@ -153,7 +153,7 @@ def score(runs, omit=(), reference=None, tolerance="0.02"):
     dropped = set(omit)
     kept = [{entry["item"]: entry for entry in run["items"] if entry["item"] not in dropped}
             for run in runs]
-    everywhere = set().union(*(entry["item"] for entry in run["items"]) for run in runs)
+    everywhere = {entry["item"] for run in runs for entry in run["items"]}
     seen = same_items([list(items) for items in kept])
 
     rows = []
