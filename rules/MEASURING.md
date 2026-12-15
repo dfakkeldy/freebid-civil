@@ -3,7 +3,9 @@
 One way to measure a buried-pipe or site job, so two separate measurements of
 the same drawings can be compared number by number. The code is
 `freebid/measure.py`; the default values are in `rules/measuring_defaults.json`;
-the standard items are in `rules/standard_items.json`.
+the standard items are in `rules/standard_items.json`; the part codes for
+lump-sum lines and jobs without trenches are in `rules/lump_sum_parts.json`
+(rule 13).
 
 Each rule names its public source or says it is a FreeBid choice and why.
 Where the Nova Scotia *Standard Specification for Municipal Services* (the
@@ -277,6 +279,148 @@ kind, such as a guess or a figure inferred from the trench. `coverage()` never
 fills one in. Two entries for the same item, or an item word it does not know,
 are refused.
 
+## 13. Lump-sum items and jobs without trenches
+
+Rules 1 to 12 are written for pipe and trench work. This rule covers a
+printed price form with lump-sum lines, and jobs with no pipe trench at all
+(for example concrete repair, structures, marine or building work). It exists
+so two separate runs list the **same keys** without seeing each other: every
+choice below is fixed, and none is left to judgement. FreeBid choice
+throughout, except where a source is named.
+
+### 13.1 Every run measures; a printed quantity is never a measurement
+
+- Where the form prints a quantity, copy it exactly as text to
+  `printed_quantity`, and its unit to `printed_unit`. Then measure the item
+  from the drawings as if nothing were printed.
+- The run's own figure is `quantity`. A printed figure is never copied into
+  it, and `agree()` never compares against it. A measured quantity more than
+  2 percent from the printed one (rule 9's test) is written down as a finding
+  for a person; neither number is changed.
+- A lump-sum line usually prints `1` or `LS`. Copy that too.
+
+### 13.2 Keying the lines of a printed form
+
+1. Use the latest form issued, including every addendum. Lines an addendum
+   adds without reissuing the form follow the form's last line, in the order
+   the addenda were issued.
+2. A **line** is a row of the form with its own space for a price (a unit
+   price or an amount). Headings, notes, subtotals and totals are not lines.
+   A sub-item with its own price space is a line; a heading over sub-items is
+   not.
+3. Number the lines 1, 2, 3 … top to bottom, page by page, across every
+   schedule in the order they appear, counting numbered and unnumbered lines
+   alike. This is the line's **position**.
+4. A numbered line is keyed `item_` + its printed number, normalized: lower
+   case, each run of characters other than `a`–`z` and `0`–`9` replaced by
+   one `.`, with dots at either end removed. So `3` is `item_3`, `2.1` is
+   `item_2.1`, `4 (b)` is `item_4.b` and `A-1` is `item_a.1`.
+5. An unnumbered line is keyed `line_` + its position, for example `line_7`.
+6. If any two lines on the form would get the same `item_` key (for example
+   two schedules that each start at 1), every line on the form is keyed by
+   position instead. One rule for the whole form keeps the two runs in step.
+7. A form with a single price for the whole job is one line: `line_1`.
+
+### 13.3 Which lines are broken into parts
+
+- A **unit-price** line is measured as one quantity in its printed unit,
+  under its own key, by rules 1 to 12 or by the `how` of the part code that
+  fits it.
+- A **lump-sum** line is broken into parts. Each part key is
+  `<line key>/<part code>`, for example `item_5/concrete_wall`.
+- Part codes come **only** from `rules/lump_sum_parts.json`. A run never
+  invents a code, never adds a size or kind to one (`pipe`, not
+  `pipe_300`), and lists each code at most once per line. Sizes, kinds and
+  thicknesses go in the part's sum.
+- Where work fits two codes, the code that comes **first** in the list wins.
+  The list is ordered so the narrower code comes first.
+- A part with nothing to measure is left out. Work that fits no code goes in
+  `<line key>/open`, never under a code it does not fit.
+- A lump-sum line with no physical quantity at all (bonds, mobilization, an
+  allowance) is still listed, as `<line key>/general` with quantity 1, so both
+  runs hold the key.
+- Work shown on the drawings that no line names is not slipped into a line.
+  It goes under the key `unlisted/<part code>`, and a person decides where it
+  belongs.
+- Work that two lines both name belongs to the earlier line by position.
+  Each quantity belongs to exactly one key (as in rule 5).
+
+### 13.4 Jobs without a printed form
+
+- A pipe or trench job uses rule 11's standard items.
+- A job with no pipe trench, or the part of a mixed job that rule 11's items
+  do not cover, is one lump-sum line keyed `work`, broken into parts as
+  above (`work/concrete_slab`, `work/general` and so on).
+
+### 13.5 How each part is measured
+
+The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
+
+- **Net in place, as drawn.** Every quantity is the finished work's size from
+  the drawings, with no waste, swell or compaction in it. This follows the
+  general rule of standard methods of measurement that work is measured net
+  as fixed in position ([RICS NRM2][nrm2]; [CIQS method of
+  measurement][ciqs]). Waste, swell and compaction change only what is
+  bought or hauled (rules 6 and 7).
+- **Units.** m, m2 and m3 as in rules 1 to 12; `kg` for reinforcing; `t`
+  for steel; `each` for counted things; `lump sum` with quantity 1 for work
+  with nothing to measure. Rounding follows rule 8.
+- **Earthwork.** Trenches by rules 1 to 5 (`excavation_trench`); pits by
+  rule 5's pit size (`excavation_structure`); bulk and underwater excavation
+  between existing ground or the surveyed bottom and the formation drawn,
+  with no overdredge (`excavation_bulk`). Rock is extra over, as in rule 5.
+  Fill and granular material are compacted volume in place.
+- **Concrete by element** (`concrete_footing`, `concrete_wall`,
+  `concrete_frame`, `concrete_slab`): net volume from drawn sizes. Deduct
+  openings and embedded items over 0.05 m3 each; do not deduct reinforcing or
+  smaller voids. FreeBid choice: a fixed size threshold so two runs deduct
+  the same voids, small enough that a missed void barely moves the total.
+- **Formwork**: contact area of faces that need forming, including top faces
+  steeper than 15 degrees; deduct openings over 1 m2; none against earth or
+  existing concrete. FreeBid choice: fixed thresholds, so the same faces are
+  counted.
+- **Reinforcing**: bar length × the nominal mass per metre of the bar size in
+  [CSA G30.18][csa] (10M 0.785, 15M 1.570, 20M 2.355, 25M 3.925, 30M 5.495,
+  35M 7.850 kg/m). Laps as drawn or scheduled. A bar longer than the 12 m
+  stock length with no drawn lap gets one lap per 12 m, at the lap length in
+  the general notes or else 40 bar diameters. Chairs and tie wire are not
+  counted. FreeBid choice for the lap rule: it makes an unstated lap the same
+  in both runs.
+- **Steel**: section mass per metre from the [CISC Handbook of Steel
+  Construction][cisc] × length, plus plates at 7850 kg/m3; no deduction for
+  holes or copes and no addition for welds or bolts. FreeBid choice: the
+  handbook mass is the one number both runs can read the same way.
+- **Coatings**: area of the faces the drawings say are coated; for steel,
+  section perimeter × length. Faces bearing on concrete or on each other are
+  not counted. FreeBid choice.
+- **Concrete repair**: face area of the repair as drawn or scheduled; where
+  the drawings give a share of a surface, the area is that share × the
+  surface area, written as the sum. Cracks by length along the crack.
+- **Removals**: pavement by plan area, concrete and masonry by volume in
+  place before removal, everything else by count.
+- **Overlaps**: each quantity belongs to one key. Pits belong to
+  `excavation_structure`, not to the trench; bedding under riprap is
+  `granular`; rock is extra over and takes nothing off the excavation code.
+
+### 13.6 What a run writes, and what is compared
+
+Each part is written like a coverage entry (rule 12): its key, its
+`quantity` as decimal text, its unit, and a source with the sheet and the sum.
+The sum also carries the sizes, kinds and thicknesses the code leaves out.
+
+```
+{"key": "item_5", "lump_sum": true,
+ "printed_quantity": "1", "printed_unit": "LS",
+ "parts": [{"key": "item_5/concrete_wall", "quantity": "12.4000",
+            "unit": "m3", "sheet": "S-2", "sum": "0.3 x 2.5 x 16.5"}]}
+```
+
+- `same_items()` takes every line key and every part key of each run. A key
+  one run has and the other lacks is a finding, as in rule 9.
+- `agree()` compares each part's quantity at 2 percent, as in rule 9, except
+  `open`: for `open` only its presence is compared, and a person reads both
+  runs' words.
+
 ## Sources
 
 - [ns]: Nova Scotia, *Occupational Safety General Regulations*, Part 14,
@@ -291,7 +435,22 @@ are refused.
 - Nova Scotia *Standard Specification for Municipal Services* (the Blue Book):
   not bought. Every figure marked "waiting for the Blue Book" is a stand-in
   until it is.
+- [nrm2]: Royal Institution of Chartered Surveyors, *RICS New Rules of
+  Measurement 2 (NRM2): Detailed measurement for building works* —
+  https://www.rics.org
+- [ciqs]: Canadian Institute of Quantity Surveyors, *Method of Measurement of
+  Construction Works* — https://www.ciqs.org
+- [csa]: CSA Group, *CSA G30.18, Carbon steel bars for concrete
+  reinforcement* — https://www.csagroup.org
+- [cisc]: Canadian Institute of Steel Construction, *Handbook of Steel
+  Construction* — https://www.cisc-icca.ca
+- Part codes and the keying rule are FreeBid choices, written so two
+  separate runs can be compared key by key.
 
+[nrm2]: https://www.rics.org
+[ciqs]: https://www.ciqs.org
+[csa]: https://www.csagroup.org
+[cisc]: https://www.cisc-icca.ca
 [ns]: https://novascotia.ca/just/regulations/regs/ohsgensf.htm
 [ppi]: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf
 [cat]: https://cat.com/en_US/articles/ci-articles/earthwork-volumes-reference-tables.html
