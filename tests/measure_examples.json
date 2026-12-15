@@ -1238,11 +1238,11 @@
         },
         {
           "item": "truck",
-          "quantity": "7",
+          "quantity": "53.125",
           "source": {
             "kind": "drawing",
             "sheet": "C-101",
-            "sum": "42.5 x 1.25 / 8 = 6.64, so 7"
+            "sum": "42.5 x 1.25 = 53.125 loose m3"
           }
         }
       ],
