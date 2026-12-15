@@ -133,7 +133,8 @@ def agree(a, b, tolerance):
         # Round gap / larger half up to 4 places from an exact quotient and remainder.
         whole, rest = divmod(gap * 10000, larger)
         whole += 2 * rest >= larger
-    return {"agree": together, "difference": _out(whole.scaleb(-4))}
+        shown = _out(whole.scaleb(-4))
+    return {"agree": together, "difference": shown}
 
 
 def same_items(runs):

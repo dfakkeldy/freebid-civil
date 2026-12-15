@@ -5,6 +5,7 @@ import json
 import re
 import unittest
 from copy import deepcopy
+from decimal import getcontext, localcontext
 from fractions import Fraction
 from math import ceil, floor
 from pathlib import Path
@@ -18,6 +19,15 @@ DEFAULTS = json.loads((ROOT / "rules" / "measuring_defaults.json").read_bytes())
 ITEMS = json.loads((ROOT / "rules" / "standard_items.json").read_bytes())
 BASE = DATA["trench"][0]
 SOURCE = {"kind": "drawing", "sheet": "C-101", "sum": "12.0 x 3.5"}
+# The unit of every trench() output, as a standard item would be measured in it.
+# needs_support feeds trench_support, the trench length of the runs that need it.
+# A width or depth is never a quantity, so no item may be fed by one (None).
+OUTPUT_UNITS = {
+    "width_m": None, "depth_m": None, "top_width_m": None,
+    "excavation_m3": "m3", "bedding_m3": "m3", "backfill_m3": "m3", "haul_bank_m3": "m3",
+    "haul_loose_m3": "m3 loose", "truck_loads": "load", "bedding_order_m3": "m3",
+    "paving_m2": "m2", "needs_support": "m",
+}
 CALLS = {
     "trench": lambda case: trench(case["inputs"], case["params"]),
     "agree": lambda case: agree(case["a"], case["b"], case["tolerance"]),
@@ -43,7 +53,7 @@ def entry(item, quantity="42.5", source=SOURCE):
 class ExpectedAnswers(unittest.TestCase):
     def test_expected_file_unchanged(self):
         self.assertEqual(hashlib.sha256(FIXTURE).hexdigest(),
-                         "7f6b4e98ce73710144432710f1bfa8dd1e2d74ce7afb12e937945026cdac3a0f")
+                         "abe7ddd18843f4ea93eca2929b35976dfc4c6c55df87fb878557f06d05f58ac6")
 
     def test_every_case(self):
         count = 0
@@ -168,6 +178,12 @@ class Rulings(unittest.TestCase):
         result = agree("980000.019598999999", "1000000.019999999999", "0.020000000001")
         self.assertEqual(result, {"agree": False, "difference": "0.0200"})
 
+    def test_difference_ignores_the_callers_precision(self):
+        with localcontext(prec=3):
+            self.assertEqual(agree("1", "3", "0.02"), {"agree": False, "difference": "0.6667"})
+            self.assertEqual(run()["bedding_m3"], "30.2157")
+            self.assertEqual(getcontext().prec, 3)
+
     def test_support_needs_a_safe_slope(self):
         deep = {"invert_depth_m": "2.0"}
         self.assertTrue(run(deep)["needs_support"])
@@ -269,6 +285,9 @@ class RuleFiles(unittest.TestCase):
         self.assertEqual(result["width_m"], "0.9000")
         self.assertIs(result["needs_support"], True)
 
+    def test_output_units_cover_every_output(self):
+        self.assertEqual(set(OUTPUT_UNITS), set(trench(BASE["inputs"], BASE["params"])))
+
     def test_standard_item_codes(self):
         items = ITEMS["items"]
         codes = [item["code"] for item in items]
@@ -285,6 +304,9 @@ class RuleFiles(unittest.TestCase):
                     self.assertTrue(item[field].strip())
                 # fed_by is exactly a trench() output name or the word "measured".
                 self.assertIn(item["fed_by"], outputs | {"measured"})
+                # An item fed by trench() is in the same unit as that output.
+                if item["fed_by"] != "measured":
+                    self.assertEqual(item["unit"], OUTPUT_UNITS[item["fed_by"]])
         covered = sorted(item["coverage"] for item in items if "coverage" in item)
         self.assertEqual(covered, ["excavation", "fill", "truck"])
         for item in items:

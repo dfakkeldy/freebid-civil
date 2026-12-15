@@ -35,7 +35,7 @@
     {"code": "hydrants", "words": "Hydrants with lead and valve", "unit": "each",
      "fed_by": "measured", "how": "Count each on the drawings."},
     {"code": "trench_surplus_haul", "words": "Haul and dispose of surplus trench material", "unit": "m3 loose",
-     "fed_by": "haul_loose_m3", "how": "Sum haul_loose_m3; the truck count is truck_loads. Add the backfill volume, after swell, where native material is unsuitable. Trench surplus only; site trucking is its own item."},
+     "fed_by": "haul_loose_m3", "how": "Sum haul_loose_m3. Use trench()'s truck_loads only when native backfill is suitable. Where it is unsuitable, add the backfill volume after swell and recount the loads from MEASURING.md rule 7's haul (t01: 10 loads, not 5). Trench surplus only; site trucking is its own item."},
     {"code": "imported_fill", "words": "Imported fill where native material is unsuitable", "unit": "m3",
      "fed_by": "measured", "how": "Only where a soils report or a person says native material cannot go back: then it equals backfill_m3 for those runs (MEASURING.md rule 7)."},
     {"code": "site_cut", "words": "Site cut to grade", "unit": "m3", "coverage": "excavation",
