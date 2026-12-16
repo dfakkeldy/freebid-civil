@@ -64,6 +64,75 @@ A price below cost needs a loss acknowledgement before close, even after
 the calculation has been accepted. No action here grants that permission,
 files or publishes a bid.
 
+## Build up a job
+
+Use `freebid.buildup.price` when an item has no quoted rate and you build its
+cost from crew, plant, materials and haul. Costs that are nobody's pay item,
+such as supervision or a site hut, are spread over the items you list for them.
+Their shares add up to the cent. They never get a row on the buyer's form.
+
+This prices the invented twelve-item town job in the
+[build-up examples](tests/build_up_examples.json).
+
+```python
+from pathlib import Path
+from freebid.buildup import price
+from freebid.codec import decode
+
+examples = decode(Path("tests/build_up_examples.json").read_bytes())
+result = price(examples["job"]["inputs"])
+print("our cost", result["totals"]["our_cost"])
+print("form total", result["totals"]["form_total"])
+for row in result["buyer_form"]["rows"]:
+    print(row["item"], row["words"], row["quantity"], row["unit"], row["form_rate"], row["form"], sep=" | ")
+```
+
+The example's `input_guide` describes every input. A blank input holds its line,
+and `holds` says why. If its cost is unknown, every shared cost spread over it
+waits, and so do the other lines that share it. A line held only for its words,
+its pay quantity or the like has a known cost, so its neighbours keep their
+prices. No form total appears until all of them are settled. An impossible input,
+such as a negative rate, raises `ValueError` and prices nothing.
+
+Waiting time sits beside crew hours and is charged only on stated terms with
+a source. A haul needs a source for both the supply and the distance. Trial
+distances show what another road would cost. They never set a price. Another
+supply is shown for comparison and is never picked for you. An item that lists
+another supply must have exactly one chosen supply, or it is held. `warnings` points out
+delivered tonnes that differ from an item paid by the tonne.
+
+Pass the returned `state` to the next call. An addendum holds the items it
+changed until you call `price` with `reprice=[item]`, even if the old terms come
+back first. So does an `allocation_id` that the state has not seen. A new pay item clears the check on every shared
+list, and a new shared cost starts unchecked. Confirm each list again with
+`recheck=[name]`. Then call once more with `accept=True`.
+
+Acceptance covers the whole job as it stood, and only when nothing was held.
+Change any input and `final` is false until someone accepts again, even if no
+price moves. Only the order of rows and the spelling of a decimal, such as 40 and
+40.0, may differ. A line that was held must be accepted again, even if its old
+price comes back. Each line in `signoffs` still needs a person's signature.
+
+The same cost typed in an item and in a shared cost keeps its price, but the job
+is not final. `not_final` says `same_cost_twice` and `warnings` names both places.
+Take one out. If they really are two costs, add `same_cost_reason` and
+`"same_cost_reviewed": true` to each resource of the shared cost that is named.
+
+An item and a shared cost match when one of these is equal on both sides in all
+three columns:
+
+- the quantity of goods at one rate, for one resource or added together
+- the hours at one rate, worked or billed as waiting, for one resource or added together
+- the dollars of one resource, of the goods or the hours at one rate added
+  together, or of the whole item or shared cost
+
+Dollars are compared as shown, after each resource is rounded to the cent.
+Nothing else is found. A cost split between two items gives no warning, and
+neither does one split into parts at different rates beside other costs.
+
+One question stays open. When we measure a different quantity from the buyer in
+the same unit, the line shows its cost and holds its rate.
+
 ## Select a rate
 
 Use `freebid.book.Book` with a separately checked rate table. The
