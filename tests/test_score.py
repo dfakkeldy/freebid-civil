@@ -39,7 +39,6 @@ class ExpectedAnswers(unittest.TestCase):
                     self.assertEqual(score(**call), case["expect"])
         self.assertEqual(len(DATA["cases"]), 40)
 
-    @unittest.skip("awaiting fix")
     def test_open_presence_cases(self):
         for case in DATA["open_presence_cases"]:
             with self.subTest(case=case["id"]):
