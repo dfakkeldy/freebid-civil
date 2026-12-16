@@ -2,7 +2,10 @@
 
 Each run measures the job on its own. A row agrees only when every run measured
 the item in the same unit and the lowest and highest quantities are within the
-tolerance. A number copied from the buyer's printed list is never a measurement.
+tolerance. For keys ending in /open, only presence is compared and a person
+reads the runs' words. Such a row is "open_present" and, like any row a person
+must read, it keeps the job from passing. A number copied from the buyer's
+printed list is never a measurement.
 The omit list and the reference set are inputs: no job data lives here.
 
     python3 -m freebid.score RUN.json RUN.json ... [--omit FILE] [--reference FILE] [--tolerance T]
@@ -21,7 +24,7 @@ RUN_FIELDS = ("job", "run", "item_list", "items", "coverage", "open")
 ITEM_FIELDS = ("item", "words", "unit", "quantity", "kind", "sheet", "sum")
 ITEM_LISTS = ("printed", "standard")
 KINDS = ("drawing", "measured", "unresolved")
-OPEN = ("unresolved_all", "printed_only")
+OPEN = ("unresolved_all", "printed_only", "open_present")
 
 
 def _text(value):
@@ -97,6 +100,9 @@ def _printed(entries):
 def _row(key, entries, run_count, tolerance):
     units = sorted({entry["unit"] for entry in entries})
     row = {"item": key, "units": units, "printed": _printed(entries)}
+    if key.endswith("/open"):
+        row["status"] = "open_present" if len(entries) == run_count else "missing"
+        return row
     unmeasured = [_unmeasured(entry) for entry in entries]
     if len(units) > 1:
         row["status"] = "unit_differs"
