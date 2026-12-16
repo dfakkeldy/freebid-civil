@@ -3,8 +3,9 @@
 Each run measures the job on its own. A row agrees only when every run measured
 the item in the same unit and the lowest and highest quantities are within the
 tolerance. For keys ending in /open, only presence is compared and a person
-reads the runs' words. A number copied from the buyer's printed list is never
-a measurement.
+reads the runs' words. Such a row is "open_present" and, like any row a person
+must read, it keeps the job from passing. A number copied from the buyer's
+printed list is never a measurement.
 The omit list and the reference set are inputs: no job data lives here.
 
     python3 -m freebid.score RUN.json RUN.json ... [--omit FILE] [--reference FILE] [--tolerance T]
