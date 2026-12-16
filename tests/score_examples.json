@@ -2051,5 +2051,572 @@
         "reference_unused": []
       }
     }
+  ],
+  "open_presence_cases": [
+    {
+      "id": "sc41",
+      "about": "All runs have item_5/open with far-apart quantities (1 vs 7): presence only gives open_present (not differs), increments open_rows, and fails pass so a person reads both runs' words.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-u",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "1", "kind": "measured", "sheet": "S-1", "sum": "1 custom timber gate"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          },
+          {
+            "job": "job-u",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "7", "kind": "measured", "sheet": "S-1", "sum": "1 timber gate + 6 bronze plaques"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc42",
+      "about": "One run of three lacks item_5/open: status is missing (not open_present), same is false, missing_by_run names it, and open_rows is 0.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-u",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/general", "words": "General", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "bonds, mobilization"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "2", "kind": "measured", "sheet": "S-2", "sum": "2 marker posts"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          },
+          {
+            "job": "job-u",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/general", "words": "General", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "bonds, mobilization"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-u",
+            "run": "r3",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/general", "words": "General", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "bonds, mobilization"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "5", "kind": "measured", "sheet": "S-2", "sum": "5 marker posts"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], ["item_5/open"], []],
+        "rows": [
+          {"item": "item_5/general", "status": "agree", "units": ["lump sum"], "low": "1", "high": "1", "difference": "0.0000", "printed": null},
+          {"item": "item_5/open", "status": "missing", "units": ["each"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc43",
+      "about": "Different units on item_5/open (each vs lump sum): presence only means units are not compared either, so status is open_present with both units shown.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-v",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "3", "kind": "measured", "sheet": "S-1", "sum": "3 mooring cleats"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          },
+          {
+            "job": "job-v",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "lump sum", "quantity": "1", "kind": "measured", "sheet": "S-1", "sum": "mooring cleat set"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "item_5/open", "status": "open_present", "units": ["each", "lump sum"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc44",
+      "about": "Missing work/open in one of three runs while the other two differ in unit (each vs m) gives missing, not unit_differs, because units are not checked on /open.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-v",
+            "run": "r1",
+            "item_list": "standard",
+            "items": [
+              {"item": "work/open", "words": "Unclassified work", "unit": "each", "quantity": "2", "kind": "measured", "sheet": "S-1", "sum": "2 rubber fenders"}
+            ],
+            "coverage": [],
+            "open": ["work/open"]
+          },
+          {
+            "job": "job-v",
+            "run": "r2",
+            "item_list": "standard",
+            "items": [
+              {"item": "work/open", "words": "Unclassified work", "unit": "m", "quantity": "14", "kind": "measured", "sheet": "S-1", "sum": "14 m rubber fender rail"}
+            ],
+            "coverage": [],
+            "open": ["work/open"]
+          },
+          {
+            "job": "job-v",
+            "run": "r3",
+            "item_list": "standard",
+            "items": [],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], [], ["work/open"]],
+        "rows": [
+          {"item": "work/open", "status": "missing", "units": ["each", "m"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc45",
+      "about": "Unmeasured /open entries (one run unmeasured on item_5/open, both runs unmeasured on item_6/open) are still presence-only -> open_present, not unresolved_some or unresolved_all.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-w",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "3", "kind": "measured", "sheet": "S-1", "sum": "3 custom brackets"},
+              {"item": "item_6/open", "words": "Unclassified items", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_6/open"]
+          },
+          {
+            "job": "job-w",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "item_6/open", "words": "Unclassified items", "unit": "each", "quantity": "2", "kind": "unresolved", "sheet": "S-2", "sum": "unclear detail note"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_6/open"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null},
+          {"item": "item_6/open", "status": "open_present", "units": ["each"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 2,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc46",
+      "about": "Normal lump-sum parts beside item_5/open still compare at 2%: concrete_wall agrees (0.2/12.2 = 0.0164), formwork differs (2/42 = 0.0476), general agrees, open is open_present.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-x",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "12.0", "kind": "drawing", "sheet": "S-2", "sum": "0.3 x 2.5 x 16.0"},
+              {"item": "item_5/formwork", "words": "Wall formwork", "unit": "m2", "quantity": "40", "kind": "drawing", "sheet": "S-2", "sum": "2 x 2.5 x 8.0"},
+              {"item": "item_5/general", "words": "General", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "bonds, mobilization"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "1", "kind": "measured", "sheet": "S-2", "sum": "1 bronze hinge set"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          },
+          {
+            "job": "job-x",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "12.2", "kind": "drawing", "sheet": "S-2", "sum": "0.3 x 2.5 x 16.27"},
+              {"item": "item_5/formwork", "words": "Wall formwork", "unit": "m2", "quantity": "42", "kind": "drawing", "sheet": "S-2", "sum": "2 x 2.5 x 8.4"},
+              {"item": "item_5/general", "words": "General", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "bonds, mobilization"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "8", "kind": "measured", "sheet": "S-2", "sum": "8 individual hinge leaves"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "item_5/concrete_wall", "status": "agree", "units": ["m3"], "low": "12.0", "high": "12.2", "difference": "0.0164", "printed": null},
+          {"item": "item_5/formwork", "status": "differs", "units": ["m2"], "low": "40", "high": "42", "difference": "0.0476", "printed": null},
+          {"item": "item_5/general", "status": "agree", "units": ["lump sum"], "low": "1", "high": "1", "difference": "0.0000", "printed": null},
+          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc47",
+      "about": "Keys containing 'open' without ending in '/open' (item_2/open_channel, item_2/opening_frame, open, open/concrete_slab) are compared normally at 2% and never count as open_present.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-y",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_2/open_channel", "words": "Open channel", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100"},
+              {"item": "item_2/opening_frame", "words": "Opening frame", "unit": "each", "quantity": "4", "kind": "drawing", "sheet": "S-1", "sum": "4"},
+              {"item": "open", "words": "Bare open key", "unit": "each", "quantity": "1", "kind": "measured", "sheet": "S-1", "sum": "1"},
+              {"item": "open/concrete_slab", "words": "Slab on open line", "unit": "m3", "quantity": "20", "kind": "drawing", "sheet": "S-2", "sum": "20"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "job-y",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_2/open_channel", "words": "Open channel", "unit": "m", "quantity": "101", "kind": "measured", "sheet": "S-1", "sum": "101"},
+              {"item": "item_2/opening_frame", "words": "Opening frame", "unit": "each", "quantity": "6", "kind": "drawing", "sheet": "S-1", "sum": "6"},
+              {"item": "open", "words": "Bare open key", "unit": "each", "quantity": "5", "kind": "measured", "sheet": "S-1", "sum": "5"},
+              {"item": "open/concrete_slab", "words": "Slab on open line", "unit": "m3", "quantity": "25", "kind": "drawing", "sheet": "S-2", "sum": "25"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "item_2/open_channel", "status": "agree", "units": ["m"], "low": "100", "high": "101", "difference": "0.0099", "printed": null},
+          {"item": "item_2/opening_frame", "status": "differs", "units": ["each"], "low": "4", "high": "6", "difference": "0.3333", "printed": null},
+          {"item": "open", "status": "differs", "units": ["each"], "low": "1", "high": "5", "difference": "0.8000", "printed": null},
+          {"item": "open/concrete_slab", "status": "differs", "units": ["m3"], "low": "20", "high": "25", "difference": "0.2000", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc48",
+      "about": "Mixed file summary counts: open_rows = 3 (1 open_present + 1 unresolved_all + 1 printed_only), excluding 2 agree, 1 differs, 1 missing /open, and 1 unresolved_some.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-z",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "50", "kind": "drawing", "sheet": "S-1", "sum": "50"},
+              {"item": "item_5/formwork", "words": "Formwork", "unit": "m2", "quantity": "100", "kind": "drawing", "sheet": "S-1", "sum": "100"},
+              {"item": "item_5/general", "words": "General", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "bonds"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "1", "kind": "measured", "sheet": "S-1", "sum": "1 access hatch"},
+              {"item": "item_5/rock_extra", "words": "Rock extra", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "item_6/open", "words": "Unclassified items", "unit": "each", "quantity": "2", "kind": "measured", "sheet": "S-2", "sum": "2 baffle plates"},
+              {"item": "item_6/pipe", "words": "Allowance pipe", "unit": "m", "quantity": null, "printed_quantity": "40", "kind": "unresolved", "sheet": "T-1", "sum": ""},
+              {"item": "item_6/reinforcing", "words": "Rebar", "unit": "kg", "quantity": "200", "kind": "measured", "sheet": "S-2", "sum": "200"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_5/rock_extra", "item_6/open", "item_6/pipe"]
+          },
+          {
+            "job": "job-z",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "50.5", "kind": "drawing", "sheet": "S-1", "sum": "50.5"},
+              {"item": "item_5/formwork", "words": "Formwork", "unit": "m2", "quantity": "105", "kind": "drawing", "sheet": "S-1", "sum": "105"},
+              {"item": "item_5/general", "words": "General", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "bonds"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "4", "kind": "measured", "sheet": "S-1", "sum": "4 hatch parts"},
+              {"item": "item_5/rock_extra", "words": "Rock extra", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "item_6/pipe", "words": "Allowance pipe", "unit": "m", "quantity": null, "printed_quantity": "40", "kind": "unresolved", "sheet": "T-1", "sum": ""},
+              {"item": "item_6/reinforcing", "words": "Rebar", "unit": "kg", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_5/rock_extra", "item_6/pipe", "item_6/reinforcing"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], ["item_6/open"]],
+        "rows": [
+          {"item": "item_5/concrete_wall", "status": "agree", "units": ["m3"], "low": "50", "high": "50.5", "difference": "0.0099", "printed": null},
+          {"item": "item_5/formwork", "status": "differs", "units": ["m2"], "low": "100", "high": "105", "difference": "0.0476", "printed": null},
+          {"item": "item_5/general", "status": "agree", "units": ["lump sum"], "low": "1", "high": "1", "difference": "0.0000", "printed": null},
+          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null},
+          {"item": "item_5/rock_extra", "status": "unresolved_all", "units": ["m3"], "printed": null},
+          {"item": "item_6/open", "status": "missing", "units": ["each"], "printed": null},
+          {"item": "item_6/pipe", "status": "printed_only", "units": ["m"], "printed": "40"},
+          {"item": "item_6/reinforcing", "status": "unresolved_some", "units": ["kg"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 3,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc49",
+      "about": "Printed-quantity checks do not apply to /open rows: neither measured item_5/open (no against_printed) nor unmeasured item_6/open (open_present, not printed_only), while concrete_wall beside them still checks against_printed.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-aa",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "99", "printed_quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "99"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "1", "printed_quantity": "2", "kind": "measured", "sheet": "S-1", "sum": "1 custom screen"},
+              {"item": "item_6/open", "words": "Unclassified items", "unit": "each", "quantity": null, "printed_quantity": "3", "kind": "unresolved", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_6/open"]
+          },
+          {
+            "job": "job-aa",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "100.5", "printed_quantity": "100", "kind": "measured", "sheet": "S-1", "sum": "100.5"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "6", "printed_quantity": "2", "kind": "measured", "sheet": "S-1", "sum": "6 screen panels"},
+              {"item": "item_6/open", "words": "Unclassified items", "unit": "each", "quantity": null, "printed_quantity": "3", "kind": "unresolved", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_6/open"]
+          }
+        ],
+        "omit": [],
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "item_5/concrete_wall",
+            "status": "agree",
+            "units": ["m3"],
+            "low": "99",
+            "high": "100.5",
+            "difference": "0.0149",
+            "printed": "100",
+            "against_printed": {"agree": true, "difference": "0.0100"}
+          },
+          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": "2"},
+          {"item": "item_6/open", "status": "open_present", "units": ["each"], "printed": "3"}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 2,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "sc50",
+      "about": "Reference checks do not apply to /open rows whether present in reference with different quantity/unit (item_5/open) or absent from reference (item_6/open); neither gets a reference block, while concrete_wall still checks reference.",
+      "call": {
+        "runs": [
+          {
+            "job": "job-ab",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "1", "kind": "measured", "sheet": "S-1", "sum": "1 custom ladder"},
+              {"item": "item_6/open", "words": "Unclassified items", "unit": "each", "quantity": "2", "kind": "measured", "sheet": "S-2", "sum": "2 marker buoys"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_6/open"]
+          },
+          {
+            "job": "job-ab",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "item_5/concrete_wall", "words": "Concrete wall", "unit": "m3", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "50"},
+              {"item": "item_5/open", "words": "Unclassified items", "unit": "each", "quantity": "5", "kind": "measured", "sheet": "S-1", "sum": "5 ladder sections"},
+              {"item": "item_6/open", "words": "Unclassified items", "unit": "each", "quantity": "9", "kind": "measured", "sheet": "S-2", "sum": "9 buoy parts"}
+            ],
+            "coverage": [],
+            "open": ["item_5/open", "item_6/open"]
+          }
+        ],
+        "omit": [],
+        "reference": {
+          "item_5/concrete_wall": {"quantity": "50", "unit": "m3"},
+          "item_5/open": {"quantity": "99", "unit": "m"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "item_5/concrete_wall",
+            "status": "agree",
+            "units": ["m3"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null},
+          {"item": "item_6/open", "status": "open_present", "units": ["each"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 2,
+        "omitted_absent": [],
+        "reference_unused": []
+      }
+    }
   ]
 }
