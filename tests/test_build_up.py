@@ -1020,6 +1020,114 @@ class ReviewFaults(Compare):
         self.assertFalse(price(job, state)["totals"]["final"])
         self.refuse("review_changed_inputs", job, state, accept=True)
 
+    def test_21_excluding_an_accepted_item_forgets_its_acceptance(self):
+        # Worked by hand from job-town inputs:
+        # Item 12 (allocation_id e5, takes no shared cost): 5 * [688.00, 731.45, 799.95]
+        # = direct/loaded [3440.00, 3657.25, 3999.75]; markup [0.055, 0.0825, 0.1175]
+        # = [189.20, 301.72, 469.97]; target = [3629.20, 3958.97, 4469.72];
+        # form_rate (/5) = [725.84, 791.79, 893.94]; form (*5) = [3629.20, 3958.95, 4469.70].
+        # Excluding item 12 subtracts it from the job totals:
+        # our_cost = [107535.16, 122756.75, 150378.96] - [3440.00, 3657.25, 3999.75]
+        #          = [104095.16, 119099.50, 146379.21];
+        # form_total = [113252.53, 132565.47, 167603.99] - [3629.20, 3958.95, 4469.70]
+        #            = [109623.33, 128606.52, 163134.29] (likely buyer_form total 128606.52).
+        self.assertIn(("item", "e5"), dict(self.state.accepted))
+        away = price(change(self.job, {"/items/12/included": False}), self.state)
+        self.assertIn("12", away["excluded"])
+        self.assertNotIn("12", away["lines"])
+        self.assertEqual((away["holds"], away["pending"]), ([], []))
+        self.check(away["totals"], dict(our_cost=["104095.16", "119099.50", "146379.21"],
+                                        form_total=["109623.33", "128606.52", "163134.29"]))
+        self.assertEqual(away["buyer_form"]["total"], "128606.52")
+        self.not_final(away, "whole_job_not_accepted")
+        with self.subTest(case="exempt_excluded"):
+            self.assertNotIn(("item", "e5"), dict(away["state"].accepted))
+
+        back = price(change(self.job, {"/items/12/included": True}), away["state"])
+        self.assertEqual(back["holds"], [])
+        self.check(back["lines"]["12"], dict(direct=["3440.00", "3657.25", "3999.75"],
+                                             form_rate=["725.84", "791.79", "893.94"],
+                                             form=["3629.20", "3958.95", "4469.70"]))
+        self.check(back["totals"], dict(our_cost=["107535.16", "122756.75", "150378.96"],
+                                        form_total=["113252.53", "132565.47", "167603.99"]))
+        self.assertEqual(back["buyer_form"]["total"], "132565.47")
+        with self.subTest(case="exempt_reincluded"):
+            self.assertEqual((back["pending"], back["totals"]["final"], back["totals"]["not_final"]),
+                             (["12"], False, ["new_price_not_accepted"]))
+        settled = price(self.job, back["state"], accept=True)
+        self.assertEqual((settled["pending"], settled["totals"]["final"], settled["totals"]["not_final"]),
+                         ([], True, []))
+        self.assertIn(("item", "e5"), dict(settled["state"].accepted))
+
+        # Accepting the job without item 12 still leaves item 12 forgotten if it returns later.
+        without = price(change(fresh(), {"/items/12/included": False}), away["state"], accept=True)
+        self.assertTrue(without["totals"]["final"])
+        with self.subTest(case="accepted_while_excluded"):
+            self.assertNotIn(("item", "e5"), dict(without["state"].accepted))
+            readded = price(fresh(), without["state"])
+            self.assertEqual((readded["pending"], readded["totals"]["final"], readded["totals"]["not_final"]),
+                             (["12"], False, ["new_price_not_accepted"]))
+
+        # Same rule for an item that shares costs (item 3, allocation_id k10).
+        away3 = price(change(fresh(), {"/items/3/included": False}), self.state)
+        self.assertEqual(away3["holds"], [])
+        with self.subTest(case="shared_item_excluded"):
+            self.assertNotIn(("item", "k10"), dict(away3["state"].accepted))
+        back3 = price(fresh(), away3["state"])
+        self.assertEqual(back3["holds"], [])
+        self.check(back3["totals"], dict(form_total=["113252.53", "132565.47", "167603.99"]))
+        with self.subTest(case="shared_item_reincluded"):
+            self.assertEqual((back3["pending"], back3["totals"]["final"], back3["totals"]["not_final"]),
+                             (["3"], False, ["new_price_not_accepted"]))
+
+    def test_21_excluding_an_unaccepted_item_leaves_it_pending(self):
+        # Worked by hand from job-town inputs: item 12 (e5) has form [3629.20, 3958.95, 4469.70],
+        # so job form_total moves from [113252.53, 132565.47, 167603.99] to
+        # [109623.33, 128606.52, 163134.29] when excluded and back again when included.
+        # An item never accepted stays absent from saved acceptance and returns pending.
+        draft = price(fresh())
+        self.assertIn("12", draft["pending"])
+        self.assertEqual(draft["state"].accepted, ())
+        away = price(change(fresh(), {"/items/12/included": False}), draft["state"])
+        self.assertNotIn("12", away["pending"])
+        self.assertEqual(away["state"].accepted, ())
+        self.check(away["totals"], dict(form_total=["109623.33", "128606.52", "163134.29"]))
+        back = price(fresh(), away["state"])
+        self.assertEqual(back["pending"], [str(n) for n in range(1, 13)] + ["F1"])
+        self.not_final(back, "new_price_not_accepted")
+        self.check(back["totals"], dict(form_total=["113252.53", "132565.47", "167603.99"]))
+
+        # Same when every other line was accepted while item 12 was held (so 12 was never accepted).
+        held_job = change(fresh(), {"/items/12/resources/0/rate": None})
+        part = price(held_job, price(held_job)["state"], accept=True)
+        unaccepted = price(fresh(), part["state"])
+        self.assertEqual((unaccepted["holds"], unaccepted["pending"]), ([], ["12"]))
+        self.assertNotIn(("item", "e5"), dict(unaccepted["state"].accepted))
+        away_part = price(change(fresh(), {"/items/12/included": False}), unaccepted["state"])
+        self.assertEqual((away_part["holds"], away_part["pending"]), ([], []))
+        self.assertNotIn(("item", "e5"), dict(away_part["state"].accepted))
+        back_part = price(fresh(), away_part["state"])
+        self.assertEqual((back_part["holds"], back_part["pending"]), ([], ["12"]))
+        self.not_final(back_part, "new_price_not_accepted")
+        self.assertNotIn(("item", "e5"), dict(back_part["state"].accepted))
+
+    def test_21_excluding_an_item_keeps_buyer_fixed_acceptance(self):
+        # Worked by hand from job-town inputs: buyer-fixed sum F1 is 3750.00 (no shared cost,
+        # no markup). Excluding an unrelated item (12 exempt, or 3 on shared costs) leaves F1's
+        # printed figure and saved acceptance digest untouched, and never makes F1 pending.
+        f1_digest = dict(self.state.accepted)[("buyer_fixed", "F1")]
+        for item in ("12", "3"):
+            with self.subTest(excluded=item):
+                away = price(change(fresh(), {f"/items/{item}/included": False}), self.state)
+                self.assertEqual(dict(away["state"].accepted).get(("buyer_fixed", "F1")), f1_digest)
+                self.assertNotIn("F1", away["pending"])
+                self.check(away["totals"], dict(buyer_fixed=["3750.00"] * 3))
+                row = next(r for r in away["buyer_form"]["rows"] if r["item"] == "F1")
+                self.assertEqual((row["form_rate"], row["form"]), ("3750.00", "3750.00"))
+                back = price(fresh(), away["state"])
+                self.assertEqual(dict(back["state"].accepted).get(("buyer_fixed", "F1")), f1_digest)
+                self.assertNotIn("F1", back["pending"])
+
 
 def places(value, path=()):
     """List every field of the job, as the container, its path and the key."""
