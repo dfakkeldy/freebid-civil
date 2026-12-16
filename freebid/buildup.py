@@ -942,6 +942,9 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
               for key, line in lines.items()}
     offers.update({("buyer_fixed", key): (key, row["amount"] is not None and digest(row))
                    for key, row in sums.items()})
+    # An item taken out of the job loses its acceptance. Put back, it is accepted again or not at all.
+    for name in [name for name in accepted if name not in offers]:
+        del accepted[name]
     pending = []
     for name, (key, offer) in offers.items():
         if not offer:
