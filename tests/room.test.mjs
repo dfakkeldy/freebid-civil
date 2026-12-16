@@ -395,7 +395,7 @@ async function pageHarness(state, { omitMeta, omitHeader } = {}) {
     append(...nodes) { this.children.push(...nodes); },
     setAttribute() {},
   });
-  const elements = { status: element('p'), records: element('div') };
+  const elements = { status: element('p'), records: element('div'), parts: element('div') };
   const document = {
     getElementById: id => elements[id],
     createElement: element,
@@ -411,7 +411,7 @@ async function pageHarness(state, { omitMeta, omitHeader } = {}) {
       const req = await makeRequest(input, { ...options, path });
       return worker.fetch(req, state.env);
     }
-    assert.equal(path, '/api/records');
+    assert.ok(['/api/records', '/api/parts'].includes(path));
     const data = await get(path);
     if (omitHeader) data.headers.delete('Content-Security-Policy');
     return data;

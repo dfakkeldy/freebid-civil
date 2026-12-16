@@ -141,6 +141,13 @@ Each row has a source, unit, location, inclusive start and end dates,
 components and permission for paid work. Gaps remain visible. Two rates
 covering the same date and scope invalidate the book.
 
+One payroll percentage can cover several parts of a wage. List those parts in
+`covers` and name the item for exactly the same parts in the wage's
+`supplied_by`. It is charged once. It must be a percentage, with `of` naming
+what it applies to. A machine that includes it by name already holds every part,
+so an operator can't add it again. The
+[combined example](tests/book_combined_examples.json) shows the format.
+
 `pick()` identifies the applicable row. Use `cost()` to include any missing
 components and check their permissions too. A row that includes an operator,
 freight or a payroll cost does not incur that charge a second time.

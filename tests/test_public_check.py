@@ -68,14 +68,27 @@ class PublicCheckTests(unittest.TestCase):
     def test_opaque_data_even_with_new_digest(self):
         for path in ("rates.csv", "Plan.pdf", "export.db", "secrets.json",
                      "tests/record_examples.json", "tests/progress_examples.json", "tests/identity_examples.json",
-                     "tests/room_examples.json", "tests/pricing_examples.json",
-                     "tests/book_examples.json", "other.sql", "other.mjs"):
+                     "tests/room_examples.json", "tests/part_examples.json", "tests/pricing_examples.json",
+                     "tests/book_examples.json", "tests/book_combined_examples.json",
+                     "tests/measure_examples.json", "tests/score_examples.json",
+                     "other.sql", "other.mjs"):
             with self.subTest(path=path):
                 (self.root / path).parent.mkdir(exist_ok=True)
                 self.write(path, b"Canary")
                 self.write("PUBLIC.sha256", self.digest("README.md") + self.digest(path))
                 self.git("add", ".")
                 self.check(False)
+                self.git("rm", "-qf", path)
+
+    def test_listed_rules_files_only(self):
+        for path, ok in (("rules/lump_sum_parts.json", True), ("rules/standard_items.json", True),
+                         ("rules/other.json", False)):
+            with self.subTest(path=path):
+                (self.root / "rules").mkdir(exist_ok=True)  # git rm drops the emptied folder.
+                self.write(path, b'{"parts": []}\n')
+                self.write("PUBLIC.sha256", self.digest("README.md") + self.digest(path))
+                self.git("add", ".")
+                self.check(ok)
                 self.git("rm", "-qf", path)
 
     def test_unexpected_manifest_contents(self):

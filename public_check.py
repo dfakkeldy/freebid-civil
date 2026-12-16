@@ -16,11 +16,15 @@ EXAMPLES = {
     b"tests/build_up_examples.json": "8aed4fb98563bb1136d9cae34f44e1aa2ed8c3a9fbb1d95601c1ab3fc66d9161",
     b"tests/held_examples.json": "2df8551f589c27e41bc810d501e34f6d9973898e30e35e52f70cb8593be78c8c",
     b"tests/book_examples.json": "865f6f4c996e477ec6bb0b35ae3476a9ecb37f75baa149f190fc619481264fa6",
+    b"tests/book_combined_examples.json": "aeb167b51a4cd7391424fe26f8fdf7d87bb7a4ff107af41bde0897f35cc70b63",
     b"tests/pricing_examples.json": "481c583c2909ed2a328f74601cd163f47b1a443d83fa6420aa8c0e8db7f47af1",
     b"tests/room_examples.json": "9c28c8c1ba4e1d5277bf4442c442f7723a45d8ed6cbd3c1b886f91aacd563dd1",
     b"tests/identity_examples.json": "324a5e6a4e377ed52f2fdfefd662669d1a2949a153949474e5f15d1480344e9f",
     b"tests/record_examples.json": "50f1fc1dc38409e8448f4894c63e1e2c2a562bb1ee572d7a35d8125b11f001e4",
+    b"tests/part_examples.json": "da01fa112f14bb86a1d0b2c4c5f6ff4f06d94045061550a31b778dd26e410e14",
     b"tests/progress_examples.json": "89e7f17656fa0e67ce910fe96fdd816336a5f56061a7b7a75fcd2b53c09f4faa",
+    b"tests/measure_examples.json": "abe7ddd18843f4ea93eca2929b35976dfc4c6c55df87fb878557f06d05f58ac6",
+    b"tests/score_examples.json": "938aae21b5e32587be559e68903477c484cf9350922d7510d4f4090ab267dfea",
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
@@ -74,7 +78,12 @@ def check(files):
         ) and name not in (b"tests/section_p.json", b"tests/progress.mjs",
                            b"room/identity.mjs", b"tests/identity.test.mjs",
                            b"room/access.mjs", b"room/local.mjs", b"room/page.mjs",
-                           b"room/schema.sql", b"room/worker.mjs", b"tests/room.test.mjs"):
+                           b"room/schema.sql", b"room/worker.mjs", b"tests/room.test.mjs",
+                           b"room/002_parts.sql", b"room/command.mjs", b"room/parts.mjs",
+                           b"room/setup.mjs", b"tests/page_dom.mjs", b"tests/parts_harness.mjs",
+                           b"tests/part_examples.test.mjs", b"tests/parts.test.mjs",
+                           b"rules/measuring_defaults.json", b"rules/standard_items.json",
+                           b"rules/lump_sum_parts.json"):
             return False
         if b"\0" in data or MARKERS.search(data.decode("utf-8")) or MARKERS.search(name.decode()):
             return False

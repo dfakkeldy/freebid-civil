@@ -1,0 +1,520 @@
+# Measuring rules
+
+One way to measure a buried-pipe or site job, so two separate measurements of
+the same drawings can be compared number by number. The code is
+`freebid/measure.py`; the default values are in `rules/measuring_defaults.json`;
+the standard items are in `rules/standard_items.json`; the part codes for
+lump-sum lines and jobs without trenches are in `rules/lump_sum_parts.json`
+(rule 13).
+
+Each rule names its public source or says it is a FreeBid choice and why.
+Where the Nova Scotia *Standard Specification for Municipal Services* (the
+"Blue Book") would decide a figure, the rule says **waiting for the Blue
+Book**: FreeBid has not bought it, so the figure shown is a public stand-in
+and must be checked against the Blue Book, or the job's own specification,
+before it prices anything.
+
+## The trench in one picture
+
+```
+  |<--------- top width (sloped walls) ---------->|
+  \  ground                                       /   ---
+   \                                             /     ^
+    \             backfill (native)             /      |
+     \.............................................  - |  D = invert depth
+      \  [ pipe zone: width W, height Z ]     /   Z  |    + bedding below
+       \      cover above, pipe, bedding     /    -  v
+        \___________________________________/        ---
+        |<---------------- W -------------->|
+
+  With vertical walls, top width = W and the sides go straight down.
+```
+
+Z = bedding below + OD + cover above: the pipe zone.
+
+Words used below: **OD** is the pipe's outside diameter. **L** is the run's
+length. **W** is the trench width at the bottom. **D** is the trench depth.
+**Z** is the height of the pipe zone.
+
+## 1. Trench width
+
+W = the larger of the minimum width and OD + 2 × side clearance.
+
+- Side clearance: 0.3 m a side. Table 2 of the [PPI Handbook, ch. 7][ppi]
+  gives minimum widths in stable ground: 12 in for nominal sizes under 3 in,
+  OD + 12 in (about 0.15 m a side) from 3 through 24 in, and OD + 24 in
+  (0.3 m a side) above 24 through 63 in. It adds that the width may need to
+  grow for compaction equipment, and that for pipe of 18 in and larger the
+  clearance is typically 12 to 18 in (0.3 to 0.46 m) a side. FreeBid uses
+  0.3 m a side for every size: one rule, the low end of that range. **Waiting
+  for the Blue Book.**
+- Pipe above 63 in nominal (about 1600 mm), or in unstable ground, is outside
+  Table 2. Its width is a FreeBid choice made per job and written down,
+  **waiting for the Blue Book**.
+- Minimum width: 0.6 m. FreeBid choice: room for a person and a plate
+  compactor. **Waiting for the Blue Book.**
+- W is measured at the bottom. Sloped walls add width above it (rule 4).
+
+## 2. Trench depth
+
+D = invert depth + bedding below.
+
+- Invert depth here is from the ground the trench is dug from to the
+  underside of the pipe barrel. If a drawing gives the inside invert, add the
+  wall thickness first. FreeBid choice: it keeps the pipe zone sitting on the
+  trench bottom.
+- The ground the trench is dug from is the existing ground on the drawings.
+  Only when the job's drawings or sequence put site grading before the pipe
+  is it the graded surface instead. The measurement writes down which one it
+  used. FreeBid choice: site cut and fill are their own items (rule 12), so
+  the trench must not quietly absorb or repeat them.
+- Depth is measured to the bottom of the bedding, not to the pipe.
+- Where ground or invert changes along a run, split the run where it changes
+  and measure each piece. Do not average the two ends of a long run that
+  crosses a hill.
+
+## 3. The pipe zone
+
+Z = bedding below + OD + cover above, over the full width W.
+
+- Bedding below: 150 mm. FreeBid choice: the upper end of the 4 to 6 in
+  bedding layer in [PPI ch. 7][ppi], used for every pipe material although
+  that guide is written for PE pipe. **Waiting for the Blue Book.**
+- Cover above: 300 mm. FreeBid choice between PPI's embedment "to at least
+  6 inches over the pipe" and its "at least one foot of cover over the pipe
+  before compaction of the final backfill" by machine ([PPI ch. 7][ppi]).
+  **Waiting for the Blue Book.**
+- Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L).
+- Backfill = excavation − pipe zone. It is native material put back above the
+  pipe zone.
+- The pipe zone must fit under the ground: OD + cover above may not be more
+  than the invert depth. Equal is allowed. Otherwise the tool refuses the run
+  (`cover_above_ground`).
+
+## 4. Sloped walls, a trench box, and when support is required
+
+- In Nova Scotia, a trench wall over 1.2 m high that a person may enter must
+  be shored, braced or protected by a trench cage, unless it is cut in sound
+  rock, sloped, or nobody goes within the wall's height of it
+  ([N.S. Occupational Safety General Regulations, s. 166(1)][ns]).
+- A sloped wall may be no steeper than 1 m rise to 1 m run unless an engineer
+  certifies a steeper slope ([s. 166(1)(b) and (5)][ns]). Default
+  `slope_h_per_v` is 1.0.
+- Top width with sloped walls = W + 2 × D × slope. FreeBid slopes from the
+  trench bottom, although the regulation lets the lowest 1.2 m stand
+  vertical. FreeBid choice: it never under-measures, and a box in the bottom
+  is a method the estimator can choose later.
+- `needs_support` is true when D is over the support depth (1.2 m, from
+  s. 166(1)) and the walls do not count as a safe slope: they are vertical,
+  or they are sloped steeper than 1 m rise to 1 m run (`slope_h_per_v` under
+  1). A steeper slope is allowed only when an engineer certifies in writing
+  that it is stable ([s. 166(5)][ns]). FreeBid never assumes that
+  certificate, so a steep slope still needs support. A trench box or shoring
+  is then priced by the metre of trench (`trench_support`).
+- Spoil is kept at least 1 m from the trench edge ([s. 168][ns]). Allow for
+  this in the working width when clearing.
+
+## 5. Overlaps, so nothing is counted twice
+
+- **Pavement cutback.** Pavement is cut back beyond each trench edge so the
+  patch sits on undisturbed base: paving = (top width + 2 × cutback) × L, on
+  paved runs only. Cutback 0.3 m a side. FreeBid choice; **waiting for the
+  Blue Book**.
+- **Rock.** Trench excavation counts all material, rock included. Rock found
+  in the trench is measured as extra over trench excavation
+  (`rock_excavation`): it pays only the extra cost of breaking and removing
+  rock, and nothing is taken off `trench_excavation`. FreeBid choice: no
+  cubic metre is counted twice, and the trench figure stays the same whether
+  rock turns up or not.
+- **Two runs that meet.** Measure the main run through the junction. Measure
+  the branch from the main trench's centre line, less half the main trench's
+  bottom width W. FreeBid choice: the small wedge left where sloped walls and
+  pavement cuts overlap is counted twice, which errs on the safe side and is
+  small.
+- **Structures (manholes, catch basins, chambers).** A run has two lengths,
+  and each item says which it uses:
+  - **Pipe length**: centre to centre of structures, because that is how
+    pipe is ordered and laid. Used by `pipe` and `testing_flushing`.
+  - **Trench length**: the `length_m` given to `trench()`. It runs only
+    between the edges of the structures' pits: pipe length less half of each
+    end pit's length along the run. Used by every `trench()` output and by
+    `trench_support`.
+- **Pit size.** A pit's length along the run = the structure's outside size
+  from the drawing (diameter, or length for a box) + 2 × side clearance, the
+  same working room as the trench (rule 1). Its depth runs to the bottom of
+  the structure's base plus the bedding below, and its walls follow the same
+  support rule as the trench (rule 4). The pit is part of the structure item,
+  not trench excavation. FreeBid choice: each cubic metre belongs to exactly
+  one item, and one working-room figure serves both.
+
+## 6. Waste and compaction
+
+- Bedding to buy = bedding × (1 + compaction) × (1 + waste).
+- Compaction 15 percent. FreeBid choice: [Caterpillar's density table][cat]
+  gives dry sand and gravel at 1720 kg/m3 loose and 1930 kg/m3 in bank, about
+  12 percent; compacted bedding is denser than bank, so FreeBid allows 15.
+- Waste 5 percent. FreeBid choice: spill at the pile and in the bucket, and
+  over-dig at the bottom.
+- The item is paid on the neat bedding volume. The allowance changes what is
+  bought, never the quantity shown on the bid.
+
+## 7. Swell and truck loads
+
+- Material hauled away is the pipe-zone volume: the bedding and pipe take its
+  place, so that much native soil is surplus. Haul in bank = Z × W × L.
+- Loose volume = bank × (1 + swell). Swell 25 percent: Caterpillar lists dry
+  packed earth at a load factor of 0.80, and 1 / 0.80 = 1.25
+  ([Caterpillar's table][cat]). Gravel and rock swell differently; change the
+  figure when the soil is known.
+- Truck loads = loose volume ÷ truck size, rounded **up** to a whole load,
+  worked out on the unrounded volume. Truck size 10 m3. FreeBid choice: a
+  common tandem dump body; ask the hauler.
+- **When native material is unsuitable.** If a soils report or a person says
+  the dug material cannot go back, the backfill volume becomes imported fill,
+  and the same volume is added to the surplus haul. FreeBid choice: what is
+  not put back must leave the site, and what replaces it must come in.
+  Worked line, with example t01 (backfill 40.5000 m3, haul 33.7500 m3 bank,
+  swell 0.25, 10 m3 trucks): imported fill = 40.5000 m3; haul in bank =
+  33.7500 + 40.5000 = 74.2500 m3, which is the whole excavation; loose =
+  74.2500 × 1.25 = 92.8125 m3; truck loads = 92.8125 ÷ 10 = 9.28, so 10.
+
+## 8. Rounding
+
+- Every input is decimal text (for example `"1.5"`). Floats, blanks, words,
+  exponents and spaces are refused (`bad_number`). FreeBid choice: a number
+  that was typed is a number that can be checked.
+- The tool works on unrounded figures and rounds each output once, to 4
+  decimals, half up. Truck loads are whole numbers, rounded up.
+- The arithmetic is exact for every number the input rule allows: the truck
+  ceiling and the 2 percent test never see a rounded figure. A volume that
+  shows as 100.0000 m3 but is a hair over still takes an eleventh 10 m3 load.
+- Round to the bid's units only at the very end, on the bid sheet. Never
+  round a figure and then use it again.
+
+## 9. Two measurements, and the 2 percent rule
+
+FreeBid choice, and the heart of this file:
+
+1. Two separate measurements are made of every quantity, from the drawings,
+   without either seeing the other.
+2. `same_items` first checks that both lists hold the same items. An item one
+   measurement left out is a finding, not a zero.
+3. `agree(a, b, "0.02")` compares the recorded quantities, which are the
+   4-decimal figures each measurement wrote down, by design. It compares
+   each quantity: difference = |a − b| ÷ the
+   larger of the two. They agree at 2 percent or less.
+4. Outside 2 percent, a person settles the number once, from the drawings,
+   and writes down why. The tool keeps both measurements and the settled
+   number. It never averages them away: an average hides a missed run or a
+   wrong depth and makes it look half right.
+
+Why 2 percent: it is tight enough to catch one missed manhole-to-manhole run
+on a short job, and loose enough that two careful people reading the same
+drawing at different scales still agree.
+
+## 10. Defaults are never silent
+
+Every param `trench()` takes has a default in
+`rules/measuring_defaults.json`, with its unit, its source, and whether it is
+a FreeBid choice or waiting for the Blue Book. `trench()` itself never fills
+in a default: a missing param is refused (`missing_field`). A job that uses a
+default must say which ones it took, so a reviewer can see what was assumed.
+
+## 11. Standard items when there is no printed list
+
+When a job has no printed list of items, use the list in
+`rules/standard_items.json`. Each item has a stable lowercase code, words, a
+unit, and either the `trench()` output that feeds it or the measurement that
+does. Summary:
+
+| Code | Words | Unit | Fed by |
+|---|---|---|---|
+| `mobilization` | Mobilization and demobilization | lump sum | one per job |
+| `traffic_control` | Traffic control and signs | lump sum | traffic plan |
+| `clearing` | Clearing and grubbing | m2 | measured area |
+| `pavement_removal` | Saw cut and remove pavement | m2 | `paving_m2` |
+| `trench_excavation` | Trench excavation, all material | m3 | `excavation_m3` |
+| `rock_excavation` | Rock, extra over trench excavation, only if found | m3 | measured in place |
+| `trench_support` | Trench box or shoring | m | trench length of runs with `needs_support` |
+| `pipe` | Pipe by size (`pipe_300` and so on) | m | pipe length, centre to centre |
+| `bedding` | Pipe bedding and cover | m3 | `bedding_m3` (buy `bedding_order_m3`) |
+| `backfill` | Trench backfill, native | m3 | `backfill_m3` |
+| `fittings` | Bends, tees, reducers, caps | each | count |
+| `valves` | Valves and boxes | each | count |
+| `manholes` | Manholes, with their pits | each | count |
+| `catch_basins` | Catch basins and leads | each | count |
+| `service_connections` | Service connections | each | count |
+| `hydrants` | Hydrants with lead and valve | each | count |
+| `trench_surplus_haul` | Haul surplus trench material | m3 loose | `haul_loose_m3`, `truck_loads` |
+| `imported_fill` | Imported fill, if native is unsuitable | m3 | soils report or a person |
+| `site_cut` | Site cut to grade | m3 | own source (rule 12) |
+| `site_fill` | Site fill to grade | m3 | own source (rule 12) |
+| `site_trucking` | Site trucking | m3 loose | own source (rule 12) |
+| `topsoil_seeding` | Topsoil and seeding | m2 | measured area |
+| `pavement_reinstatement` | Pavement reinstatement | m2 | `paving_m2` |
+| `testing_flushing` | Testing, flushing, video | m | pipe length tested |
+
+## 12. Site cut, fill and trucking need their own source
+
+Two measurements that agree on the trench say nothing about site cut, site
+fill or site trucking. Those come from grading drawings, not from pipe runs,
+and a trench figure cannot stand in for them.
+
+`coverage()` marks each of the three **supported** only when all of these
+hold:
+
+- there is exactly one entry for it;
+- its quantity is a positive number;
+- its source is a `drawing` or a `measured` take-off;
+- the source names a sheet and shows the sum (for example `12.5 x 3.4`).
+  A sheet or sum made only of spaces or invisible characters counts as blank.
+
+The sum must be the item's own working, not a figure borrowed from the
+trench. The tool cannot judge what a sum means, so a person checks it before
+it counts.
+
+Anything else is **unresolved** and left for a person: no entry, a zero, a
+quantity that is not a number, a blank sheet or sum, or a source of any other
+kind, such as a guess or a figure inferred from the trench. `coverage()` never
+fills one in. Two entries for the same item, or an item word it does not know,
+are refused.
+
+## 13. Lump-sum items and jobs without trenches
+
+Rules 1 to 12 are written for pipe and trench work. This rule covers a
+printed price form with lump-sum lines, and jobs with no pipe trench at all
+(for example concrete repair, structures, marine or building work). It exists
+so two separate runs list the **same keys** without seeing each other: every
+choice below is fixed, and none is left to judgement. FreeBid choice
+throughout, except where a source is named.
+
+### 13.1 Every run measures; a printed quantity is never a measurement
+
+- Where the form prints a quantity, copy it exactly as text to
+  `printed_quantity`, and its unit to `printed_unit`. Then measure the item
+  from the drawings as if nothing were printed.
+- The run's own figure is `quantity`. A printed figure is never copied into
+  it, and `agree()` never compares against it. A measured quantity more than
+  2 percent from the printed one (rule 9's test) is written down as a finding
+  for a person; neither number is changed.
+- A lump-sum line usually prints `1` or `LS`. Copy that too.
+
+### 13.2 Keying the lines of a printed form
+
+1. Use the latest form issued, including every addendum. Lines an addendum
+   adds without reissuing the form follow the form's last line, in the order
+   the addenda were issued.
+2. A **line** is a row of the form with its own space for a price (a unit
+   price or an amount). Headings, notes, subtotals and totals are not lines.
+   A sub-item with its own price space is a line; a heading over sub-items is
+   not.
+3. Number the lines 1, 2, 3 … top to bottom, page by page, across every
+   schedule in the order they appear, counting numbered and unnumbered lines
+   alike. This is the line's **position**.
+4. A numbered line is keyed `item_` + its printed number, normalized: lower
+   case, each run of characters other than `a`–`z` and `0`–`9` replaced by
+   one `.`, with dots at either end removed. So `3` is `item_3`, `2.1` is
+   `item_2.1`, `4 (b)` is `item_4.b` and `A-1` is `item_a.1`.
+5. An unnumbered line is keyed `line_` + its position, for example `line_7`.
+6. If any two lines on the form would get the same `item_` key (for example
+   two schedules that each start at 1), every line on the form is keyed by
+   position instead. One rule for the whole form keeps the two runs in step.
+7. A form with a single price line is keyed by points 4 and 5 like any
+   other: a numbered line stays `item_<number>` (a sole line printed `1` is
+   `item_1`), and only an unnumbered one is `line_1`.
+
+### 13.3 Which lines are broken into parts
+
+- A **unit-price** line is measured as one quantity in its printed unit,
+  under its own key, by rules 1 to 12 or by the `how` of the part code that
+  fits it.
+- A **lump-sum** line is broken into parts. Each part key is
+  `<line key>/<part code>`, for example `item_5/concrete_wall`.
+- Part codes come **only** from `rules/lump_sum_parts.json`. A run never
+  invents a code, never adds a size or kind to one (`pipe`, not
+  `pipe_300`), and lists each code at most once per line. Sizes, kinds and
+  thicknesses go in the part's sum.
+- Each code says what it excludes, so work fits one code. These pairs are
+  settled outright:
+  - all removal inside a concrete repair's outline, at any depth, and the
+    repair's forming are `repair_concrete`, never `removal_pavement`,
+    `removal_concrete` or `formwork`;
+  - all sheet piling, temporary or permanent, is `sheet_piling`, never
+    `excavation_support`;
+  - `concrete_footing`, `concrete_wall`, `concrete_frame` and
+    `concrete_slab` are cast-in-place only; precast concrete other than
+    pipe and bearing piles is `installed_unit`;
+  - bearing piles of any material, steel and precast concrete included, are
+    always `piles`, never `steel` or `installed_unit`;
+  - concrete pipe, precast or not, is always `pipe`, never
+    `installed_unit`.
+- If work still fits two codes, the code that comes **first** in the list
+  wins. The list is ordered so the narrower code comes first.
+- A part with nothing to measure is left out, with one exception: `general`,
+  which every lump-sum line always holds (below). Work that fits no code goes
+  in `<line key>/open`, never under a code it does not fit.
+- Every lump-sum line has exactly one `<line key>/general` part, quantity 1,
+  whatever else it holds. It carries the line's share of work with nothing
+  to measure (bonds, mobilization, overheads, an allowance). A line with
+  nothing measurable holds only `general`. One rule, no judgement, so both
+  runs always hold the key.
+- **Which line drawn work belongs to.** In order:
+  1. Work a line's printed words name belongs to that line. Work two lines
+     both name belongs to the earlier line by position.
+  2. Work no line names belongs to the **whole-job line**, if there is one.
+     Only a lump-sum line can be the whole-job line: the only price line on
+     the form when it is lump sum, or else the first lump-sum line whose
+     words cover work not listed elsewhere (for example "all other work",
+     "balance of the work", "complete the work"). A unit-price line never
+     takes work it does not name, even when it is the only line.
+  3. Only if there is no whole-job line does it go under the key
+     `unlisted/<part code>`, and a person decides where it belongs. So a
+     form with no lump-sum line puts unnamed drawn work in `unlisted`, and
+     a form with a whole-job line never has `unlisted` keys.
+- Each quantity belongs to exactly one key (as in rule 5).
+
+### 13.4 Jobs without a printed form
+
+- A pipe or trench job uses rule 11's standard items.
+- A job with no pipe trench, or the part of a mixed job that rule 11's items
+  do not cover, is one lump-sum line keyed `work`, broken into parts as
+  above (`work/concrete_slab`, `work/general` and so on).
+
+### 13.5 How each part is measured
+
+The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
+
+- **Net in place, as drawn.** Every quantity is the finished work's size from
+  the drawings, with no waste, swell or compaction in it. This follows the
+  general rule of standard methods of measurement that work is measured net
+  as fixed in position ([RICS NRM2][nrm2]; [CIQS method of
+  measurement][ciqs]), both cited by title only. Waste and compaction
+  change only what is bought (rule 6). **One exception:** `surplus_haul` is
+  measured loose, bank volume × (1 + swell), as in rule 7, because haul is
+  priced by the truck. Excavation stays in bank volume; fill and granular
+  stay compacted in place.
+- **Units.** m, m2 and m3 as in rules 1 to 12; `kg` for reinforcing; `t`
+  for steel; `each` for counted things; `lump sum` with quantity 1 for work
+  with nothing to measure. Rounding follows rule 8.
+- **Earthwork.** Trenches by rules 1 to 5 (`excavation_trench`); pits by
+  rule 5's pit size and depth (`excavation_structure`): outside size + 2 ×
+  side clearance, down to the underside of the structure's base plus the
+  bedding below, the same bottom as rule 5. A pit needs support
+  (`excavation_support`, its bottom perimeter) by rule 4's test: deeper than
+  1.2 m with vertical walls or walls steeper than 1 to 1 (`slope_h_per_v`
+  under 1). Bulk and underwater excavation
+  between existing ground or the surveyed bottom and the formation drawn,
+  with no overdredge (`excavation_bulk`). Rock is extra over, as in rule 5.
+  Fill and granular material are compacted volume in place.
+- **Concrete by element** (`concrete_footing`, `concrete_wall`,
+  `concrete_frame`, `concrete_slab`): net volume from drawn sizes. Deduct
+  openings and embedded items over 0.05 m3 each; do not deduct reinforcing or
+  smaller voids. FreeBid choice: a fixed size threshold so two runs deduct
+  the same voids, small enough that a missed void barely moves the total.
+- **Formwork**: contact area of faces that need forming, including top faces
+  steeper than 15 degrees; deduct openings over 1 m2; none against earth or
+  existing concrete. FreeBid choice: fixed thresholds, so the same faces are
+  counted.
+- **Reinforcing bars**: kg = (run length L + n × lap) × the nominal mass
+  per metre of the bar size in [CSA G30.18][csa] (cited by title only):
+
+  | Bar | Nominal diameter, mm | kg/m |
+  |---|---|---|
+  | 10M | 11.3 | 0.785 |
+  | 15M | 16.0 | 1.570 |
+  | 20M | 19.5 | 2.355 |
+  | 25M | 25.2 | 3.925 |
+  | 30M | 29.9 | 5.495 |
+  | 35M | 35.7 | 7.850 |
+
+  Laps drawn or scheduled are counted as drawn. A run with no drawn lap is
+  made of 12 m stock bars: the first covers 12 m and each further bar adds
+  12 m − lap. So a run longer than 12 m gets n = ceil((L − 12) ÷ (12 −
+  lap)) laps, and a run of 12 m or less gets none. The lap is the length in
+  the general notes, or else 40 bar diameters. Worked line: a 24 m run of
+  25M, lap 40 × 25.2 mm = 1.008 m: n = ceil(12 ÷ 10.992) = ceil(1.0917) =
+  2 laps; length = 24 + 2 × 1.008 = 26.016 m; mass = 26.016 × 3.925 =
+  102.1128 kg. Chairs and tie wire are not counted. FreeBid choice: 12 m
+  stock and 40 diameters make an unstated lap the same in both runs.
+- **Welded wire mesh**: kg = net area covered × the mass per m2 of the mesh
+  style (maker's table, or worked from wire sizes and spacing). Laps drawn
+  are counted; where none are drawn, none are added and the order waste
+  carries them. FreeBid choice.
+- **Steel and aluminium**: kg = section mass per metre × length as drawn,
+  plus plates at area × thickness × density; t = kg ÷ 1000. Steel section
+  masses from the [CISC Handbook of Steel Construction][cisc] (cited by
+  title only) and steel plates at 7850 kg/m3; aluminium sections from the
+  maker's table and aluminium plates at 2700 kg/m3. No deduction for holes
+  or copes and no addition for welds or bolts. FreeBid choice: one
+  published mass per section is the number both runs can read the same way;
+  the two densities are the usual round figures for each metal.
+- **Coatings**: area of the faces the drawings say are coated; for steel,
+  section perimeter × length. Faces bearing on concrete or on each other are
+  not counted. FreeBid choice.
+- **Concrete repair**: face area of the repair as drawn or scheduled; where
+  the drawings give a share of a surface, the area is that share × the
+  surface area, written as the sum. It includes all removal inside its
+  outline at any depth, and its forming. Cracks by length along the crack.
+- **Removals**: pavement by plan area, whole concrete and masonry elements
+  by volume in place before removal, everything else by count; never inside
+  a repair outline.
+- **Overlaps**: each quantity belongs to one key. Pits belong to
+  `excavation_structure`, not to the trench; bedding under riprap is
+  `granular`; rock is extra over and takes nothing off the excavation code.
+
+### 13.6 What a run writes, and what is compared
+
+Each part is written like a coverage entry (rule 12): its key, its
+`quantity` as decimal text, its unit, and a source with the sheet and the sum.
+The sum also carries the sizes, kinds and thicknesses the code leaves out.
+
+```
+{"key": "item_5", "lump_sum": true,
+ "printed_quantity": "1", "printed_unit": "LS",
+ "parts": [{"key": "item_5/general", "quantity": "1",
+            "unit": "lump sum", "sheet": "G-1", "sum": "bonds, mobilization"},
+           {"key": "item_5/concrete_wall", "quantity": "12.3750",
+            "unit": "m3", "sheet": "S-2", "sum": "0.3 x 2.5 x 16.5"}]}
+```
+
+(0.3 × 2.5 × 16.5 = 12.375, written to 4 decimals as 12.3750.)
+
+- `same_items()` takes every line key and every part key of each run. A key
+  one run has and the other lacks is a finding, as in rule 9.
+- `agree()` compares each part's quantity at 2 percent, as in rule 9, except
+  `open`: for `open` only its presence is compared, and a person reads both
+  runs' words.
+
+## Sources
+
+- [ns]: Nova Scotia, *Occupational Safety General Regulations*, Part 14,
+  Excavations and Trenches, ss. 166 to 173 —
+  https://novascotia.ca/just/regulations/regs/ohsgensf.htm
+- [ppi]: Plastics Pipe Institute, *Handbook of PE Pipe*, chapter 7,
+  Underground Installation of PE Piping —
+  https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf
+- [cat]: Caterpillar, *Material Density Tables to Help Estimate Earthwork
+  Volumes* —
+  https://cat.com/en_US/articles/ci-articles/earthwork-volumes-reference-tables.html
+- Nova Scotia *Standard Specification for Municipal Services* (the Blue Book):
+  not bought. Every figure marked "waiting for the Blue Book" is a stand-in
+  until it is.
+- [nrm2]: Royal Institution of Chartered Surveyors, *RICS New Rules of
+  Measurement 2 (NRM2): Detailed measurement for building works* —
+  https://www.rics.org
+- [ciqs]: Canadian Institute of Quantity Surveyors, *Method of Measurement of
+  Construction Works* — https://www.ciqs.org
+- [csa]: CSA Group, *CSA G30.18, Carbon steel bars for concrete
+  reinforcement* — https://www.csagroup.org
+- [cisc]: Canadian Institute of Steel Construction, *Handbook of Steel
+  Construction* — https://www.cisc-icca.ca
+- Part codes and the keying rule are FreeBid choices, written so two
+  separate runs can be compared key by key.
+
+[nrm2]: https://www.rics.org
+[ciqs]: https://www.ciqs.org
+[csa]: https://www.csagroup.org
+[cisc]: https://www.cisc-icca.ca
+[ns]: https://novascotia.ca/just/regulations/regs/ohsgensf.htm
+[ppi]: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf
+[cat]: https://cat.com/en_US/articles/ci-articles/earthwork-volumes-reference-tables.html
