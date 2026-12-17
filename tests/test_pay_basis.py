@@ -7,8 +7,9 @@ from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
 
-from freebid.buildup import price
+from freebid.buildup import BuildUpState, price
 from freebid.codec import decode
+from saved_88c397e import ACCEPTED, BLANK_MARKUP
 from test_build_up import DATA as BUILD_UP, Compare, change, fresh
 
 
@@ -20,6 +21,10 @@ DEFAULT = dict(reason="default_markup_used", rate="0.10")
 
 def accepted(job):
     return price(job, price(job)["state"], accept=True)
+
+
+def three(value):
+    return [value] * 3
 
 
 def inputs(name):
@@ -124,12 +129,88 @@ class RulesTheFileLeavesThin(Compare):
         result = price(job, result["state"], reprice=["9"])
         self.assertEqual(result["holds"], [])
 
-    def test_a_job_without_pay_basis_keeps_its_terms(self):
-        """An old job priced before pay_basis existed is not stale because of it."""
-        job = fresh()
+    def test_units_are_compared_as_measuring_spells_them(self):
+        for written in ("M2.", "m²", "M²."):
+            with self.subTest(unit=written):
+                job = change(inputs("remeasured.larger_measurement"), {"/items/1/activity/unit": written})
+                line = accepted(job)["lines"]["1"]
+                self.check(line["form_rate"], three("52.49"))
+                self.check(line["form"], three("10498.00"))
+                job = change(inputs("hold.missing_pay_basis"), {"/items/1/unit": written})
+                self.assertEqual(price(job)["holds"], [dict(item="1", reason="missing_pay_basis")])
+
+    def test_a_cent_lost_on_the_measured_quantity_needs_both_signatures(self):
+        """$10.00 over 3 measured is $3.33. The form shows 5 x $3.33, but 3 x $3.33 is paid."""
+        job = dict(id="job-cent", paid=False, markup_rate="0", sources=[], optional_items={},
+                   buyer_fixed={}, shared_costs={}, takes_no_shared_cost={"1": "One line."},
+                   items={"1": dict(allocation_id="r1", words="Paint short kerb", pay_quantity="5", unit="m",
+                                    pay_basis="remeasured", included=True, price_basis="build_up",
+                                    activity=dict(quantity="3", unit="m"),
+                                    resources=[dict(id="paint", kind="unit_cost", quantity="1", rate="10.00")])})
         result = accepted(job)
-        change(job, {"/items/9/pay_basis": None})
-        self.assertEqual(price(job, result["state"])["holds"], [])
+        self.check(result["lines"]["1"], dict(
+            status="priced", loaded_cost=three("10.00"), target=three("10.00"), form_rate=three("3.33"),
+            form=three("16.65"), variance=three("-0.01"), contribution=three("-0.01")))
+        self.assertCountEqual(result["signoffs"], [
+            dict(type="variance_signature", line="1", amount="-0.01"),
+            dict(type="loss_acknowledgement", line="1", amount="0.01")])
+
+
+class ImportedLines(Compare):
+    """The pay basis divides an imported selling amount too. Worked by the lead, not the builder."""
+
+    @staticmethod
+    def job(pay_basis):
+        return dict(id="job-imported", paid=False, markup_rate="0", sources=[], optional_items={},
+                    buyer_fixed={}, shared_costs={}, takes_no_shared_cost={},
+                    items={"1": dict(allocation_id="i1", words="Lay bought footpath slabs", pay_quantity="200",
+                                     unit="m2", pay_basis=pay_basis, included=True,
+                                     price_basis="imported_all_in", imported_amount="12000.00",
+                                     activity=dict(quantity="240", unit="m2"))})
+
+    def test_each_pay_basis(self):
+        for basis, rate, form in (("remeasured", "50.00", "10000.00"), ("fixed_quantity", "60.00", "12000.00")):
+            with self.subTest(pay_basis=basis):
+                result = accepted(self.job(basis))
+                self.check(result["lines"]["1"], dict(status="priced", target=three("12000.00"),
+                                                      form_rate=three(rate), form=three(form),
+                                                      variance=three("0.00"), contribution=None))
+                self.check(result["totals"]["form_total"], three(form))
+                self.assertTrue(result["totals"]["final"])
+
+    def test_no_pay_basis_holds(self):
+        result = price(self.job(None))
+        self.assertEqual(result["holds"], [dict(item="1", reason="missing_pay_basis")])
+        self.assertIsNone(result["lines"]["1"]["form"])
+        self.assertIsNone(result["totals"]["form_total"])
+
+
+class StatesSavedBeforeTheChange(Compare):
+    """States made by the build-up code of commit 88c397e, saved in tests/saved_88c397e.py."""
+
+    def test_a_held_draft_shows_its_default_prices_before_acceptance(self):
+        """The old draft held every line for its blank markup. Nobody has seen the 10% prices yet."""
+        job = dict(fresh(), markup_rate=None)
+        built = [key for key, item in job["items"].items() if item["price_basis"] == "build_up"]
+        result = price(job, BuildUpState(**BLANK_MARKUP), accept=True)
+        self.assertEqual(result["holds"], [])
+        self.check(result["totals"]["form_total"], ["117906.64", "134655.74", "165043.06"])
+        self.assertFalse(result["totals"]["final"])
+        self.assertEqual(result["totals"]["not_final"], ["new_price_not_accepted"])
+        self.assertCountEqual(result["pending"], built)
+        self.assertIsNone(result["state"].offer)
+        # The prices have now been shown, so the next acceptance covers them.
+        result = price(job, result["state"], accept=True)
+        self.assertTrue(result["totals"]["final"])
+        self.assertEqual(result["pending"], [])
+
+    def test_an_unchanged_accepted_job_stays_final(self):
+        saved = BuildUpState(**ACCEPTED)
+        result = price(fresh(), saved)
+        self.assertTrue(result["totals"]["final"])
+        self.assertEqual(result["totals"]["markup_source"], "client")
+        self.assertEqual(result["state"], saved)
+        self.assertEqual(price(fresh(), saved, accept=True)["state"].offer, ACCEPTED["offer"])
 
     def test_no_client_markup_uses_ten_percent(self):
         def omitted(job):

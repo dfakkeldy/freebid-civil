@@ -26,11 +26,6 @@ SETS = {"waiting_on", "holds", "warnings", "pending", "held_items", "priced_item
 # Figures that the result shows and the file never mentions. Anything else it leaves out must be empty.
 UNPINNED = {"state", "shared_costs/*/components", "supply_options/*/item", "sensitivity/*/item",
             "lines/*/delivered/*/cost_per_extra_km"}
-# Dan's pricing-rule decisions of 15 December 2026 replace two answers in this frozen file.
-# A measurement that differs with no pay basis now holds under a new name, and a blank
-# markup takes the 10% default. test_pay_basis.py checks the new rules in full.
-RENAMED = {"our_quantity_differs": "missing_pay_basis"}
-DEFAULT_MARKUP = {"h2.blank_markup"}
 
 
 def fresh():
@@ -85,12 +80,11 @@ class HeldExamples(unittest.TestCase):
         # The file names the item and the shared cost that match. We name their resources as well.
         places = {plain({key: value for key, value in row.items() if key not in ("resource", "shared_resource")})
                   for row in result["warnings"] if row["reason"] not in other_warnings}
-        # The file was written before totals said whose markup was used. Every markup in it is the client's.
-        self.assertEqual(result["totals"]["markup_source"], "client")
-        totals = {key: value for key, value in result["totals"].items() if key != "markup_source"}
-        result = dict(result, warnings=list(map(json.loads, places)), totals=totals)
-        for row in expected.get("holds", []):
-            row["reason"] = RENAMED.get(row["reason"], row["reason"])
+        result = dict(result, warnings=list(map(json.loads, places)))
+        if "markup_source" not in expected["totals"]:
+            # Most cases were written before totals said whose markup was used. Each gives its own.
+            self.assertEqual(result["totals"]["markup_source"], "client")
+            result["totals"] = {key: value for key, value in result["totals"].items() if key != "markup_source"}
         self.assertEqual(sorted(differences(result, expected)), [])
 
     def refuse(self, job):
@@ -99,7 +93,7 @@ class HeldExamples(unittest.TestCase):
         self.assertIs(type(refusal.exception), ValueError)
 
     def test_fixture_is_untouched(self):
-        self.assertEqual(sha256(RAW).hexdigest(), "2df8551f589c27e41bc810d501e34f6d9973898e30e35e52f70cb8593be78c8c")
+        self.assertEqual(sha256(RAW).hexdigest(), "5eef59dbed9bbe4d0038e857fd74aa58be283f673bc664fda8733d7660beb860")
         self.assertEqual((len(DATA["cases"]), len(DATA["refused"])), (65, 22))
         self.assertEqual([len(row["steps"]) for row in DATA["sequences"]], [4, 4, 4, 5, 4, 4, 6, 5])
 
@@ -109,13 +103,8 @@ class HeldExamples(unittest.TestCase):
     def test_every_case(self):
         for case in DATA["cases"]:
             with self.subTest(case=case["id"]):
-                result = price(change(fresh(), case["set"]))
-                if case["id"] in DEFAULT_MARKUP:
-                    self.assertEqual(result["totals"]["markup_source"], "default")
-                    self.assertNotIn("missing_markup", {row["reason"] for row in result["holds"]})
-                    self.assertIn(dict(reason="default_markup_used", rate="0.10"), result["warnings"])
-                    continue
-                self.check(result, case["expect"], OTHER_WARNINGS.get(case["id"], frozenset()))
+                self.check(price(change(fresh(), case["set"])), case["expect"],
+                           OTHER_WARNINGS.get(case["id"], frozenset()))
 
     def test_every_refusal(self):
         for case in DATA["refused"]:

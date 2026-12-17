@@ -16,12 +16,13 @@ A blank fact holds its line, and an unknown cost holds every shared cost it woul
 help to spread. A line that was held needs a new acceptance, even if its old price
 comes back. An invalid input raises ValueError and nothing is priced. No rate,
 waste, waiting term or distance has a default. A job with no markup of the client's
-own takes 10 percent and says so in its warnings. A client's markup, even 0, wins.
+own takes 10 percent and says so in its warnings. A price made with it must be shown
+before it can be accepted. A client's markup, even 0, wins.
 Whether a rate may be used on a paid job is not checked here. Neither acceptance nor
 totals.final grants permission to submit.
 
 A line the buyer pays by the quantity actually laid (pay_basis "remeasured") divides
-its target by our own measured quantity. Any other line divides by the form's
+its target, or its imported amount, by our own measured quantity. Any other line divides by the form's
 quantity. The form always prints and extends its own quantity.
 """
 
@@ -43,6 +44,7 @@ _ZERO = " zero_rate_reason zero_rate_reviewed"
 _TWICE = " same_cost_reason same_cost_reviewed"
 _TONNES = ("t", "tonne", "tonnes", "metric tonne", "metric tonnes")
 _PAY_BASES = ("remeasured", "fixed_quantity")
+_SUPERSCRIPTS = str.maketrans("²³", "23")
 # Overhead and profit when the client gives no markup of their own.
 _DEFAULT_MARKUP = "0.10"
 # Lists of rows. The order of any other list means low, likely and high.
@@ -118,8 +120,15 @@ def _unit(written):
     return written and written.casefold().removesuffix(".")
 
 
+def _spelling(written):
+    """Write a unit as rules/MEASURING.md spells it, so that M2., m2 and m² are the same.
+
+    Only comparisons use this. The issued terms keep _unit, so old jobs keep their digest."""
+    return written and _unit(written.translate(_SUPERSCRIPTS))
+
+
 def _same_unit(written, *others):
-    return written is not None and _unit(written) in map(_unit, others)
+    return written is not None and _spelling(written) in map(_spelling, others)
 
 
 def _flag(value, field):
@@ -666,16 +675,17 @@ def _judge_line(key, item, direct, spread, exempt, markup):
         _note(reasons, markup, "missing_markup")
         if not rows and not exempt:
             reasons.append("item_on_no_target_list")
-        # Our measurement counts only in the form's own unit. A stale item has no fresh one.
-        measured = (not item["stale"] and _same_unit(work["unit"], item["unit"])
-                    and None not in (quantity, work["quantity"]))
-        if measured and item["pay_basis"] == "remeasured":
-            # The buyer pays for every unit laid, so each column divides by its own measurement.
-            divisor = work["quantity"]
-        # Without the pay basis nobody can tell which quantity divides. Show the cost and hold.
-        differs = measured and item["pay_basis"] is None and work["quantity"] != (quantity,) * 3
-        if differs:
-            reasons.append("missing_pay_basis")
+    # The pay basis decides what divides the selling amount, built up or imported.
+    # Our measurement counts only in the form's own unit. A stale item has no fresh one.
+    measured = (item["basis"] is not None and not item["stale"] and _same_unit(work["unit"], item["unit"])
+                and None not in (quantity, work["quantity"]))
+    if measured and item["pay_basis"] == "remeasured":
+        # The buyer pays for every unit laid, so each column divides by its own measurement.
+        divisor = work["quantity"]
+    # Without the pay basis nobody can tell which quantity divides. Show the cost and hold.
+    differs = measured and item["pay_basis"] is None and work["quantity"] != (quantity,) * 3
+    if differs:
+        reasons.append("missing_pay_basis")
     if direct is not None and (rows or exempt) and not line["waiting_on"]:
         share = _sum(rows.values()) or (0, 0, 0)
         loaded = _sum((direct, share))
@@ -846,6 +856,9 @@ class BuildUpState:
     accepted: tuple
     lists: tuple
     offer: str | None = None
+    # True when the prices last shown used the 10% default markup. A state saved before
+    # the default existed has never shown such a price.
+    markup_default: bool = False
 
 
 def _as_given(value, field=None):
@@ -883,7 +896,8 @@ def _check_state(state):
         return isinstance(value, tuple) and all(map(word, value))
 
     require(isinstance(state, BuildUpState) and word(state.job) and word(state.input_digest)
-            and (state.offer is None or word(state.offer)) and pairs(state.terms, word, term)
+            and (state.offer is None or word(state.offer)) and type(state.markup_default) is bool
+            and pairs(state.terms, word, term)
             and pairs(state.accepted, lambda key: words(key) and len(key) == 2, word)
             and pairs(state.lists, word, lambda seen: seen is None or words(seen)), "invalid_state")
 
@@ -980,11 +994,15 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
     # An item taken out of the job loses its acceptance. Put back, it is accepted again or not at all.
     for name in [name for name in accepted if name not in offers]:
         del accepted[name]
+    # A price made with the default markup must be shown before anyone can accept it. A state
+    # that never showed the default, such as one saved before it existed, accepts none of them.
+    unseen = not client and not (previous and previous.markup_default)
     pending = []
     for name, (key, offer) in offers.items():
+        withheld = unseen and name[0] == "item" and items[key]["basis"] == "build_up"
         if not offer:
             accepted.pop(name, None)
-        elif accept:
+        elif accept and not withheld:
             accepted[name] = offer
         elif accepted.get(name) != offer:
             pending.append(key)
@@ -992,12 +1010,15 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
     # A line can keep its price while the job around it changes. The whole job is one offer.
     twice = _same_cost_twice(shared, items)
     totals = _totals(lines, sums, holds)
-    totals["markup_source"] = "client" if client else "default"
+    if not client:
+        # Only the default adds to the whole-job digest, so an unchanged old job stays accepted.
+        totals["markup_source"] = "default"
     costs = {name: _show_shared(row) for name, row in spread.items()}
     whole = digest(dict(job=given, lines=shown, shared_costs=costs, totals=totals))
+    totals["markup_source"] = "client" if client else "default"
     offer = previous.offer if previous else None
     if accept:
-        offer = None if holds or twice else whole
+        offer = None if holds or twice or pending else whole
     reasons = ["held_line"] * bool(holds) + ["same_cost_twice"] * bool(twice)
     if pending:
         reasons.append("new_price_not_accepted")
@@ -1005,7 +1026,7 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         reasons.append("whole_job_not_accepted")
     totals.update(final=not reasons, not_final=reasons)
     state = BuildUpState(job["id"], given, tuple(terms.items()), tuple(accepted.items()),
-                         tuple(lists.items()), offer)
+                         tuple(lists.items()), offer, not client)
     return dict(
         lines=shown, totals=totals, holds=holds, sensitivity=trials, supply_options=options,
         shared_costs=costs,
