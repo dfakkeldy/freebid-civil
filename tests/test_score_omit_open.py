@@ -22,8 +22,9 @@ Inference, not stated in the ruling: a partly present omitted `/open` key sits i
 a run's `missing_by_run` list in the same sorted order as every other missing
 key (`test_partly_present_key_sorts_among_other_missing_keys`).
 
-Open question, not pinned here: what `omitted_open` holds for a partly present
-key. These tests only require that the field exists in that case.
+The lead's answer to the open question: a partly present key is not shown in
+`omitted_open`, because `missing_by_run` already says where it is missing
+(`test_partly_present_key_is_not_shown_beside_one_every_run_has`).
 
 Existing tests note: every whole-result case in `tests/score_examples.json`
 (`cases` and `open_presence_cases`) expects a result without `omitted_open`, so
@@ -345,6 +346,32 @@ class OmittedOpenPartlyPresent(unittest.TestCase):
         self.check_partly_present(
             result, missing_by_run=[[], ["item_5/open"]], rows=[CURB_ROW],
             omitted={"item_2/open_channel": reason, "item_5/open": reason})
+
+    def test_partly_present_key_is_not_shown_beside_one_every_run_has(self):
+        # The lead's answer: omitted_open shows only keys every run has.
+        omit = {"item_5/open": "Read run r1", "item_7/open": "Read both runs; same hatch"}
+        runs = [
+            make_run("job-omit-open-16", "r1", [
+                curb(),
+                gate("Timber gate", "1 gate"),
+                make_item("item_7/open", words="Hatch", unit="each", quantity="1",
+                          sheet="S-3", sum_text="1 hatch"),
+            ], open_notes=["item_5/open", "item_7/open"]),
+            make_run("job-omit-open-16", "r2", [
+                curb(),
+                make_item("item_7/open", words="Hatch cover", unit="each", quantity="1",
+                          sheet="S-3", sum_text="1 cover"),
+            ], open_notes=["item_7/open"]),
+        ]
+        result = score(runs, omit=omit)
+        self.check_partly_present(result, missing_by_run=[[], ["item_5/open"]],
+                                  rows=[CURB_ROW], omitted=omit)
+        self.assertEqual(result["omitted_open"], {
+            "item_7/open": {
+                "r1": {"words": "Hatch", "sum": "1 hatch"},
+                "r2": {"words": "Hatch cover", "sum": "1 cover"},
+            },
+        })
 
 
 class OmittedOpenAbsent(unittest.TestCase):

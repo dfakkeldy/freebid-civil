@@ -24,7 +24,7 @@ EXAMPLES = {
     b"tests/part_examples.json": "da01fa112f14bb86a1d0b2c4c5f6ff4f06d94045061550a31b778dd26e410e14",
     b"tests/progress_examples.json": "89e7f17656fa0e67ce910fe96fdd816336a5f56061a7b7a75fcd2b53c09f4faa",
     b"tests/measure_examples.json": "abe7ddd18843f4ea93eca2929b35976dfc4c6c55df87fb878557f06d05f58ac6",
-    b"tests/score_examples.json": "61bfaf6cde7eed0936fbc6969143df386bfbe77f1cbbfb27311ea388dbc5da39",
+    b"tests/score_examples.json": "a965f312941405b57c9a866b17265fce0c52aa5e38f55ae49ef25447c22ed2a5",
     b"tests/pay_basis_examples.json": "9434c81ebde06d57821385f27932fc355ac4d8c3cf3b0f776a9f822c92e85189",
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
