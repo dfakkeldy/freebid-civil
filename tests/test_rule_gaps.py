@@ -144,22 +144,25 @@ class GroundAndWalls(unittest.TestCase):
         """
         rule = flat(self.RULE)
         source2 = find(self, r"2\. `ground: spot level`: (.*?) 3\. `ground: profile`", self.RULE)
-        self.assertIn("use the nearer one by straight-line plan distance; if they are equally "
-                      "near, use the higher", source2)
-        higher = find(self, r"When two sources of the same kind give different levels at the "
-                      r"spot (.*?) FreeBid choice", self.RULE)
-        self.assertIn("nearness does not decide between them", higher)
-        self.assertNotIn("two spot levels,", higher)
+        first, tie = find(self, r"If two spot levels qualify, use the (\w+) one by straight-line "
+                          r"plan distance; if they are equally near, use the (\w+);", source2)
+        higher, kinds = find(self, r"When two sources of the same kind give different levels at "
+                             r"the spot and nearness does not decide between them \(([^)]*)\), "
+                             r"use the (\w+) level", self.RULE)[::-1]
+        self.assertNotIn("spot level", kinds)
         self.assertIn("Two spot levels at different distances are settled by nearness alone",
                       rule)
+        nearness = {"nearer": lambda d: d, "farther": lambda d: -d}
+        level = {"higher": lambda v: -v, "lower": lambda v: v}
 
-        def pick(spots):  # (level, distance): nearer first, then higher
-            return min(spots, key=lambda spot: (spot[1], -spot[0]))[0]
+        def pick(spots):  # (level, distance), ordered as the text says
+            return min(spots, key=lambda s: (nearness[first](s[1]), level[tie](s[0])))[0]
 
         self.assertEqual(pick([(Decimal("10.20"), Decimal("0.3")),
                                (Decimal("10.80"), Decimal("0.9"))]), Decimal("10.20"))
         self.assertEqual(pick([(Decimal("10.20"), Decimal("0.5")),
                                (Decimal("10.80"), Decimal("0.5"))]), Decimal("10.80"))
+        self.assertEqual(higher, tie)
 
     def test_ground_level_worked_line(self):
         source5 = find(self, r"5\. `ground: spot levels between`: (.*?) 6\. `ground: contours`",
