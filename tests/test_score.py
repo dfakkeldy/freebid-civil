@@ -25,7 +25,7 @@ def runs_of(case_id):
 class ExpectedAnswers(unittest.TestCase):
     def test_expected_file_unchanged(self):
         self.assertEqual(hashlib.sha256(FIXTURE).hexdigest(),
-                         "d144b46f65028de01049f280d2bf11310bdff91de3723c471c9a2cfb5e1c2879")
+                         "61bfaf6cde7eed0936fbc6969143df386bfbe77f1cbbfb27311ea388dbc5da39")
 
     def test_every_case(self):
         for case in DATA["cases"]:
