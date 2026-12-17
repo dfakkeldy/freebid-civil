@@ -65,6 +65,8 @@ def _check_run(run):
         _text(note)
     for entry in run["items"]:
         _require(_filled(entry["item"]) and _filled(entry["unit"]), "bad_choice")
+        # A key with spaces around it would not match its omit or its /open suffix.
+        _require(entry["item"] == entry["item"].strip(), "bad_choice")
         for name in ("words", "sheet", "sum"):
             _text(entry[name])
         _require(entry["kind"] in KINDS, "bad_choice")
@@ -174,7 +176,7 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
         omit = {}
     _require(isinstance(omit, dict), "missing_field")
     for key, reason in omit.items():
-        _require(_filled(key), "bad_choice")
+        _require(_filled(key) and key == key.strip(), "bad_choice")
         _require(_filled(reason), "missing_reason")
     if reference is not None:
         _check_reference(reference)
@@ -221,9 +223,16 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
     }
 
 
+def _unique(pairs):
+    # A field given twice would let the second copy hide the first.
+    keys = [key for key, _ in pairs]
+    _require(len(set(keys)) == len(keys), "duplicate_field")
+    return dict(pairs)
+
+
 def _load(path):
     with open(path, encoding="utf-8") as handle:
-        return json.load(handle)
+        return json.load(handle, object_pairs_hook=_unique)
 
 
 def main(argv=None):

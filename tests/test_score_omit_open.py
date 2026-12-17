@@ -26,10 +26,8 @@ The lead's answer to the open question: a partly present key is not shown in
 `omitted_open`, because `missing_by_run` already says where it is missing
 (`test_partly_present_key_is_not_shown_beside_one_every_run_has`).
 
-Existing tests note: every whole-result case in `tests/score_examples.json`
-(`cases` and `open_presence_cases`) expects a result without `omitted_open`, so
-those expected answers, the file's digest in `tests/test_score.py`, and its entry
-in `public_check.py` will need updating when the fix lands. No existing case
+Existing tests note: the fix added `"omitted_open": {}` to every whole-result
+case in `tests/score_examples.json` and updated its digests. No existing case
 omits a `/open` key.
 """
 
