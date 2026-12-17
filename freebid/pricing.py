@@ -173,8 +173,9 @@ def _measurement(item, quantity):
     note = measure.get("note")
     if item["pay"] == "measured":
         require(_same_unit(measure.get("unit", item["unit"]), item["unit"]), "unit_mismatch")
-        require(values == (quantity,) * 3 or (isinstance(note, str) and note.strip()),
-                "difference_note_missing")
+        # A blank column is not a difference: it holds later with missing_quantity.
+        require(all(value in (None, quantity) for value in values)
+                or (isinstance(note, str) and note.strip()), "difference_note_missing")
     if note is not None:
         text(note, "difference note")
     return values

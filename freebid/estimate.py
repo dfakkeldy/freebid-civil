@@ -24,6 +24,9 @@ from .resources import (Hold, _DEFAULT_MARKUP, _blank, _pay_basis_form, _portion
                         positive)
 
 
+_RATE_FIELDS = ("rate", "rate_per_load", "rate_per_hour")
+
+
 def _require(condition, reason):
     if not condition:
         raise Hold(reason)
@@ -193,7 +196,11 @@ def _offer(line, row, share, markup, holds, signoffs):
     if not rate:
         # A rate the form shows as $0.00 holds, as in freebid.buildup. Only a line whose
         # every resource is a reviewed zero, with its reason, may go at $0.00.
-        reviewed = line["price_basis"] == "build_up" and all(map(_zero_reviewed, line["resources"]))
+        # A reviewed zero must also be a zero: a tiny rate that rounds away is not one.
+        reviewed = line["price_basis"] == "build_up" and all(
+            _zero_reviewed(resource) and not any(
+                nonnegative(resource[field]) for field in _RATE_FIELDS if field in resource)
+            for resource in line["resources"])
         _require(target == 0 and reviewed, "form_rate_rounds_to_zero")
     # Rounding and margin are judged on what we expect to be paid, which is the form
     # unless the line is remeasured.
