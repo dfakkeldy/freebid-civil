@@ -6,6 +6,12 @@ tolerance. For keys ending in /open, only presence is compared and a person
 reads the runs' words. Such a row is "open_present" and, like any row a person
 must read, it keeps the job from passing. A number copied from the buyer's
 printed list is never a measurement.
+
+Omitting a key, with a reason, drops it from the rows. An omitted key ending in
+/open is still checked for presence: a run that lacks it is listed in
+missing_by_run and the job fails. When every run has it, "omitted_open" shows
+each run's words (and sum, when given), so the person who omitted it can see
+what they settled. When no run has it, it is listed in "omitted_absent".
 Omission reasons and references are inputs: no job data lives here.
 
     python3 -m freebid.score RUN.json RUN.json ... [--omit FILE] [--reference FILE] [--tolerance T]
@@ -59,6 +65,8 @@ def _check_run(run):
         _text(note)
     for entry in run["items"]:
         _require(_filled(entry["item"]) and _filled(entry["unit"]), "bad_choice")
+        # A key with spaces around it would not match its omit or its /open suffix.
+        _require(entry["item"] == entry["item"].strip(), "bad_choice")
         for name in ("words", "sheet", "sum"):
             _text(entry[name])
         _require(entry["kind"] in KINDS, "bad_choice")
@@ -97,6 +105,17 @@ def _printed(entries):
     return given.pop() if len(given) == 1 else "differs"
 
 
+def _open_detail(entries, names):
+    """Each run's words, and its sum when filled, in the order the runs were given."""
+    runs = {}
+    for name, entry in zip(names, entries):
+        detail = {"words": entry["words"]}
+        if _filled(entry["sum"]):
+            detail["sum"] = entry["sum"]
+        runs[name] = detail
+    return runs
+
+
 def _row(key, entries, names, tolerance):
     units = sorted({entry["unit"] for entry in entries})
     row = {"item": key, "units": units, "printed": _printed(entries)}
@@ -105,12 +124,7 @@ def _row(key, entries, names, tolerance):
             row["status"] = "missing"
             return row
         row["status"] = "open_present"
-        row["runs"] = {}
-        for name, entry in zip(names, entries):
-            detail = {"words": entry["words"]}
-            if _filled(entry["sum"]):
-                detail["sum"] = entry["sum"]
-            row["runs"][name] = detail
+        row["runs"] = _open_detail(entries, names)
         return row
     unmeasured = [_unmeasured(entry) for entry in entries]
     if len(units) > 1:
@@ -162,21 +176,25 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
         omit = {}
     _require(isinstance(omit, dict), "missing_field")
     for key, reason in omit.items():
-        _require(_filled(key), "bad_choice")
+        _require(_filled(key) and key == key.strip(), "bad_choice")
         _require(_filled(reason), "missing_reason")
     if reference is not None:
         _check_reference(reference)
     _require(_number(tolerance) >= 0, "not_positive")
 
     dropped = set(omit)
-    kept = [{entry["item"]: entry for entry in run["items"] if entry["item"] not in dropped}
-            for run in runs]
-    everywhere = {entry["item"] for run in runs for entry in run["items"]}
-    seen = same_items([list(items) for items in kept])
+    # An omitted /open key makes no row, but every run must still have it.
+    held = {key for key in dropped if key.endswith("/open")}
+    by_run = [{entry["item"]: entry for entry in run["items"]} for run in runs]
+    everywhere = {key for items in by_run for key in items}
+    seen = same_items([[key for key in items if key not in dropped or key in held]
+                       for items in by_run])
 
     rows = []
     for key in seen["union"]:
-        entries = [items[key] for items in kept if key in items]
+        if key in dropped:
+            continue
+        entries = [items[key] for items in by_run if key in items]
         row = _row(key, entries, names, tolerance)
         if reference is not None and row["status"] in ("agree", "differs"):
             row["reference"] = _against_reference(entries, reference.get(key), tolerance)
@@ -196,15 +214,25 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
         "open_rows": sum(row["status"] in OPEN for row in rows),
         "omitted": dict(sorted(omit.items())),
         "omitted_absent": sorted(dropped - everywhere),
+        # Shown only when every run has the key; missing_by_run lists the others.
+        "omitted_open": {key: _open_detail([items[key] for items in by_run], names)
+                         for key in sorted(held) if all(key in items for items in by_run)},
         "reference_unused": sorted(set(reference or ()) - {
             key for key in seen["union"] if not key.endswith("/open")
         }),
     }
 
 
+def _unique(pairs):
+    # A field given twice would let the second copy hide the first.
+    keys = [key for key, _ in pairs]
+    _require(len(set(keys)) == len(keys), "duplicate_field")
+    return dict(pairs)
+
+
 def _load(path):
     with open(path, encoding="utf-8") as handle:
-        return json.load(handle)
+        return json.load(handle, object_pairs_hook=_unique)
 
 
 def main(argv=None):
