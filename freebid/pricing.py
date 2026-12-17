@@ -84,7 +84,12 @@ def _policy(settings, markup, today):
     _fields(settings, "low_bid_line range_limits", "default_markup")
     default = Fraction(_DEFAULT_MARKUP)
     if "default_markup" in settings:
-        require(_portion(settings["default_markup"]) == default, "default_markup_not_ten")
+        # The setting may only repeat the default. Anything else, even a blank, is refused.
+        try:
+            given = _portion(settings["default_markup"])
+        except ValueError:
+            given = None
+        require(given == default, "default_markup_not_ten")
     client = markup is not None
     factors = _triple(markup, "markup", _portion) if client else (default,) * 3
     rule = settings["low_bid_line"]
@@ -277,7 +282,6 @@ def _line(item, job, today, days, policy):
     require(pay in ("measured", "lump_sum", "fixed_sum"), "invalid_payment")
     quantity = positive(item["quantity"])
     require(pay == "measured" or quantity == 1, "sum_quantity_must_be_one")
-    basis = _read_pay_basis(item.get("pay_basis"), item["unit"], lump=pay == "lump_sum")
     if pay == "fixed_sum":
         require("amount" in item and "offers" not in item and "our_quantity" not in item
                 and "pay_basis" not in item, "invalid_fixed_sum")
@@ -286,6 +290,7 @@ def _line(item, job, today, days, policy):
         fixed = (int(amount),) * 3
         return _Line(None, pay, {}, cost=fixed, rate=fixed, form=fixed)
     require("offers" in item and "amount" not in item, "invalid_price_basis")
+    basis = _read_pay_basis(item.get("pay_basis"), item["unit"], lump=pay == "lump_sum")
     ours = _measurement(item, quantity)
     offer, rates, passed, hold = _winner(item["offers"], job, today, days)
     if hold:
