@@ -1,0 +1,1414 @@
+{
+  "about": {
+    "title": "Expected answers for aligning freebid.pricing and freebid.estimate with buildup.py pay-basis and 10% default markup rules",
+    "data": "Synthetic. Every job, client, item, quantity, rate, amount, markup and note is invented. None of these figures are real rates or real tenders.",
+    "currency": "CAD, before tax",
+    "basis": "Worked by hand to the cent before any code changes, matching freebid/buildup.py _pay_basis_form, reason codes, rounding order, totals.markup_source and top-level warnings."
+  },
+  "conventions": [
+    "There are no JSON numbers anywhere in this file. Money, quantities and percentages are decimal strings.",
+    "Money rounds half up to the cent at: each line cost, each line markup, each offered/form rate, each form extension, and each pay-basis paid extension.",
+    "In freebid.pricing, a measured item computes cost = round_half_up(our_quantity x offer_rate), markup = round_half_up(cost x markup_rate), target = cost + markup, divisor = our_quantity for remeasured else printed quantity, form_rate = round_half_up(target / divisor), form = round_half_up(printed_quantity x form_rate).",
+    "In freebid.estimate, divisor = measured_quantity when pay_basis is remeasured and measured_quantity is supplied, else pay_quantity. extension = round_half_up(pay_quantity x offered_rate). paid = round_half_up(divisor x offered_rate). variance = paid - pricing_target. contribution = paid - loaded_cost.",
+    "In both modules, totals.markup_source is 'default' when the 10% default applies and 'client' otherwise, and top-level warnings includes {'reason': 'default_markup_used', 'rate': '0.10'} when the default was used (matching buildup.py).",
+    "A field omitted from an expected block is not under test in that case."
+  ],
+  "pricing_examples": [
+    {
+      "id": "pricing.remeasured_341_vs_300",
+      "title": "Remeasured item where our measured quantity (341 m2) exceeds the buyer's printed quantity (300 m2)",
+      "working": "Client markup 12%, settings.default_markup omitted. Cost = 341 x $45.35 = $15,464.35. Markup = $15,464.35 x 0.12 = $1,855.722 -> $1,855.72. Marked-up cost (target) = $15,464.35 + $1,855.72 = $17,320.07. Pay basis is remeasured so divisor is our 341 m2: form_rate = $17,320.07 / 341 = $50.791994... -> $50.79. Form extension uses printed 300 m2: 300 x $50.79 = $15,237.00. form_less_cost = $15,237.00 - $15,464.35 = -$227.35. markup_source = 'client', warnings = [].",
+      "inputs": {
+        "id": "job-align-p-remeasured",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.12", "0.12", "0.12"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Lay painted curb blocks",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "our_quantity": {
+              "range": ["341", "341", "341"],
+              "label": "VERIFIED",
+              "note": "Measured curved alignment totals 341 m2."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-align-p-remeasured",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["45.35", "45.35", "45.35"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": null,
+            "cost": ["15464.35", "15464.35", "15464.35"],
+            "form_rate": ["50.79", "50.79", "50.79"],
+            "form": ["15237.00", "15237.00", "15237.00"],
+            "form_less_cost": ["-227.35", "-227.35", "-227.35"]
+          }
+        },
+        "totals": {
+          "our_cost": ["15464.35", "15464.35", "15464.35"],
+          "form_total": ["15237.00", "15237.00", "15237.00"],
+          "forecast": ["15237.00", "15237.00", "15237.00"],
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.fixed_quantity_341_vs_300",
+      "title": "Fixed-quantity item where our measured quantity (341 m2) exceeds the buyer's printed quantity (300 m2)",
+      "working": "Same cost and target as pricing.remeasured_341_vs_300: cost = 341 x $45.35 = $15,464.35; 12% markup = $1,855.72; target = $17,320.07. Pay basis is fixed_quantity so divisor is printed 300 m2: form_rate = $17,320.07 / 300 = $57.733566... -> $57.73. Form extension = 300 x $57.73 = $17,319.00. form_less_cost = $17,319.00 - $15,464.35 = $1,854.65. markup_source = 'client', warnings = [].",
+      "inputs": {
+        "id": "job-align-p-fixed",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.12", "0.12", "0.12"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Lay painted curb blocks",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "pay_basis": "fixed_quantity",
+            "our_quantity": {
+              "range": ["341", "341", "341"],
+              "label": "VERIFIED",
+              "note": "Measured curved alignment totals 341 m2."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-align-p-fixed",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["45.35", "45.35", "45.35"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": null,
+            "cost": ["15464.35", "15464.35", "15464.35"],
+            "form_rate": ["57.73", "57.73", "57.73"],
+            "form": ["17319.00", "17319.00", "17319.00"],
+            "form_less_cost": ["1854.65", "1854.65", "1854.65"]
+          }
+        },
+        "totals": {
+          "our_cost": ["15464.35", "15464.35", "15464.35"],
+          "form_total": ["17319.00", "17319.00", "17319.00"],
+          "forecast": ["17319.00", "17319.00", "17319.00"],
+          "below_cost": [],
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.missing_pay_basis_hold",
+      "title": "Measured item with differing our_quantity and no pay_basis holds with missing_pay_basis while still showing cost",
+      "working": "Item p1 has printed quantity 300 m2, our_quantity 341 m2 and no pay_basis. Cost is known and shown: 341 x $45.35 = $15,464.35, but p1 holds with missing_pay_basis and withholds form_rate, form and form_less_cost. Neighbour item p2 (10 each at $25.00, no differing our_quantity) still prices: cost = $250.00, 12% markup = $30.00, target = $280.00, form_rate = $28.00, form = $280.00. Totals withhold form_total and forecast, priced_subtotal = $280.00, below_cost = [], final = false, not_final = ['held_line'].",
+      "inputs": {
+        "id": "job-align-p-missing-basis",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.12", "0.12", "0.12"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Lay painted curb blocks",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "our_quantity": {
+              "range": ["341", "341", "341"],
+              "label": "VERIFIED",
+              "note": "Measured curved alignment totals 341 m2."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-align-p-missing-basis",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["45.35", "45.35", "45.35"]
+              }
+            ]
+          },
+          "p2": {
+            "words": "Set wooden marker posts",
+            "pay": "measured",
+            "quantity": "10",
+            "unit": "each",
+            "offers": [
+              {
+                "id": "p2-client",
+                "kind": "client_job",
+                "job": "job-align-p-missing-basis",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["25.00", "25.00", "25.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "held": "missing_pay_basis",
+            "cost": ["15464.35", "15464.35", "15464.35"],
+            "form_rate": null,
+            "form": null,
+            "form_less_cost": null
+          },
+          "p2": {
+            "offer": "p2-client",
+            "held": null,
+            "cost": ["250.00", "250.00", "250.00"],
+            "form_rate": ["28.00", "28.00", "28.00"],
+            "form": ["280.00", "280.00", "280.00"],
+            "form_less_cost": ["30.00", "30.00", "30.00"]
+          }
+        },
+        "totals": {
+          "priced_subtotal": ["280.00", "280.00", "280.00"],
+          "form_total": null,
+          "forecast": null,
+          "below_cost": [],
+          "markup_source": "client",
+          "final": false,
+          "not_final": ["held_line"]
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.equal_quantity_no_pay_basis",
+      "title": "Measured item with our_quantity equal to printed quantity in all three columns and no pay_basis prices normally",
+      "working": "Printed quantity is 300 m2 and our_quantity is ['300', '300.0', '300.00'], equal in all three columns, so no pay_basis is required. Cost = 300 x $45.00 = $13,500.00. Client 12% markup = $1,620.00. Target = $15,120.00. Form rate = $15,120.00 / 300 = $50.40. Form extension = 300 x $50.40 = $15,120.00. form_less_cost = $1,620.00. markup_source = 'client', warnings = [].",
+      "inputs": {
+        "id": "job-align-p-equal",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.12", "0.12", "0.12"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Lay painted curb blocks",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "our_quantity": {
+              "range": ["300", "300.0", "300.00"],
+              "label": "VERIFIED"
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-align-p-equal",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["45.00", "45.00", "45.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": null,
+            "cost": ["13500.00", "13500.00", "13500.00"],
+            "form_rate": ["50.40", "50.40", "50.40"],
+            "form": ["15120.00", "15120.00", "15120.00"],
+            "form_less_cost": ["1620.00", "1620.00", "1620.00"]
+          }
+        },
+        "totals": {
+          "our_cost": ["13500.00", "13500.00", "13500.00"],
+          "form_total": ["15120.00", "15120.00", "15120.00"],
+          "forecast": ["15120.00", "15120.00", "15120.00"],
+          "below_cost": [],
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.default_ten_percent_markup",
+      "title": "Null job markup applies 10% default across all three columns with settings.default_markup omitted",
+      "working": "job.markup is null and settings.default_markup is omitted, so 10% (0.10) applies in all three columns. Cost = 341 x $40.00 = $13,640.00. Default 10% markup = $13,640.00 x 0.10 = $1,364.00. Target = $15,004.00. Remeasured divisor is 341: form_rate = $15,004.00 / 341 = $44.00. Form extension = 300 x $44.00 = $13,200.00. form_less_cost = $13,200.00 - $13,640.00 = -$440.00. totals.markup_source = 'default', warnings = [{'reason': 'default_markup_used', 'rate': '0.10'}].",
+      "inputs": {
+        "id": "job-align-p-default10",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": null,
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Lay painted curb blocks",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "our_quantity": {
+              "range": ["341", "341", "341"],
+              "label": "VERIFIED",
+              "note": "Measured curved alignment totals 341 m2."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-align-p-default10",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["40.00", "40.00", "40.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": null,
+            "cost": ["13640.00", "13640.00", "13640.00"],
+            "form_rate": ["44.00", "44.00", "44.00"],
+            "form": ["13200.00", "13200.00", "13200.00"],
+            "form_less_cost": ["-440.00", "-440.00", "-440.00"]
+          }
+        },
+        "totals": {
+          "our_cost": ["13640.00", "13640.00", "13640.00"],
+          "form_total": ["13200.00", "13200.00", "13200.00"],
+          "forecast": ["13200.00", "13200.00", "13200.00"],
+          "markup_source": "default",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": [
+          {
+            "reason": "default_markup_used",
+            "rate": "0.10"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pricing.default_markup_setting_is_ten",
+      "title": "Explicit settings.default_markup of 0.10 is accepted and follows buildup.py cost-markup-divide rounding order",
+      "working": "settings.default_markup is '0.10' and job.markup is null, so default 10% applies. Printed quantity 2 m, no our_quantity (ours = 2 m), offer rate $10.04. Cost = 2 x $10.04 = $20.08. Markup = $20.08 x 0.10 = $2.008 -> rounds half up to $2.01. Marked-up cost (target) = $20.08 + $2.01 = $22.09. Form rate = $22.09 / 2 = $11.045 -> rounds half up to $11.05 (marking up the unit rate directly would give 10.04 x 1.10 = 11.044 -> $11.04). Form extension = 2 x $11.05 = $22.10. form_less_cost = $22.10 - $20.08 = $2.02. totals.markup_source = 'default', warnings = [{'reason': 'default_markup_used', 'rate': '0.10'}].",
+      "inputs": {
+        "id": "job-align-default-ten-setting",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": null,
+        "settings": {
+          "default_markup": "0.10",
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Paint test kerb",
+            "pay": "measured",
+            "quantity": "2",
+            "unit": "m",
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-align-default-ten-setting",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["10.04", "10.04", "10.04"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": null,
+            "cost": ["20.08", "20.08", "20.08"],
+            "form_rate": ["11.05", "11.05", "11.05"],
+            "form": ["22.10", "22.10", "22.10"],
+            "form_less_cost": ["2.02", "2.02", "2.02"]
+          }
+        },
+        "totals": {
+          "our_cost": ["20.08", "20.08", "20.08"],
+          "form_total": ["22.10", "22.10", "22.10"],
+          "forecast": ["22.10", "22.10", "22.10"],
+          "below_cost": [],
+          "markup_source": "default",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": [
+          {
+            "reason": "default_markup_used",
+            "rate": "0.10"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pricing.client_zero_markup",
+      "title": "Client zero markup wins over the 10% default with no warning",
+      "working": "Client markup is ['0', '0', '0'], which wins over the 10% default. Cost = 341 x $40.00 = $13,640.00. Markup = $0.00. Target = $13,640.00. Fixed-quantity divisor is printed 300 m2: form_rate = $13,640.00 / 300 = $45.466666... -> $45.47. Form extension = 300 x $45.47 = $13,641.00. form_less_cost = $13,641.00 - $13,640.00 = $1.00. totals.markup_source = 'client', warnings = [].",
+      "inputs": {
+        "id": "job-align-p-zero",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0", "0", "0"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Lay painted curb blocks",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "pay_basis": "fixed_quantity",
+            "our_quantity": {
+              "range": ["341", "341", "341"],
+              "label": "VERIFIED",
+              "note": "Measured curved alignment totals 341 m2."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-align-p-zero",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["40.00", "40.00", "40.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": null,
+            "cost": ["13640.00", "13640.00", "13640.00"],
+            "form_rate": ["45.47", "45.47", "45.47"],
+            "form": ["13641.00", "13641.00", "13641.00"],
+            "form_less_cost": ["1.00", "1.00", "1.00"]
+          }
+        },
+        "totals": {
+          "our_cost": ["13640.00", "13640.00", "13640.00"],
+          "form_total": ["13641.00", "13641.00", "13641.00"],
+          "forecast": ["13641.00", "13641.00", "13641.00"],
+          "below_cost": [],
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.three_columns_differing_remeasured",
+      "title": "Remeasured item where low, likely and high columns all differ in quantity, rate and markup",
+      "working": "Printed quantity is 300 m2; our_quantity is [285, 341, 375] m2; offer rates are [$38.20, $45.35, $54.10]; client markup is [5%, 10%, 15%]. Low: cost = 285 x $38.20 = $10,887.00; markup 5% = $544.35; target = $11,431.35; form_rate = $11,431.35 / 285 = $40.11; form = 300 x $40.11 = $12,033.00; form_less_cost = $1,146.00. Likely: cost = 341 x $45.35 = $15,464.35; markup 10% = $1,546.435 -> $1,546.44; target = $17,010.79; form_rate = $17,010.79 / 341 = $49.885014... -> $49.89; form = 300 x $49.89 = $14,967.00; form_less_cost = -$497.35. High: cost = 375 x $54.10 = $20,287.50; markup 15% = $3,043.125 -> $3,043.13; target = $23,330.63; form_rate = $23,330.63 / 375 = $62.215013... -> $62.22; form = 300 x $62.22 = $18,666.00; form_less_cost = -$1,621.50.",
+      "inputs": {
+        "id": "job-align-p-3col-rem",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.05", "0.10", "0.15"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Spread washed gravel",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "our_quantity": {
+              "range": ["285", "341", "375"],
+              "label": "VERIFIED",
+              "note": "Survey range spans 285 to 375 m2 with 341 m2 likely."
+            },
+            "offers": [
+              {
+                "id": "p1-book",
+                "kind": "book",
+                "paid_use": "yes",
+                "range": ["38.20", "45.35", "54.10"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-book",
+            "held": null,
+            "cost": ["10887.00", "15464.35", "20287.50"],
+            "form_rate": ["40.11", "49.89", "62.22"],
+            "form": ["12033.00", "14967.00", "18666.00"],
+            "form_less_cost": ["1146.00", "-497.35", "-1621.50"]
+          }
+        },
+        "totals": {
+          "our_cost": ["10887.00", "15464.35", "20287.50"],
+          "form_total": ["12033.00", "14967.00", "18666.00"],
+          "forecast": ["12033.00", "14967.00", "18666.00"],
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.three_columns_differing_fixed_quantity",
+      "title": "Fixed-quantity item where low, likely and high columns all differ in quantity, rate and markup",
+      "working": "Same costs and targets as pricing.three_columns_differing_remeasured: targets are [$11,431.35, $17,010.79, $23,330.63]. Fixed-quantity divides every column by printed 300 m2. Low: $11,431.35 / 300 = $38.1045 -> $38.10; form = 300 x $38.10 = $11,430.00; form_less_cost = $543.00. Likely: $17,010.79 / 300 = $56.702633... -> $56.70; form = 300 x $56.70 = $17,010.00; form_less_cost = $1,545.65. High: $23,330.63 / 300 = $77.768766... -> $77.77; form = 300 x $77.77 = $23,331.00; form_less_cost = $3,043.50.",
+      "inputs": {
+        "id": "job-align-p-3col-fix",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.05", "0.10", "0.15"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Spread washed gravel",
+            "pay": "measured",
+            "quantity": "300",
+            "unit": "m2",
+            "pay_basis": "fixed_quantity",
+            "our_quantity": {
+              "range": ["285", "341", "375"],
+              "label": "VERIFIED",
+              "note": "Survey range spans 285 to 375 m2 with 341 m2 likely."
+            },
+            "offers": [
+              {
+                "id": "p1-book",
+                "kind": "book",
+                "paid_use": "yes",
+                "range": ["38.20", "45.35", "54.10"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-book",
+            "held": null,
+            "cost": ["10887.00", "15464.35", "20287.50"],
+            "form_rate": ["38.10", "56.70", "77.77"],
+            "form": ["11430.00", "17010.00", "23331.00"],
+            "form_less_cost": ["543.00", "1545.65", "3043.50"]
+          }
+        },
+        "totals": {
+          "our_cost": ["10887.00", "15464.35", "20287.50"],
+          "form_total": ["11430.00", "17010.00", "23331.00"],
+          "forecast": ["11430.00", "17010.00", "23331.00"],
+          "below_cost": [],
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": []
+      }
+    }
+  ],
+  "estimate_examples": [
+    {
+      "id": "estimate.remeasured_341_vs_300",
+      "title": "Remeasured line with measured_quantity 341 m2 vs pay_quantity 300 m2",
+      "working": "Direct cost = 341 x $40.00 = $13,640.00. Allocated indirect = $420.00. Loaded cost = $14,060.00. Client 12% markup = $14,060.00 x 0.12 = $1,687.20. Pricing target = $15,747.20. Remeasured divisor is measured_quantity 341: rate_before_rounding = 15747.20 / 341 = 78736/1705 ($46.179472...) -> offered_rate = $46.18. Form extension = printed 300 x $46.18 = $13,854.00. Expected paid revenue on 341 m2 = 341 x $46.18 = $15,747.38. Variance = $15,747.38 - $15,747.20 = $0.18 (variance_signature only, no loss_acknowledgement even though $13,854.00 < $14,060.00). Contribution = $15,747.38 - $14,060.00 = $1,687.38. totals.markup_source = 'client', warnings = [].",
+      "inputs": {
+        "indirect_pool": "420.00",
+        "markup_rate": "0.12",
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "pay_quantity": "300",
+            "measured_quantity": "341",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "341",
+                "rate": "40.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "status": "priced",
+            "direct_cost": "13640.00",
+            "allocated_indirect": "420.00",
+            "loaded_cost": "14060.00",
+            "markup": "1687.20",
+            "pricing_target": "15747.20",
+            "rate_before_rounding": "78736/1705",
+            "offered_rate": "46.18",
+            "extension": "13854.00",
+            "variance": "0.18",
+            "contribution": "1687.38"
+          }
+        ],
+        "totals": {
+          "direct_cost": "13640.00",
+          "priced_subtotal": "13854.00",
+          "bid_total": "13854.00",
+          "known_contribution": "1687.38",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "tile-1",
+            "amount": "0.18"
+          }
+        ],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.fixed_quantity_341_vs_300",
+      "title": "Fixed-quantity line with measured_quantity 341 m2 vs pay_quantity 300 m2",
+      "working": "Same direct ($13,640.00), indirect ($420.00), loaded ($14,060.00), 12% markup ($1,687.20) and target ($15,747.20) as estimate.remeasured_341_vs_300. Fixed-quantity divisor is pay_quantity 300: rate_before_rounding = 15747.20 / 300 = 19684/375 ($52.490666...) -> offered_rate = $52.49. Form extension = 300 x $52.49 = $15,747.00. Variance = $15,747.00 - $15,747.20 = -$0.20. Contribution = $15,747.00 - $14,060.00 = $1,687.00. totals.markup_source = 'client', warnings = [].",
+      "inputs": {
+        "indirect_pool": "420.00",
+        "markup_rate": "0.12",
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "pay_quantity": "300",
+            "measured_quantity": "341",
+            "unit": "m2",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "341",
+                "rate": "40.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "status": "priced",
+            "direct_cost": "13640.00",
+            "allocated_indirect": "420.00",
+            "loaded_cost": "14060.00",
+            "markup": "1687.20",
+            "pricing_target": "15747.20",
+            "rate_before_rounding": "19684/375",
+            "offered_rate": "52.49",
+            "extension": "15747.00",
+            "variance": "-0.20",
+            "contribution": "1687.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "13640.00",
+          "priced_subtotal": "15747.00",
+          "bid_total": "15747.00",
+          "known_contribution": "1687.00",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "tile-1",
+            "amount": "-0.20"
+          }
+        ],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.missing_pay_basis_hold",
+      "title": "Line with measured_quantity differing from pay_quantity and no pay_basis holds with missing_pay_basis",
+      "working": "Line tile-1 has pay_quantity 300, measured_quantity 341 and no pay_basis. Its direct cost ($13,640.00), loaded cost ($13,640.00), 12% markup ($1,636.80) and pricing_target ($15,276.80) are known, then it holds with missing_pay_basis (offered_rate and extension null). Neighbour kerb-2 (50 m x $20.00 = $1,000.00 direct, 12% markup = $120.00, target = $1,120.00) still prices at $22.40/m for $1,120.00. priced_subtotal = $1,120.00, bid_total = null, job_status = 'held', reason = 'missing_pay_basis', held_line = 'tile-1'.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.12",
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "pay_quantity": "300",
+            "measured_quantity": "341",
+            "unit": "m2",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "341",
+                "rate": "40.00"
+              }
+            ]
+          },
+          {
+            "allocation_id": "kerb-2",
+            "pay_quantity": "50",
+            "unit": "m",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "kerb",
+                "kind": "unit_cost",
+                "quantity": "50",
+                "rate": "20.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "status": "held",
+            "direct_cost": "13640.00",
+            "loaded_cost": "13640.00",
+            "markup": "1636.80",
+            "pricing_target": "15276.80",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null
+          },
+          {
+            "allocation_id": "kerb-2",
+            "status": "priced",
+            "direct_cost": "1000.00",
+            "loaded_cost": "1000.00",
+            "markup": "120.00",
+            "pricing_target": "1120.00",
+            "offered_rate": "22.40",
+            "extension": "1120.00",
+            "variance": "0.00",
+            "contribution": "120.00"
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "1120.00",
+          "bid_total": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "tile-1",
+            "reason": "missing_pay_basis"
+          }
+        ],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "missing_pay_basis",
+        "held_line": "tile-1"
+      }
+    },
+    {
+      "id": "estimate.equal_quantity_no_pay_basis",
+      "title": "Line with measured_quantity equal to pay_quantity and no pay_basis prices unchanged",
+      "working": "pay_quantity is 300 and measured_quantity is 300.0 (numerically equal), so no pay_basis is required. Direct = $12,000.00, loaded = $12,000.00, 12% markup = $1,440.00, target = $13,440.00. rate_before_rounding = 13440 / 300 = 224/5 ($44.80). offered_rate = $44.80, extension = $13,440.00, variance = $0.00, contribution = $1,440.00. totals.markup_source = 'client', warnings = [].",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.12",
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "pay_quantity": "300",
+            "measured_quantity": "300.0",
+            "unit": "m2",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "300",
+                "rate": "40.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "status": "priced",
+            "direct_cost": "12000.00",
+            "loaded_cost": "12000.00",
+            "markup": "1440.00",
+            "pricing_target": "13440.00",
+            "rate_before_rounding": "224/5",
+            "offered_rate": "44.80",
+            "extension": "13440.00",
+            "variance": "0.00",
+            "contribution": "1440.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "12000.00",
+          "priced_subtotal": "13440.00",
+          "bid_total": "13440.00",
+          "known_contribution": "1440.00",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.remeasured_no_measured_quantity",
+      "title": "Remeasured line with no measured_quantity falls back to pay_quantity",
+      "working": "pay_basis is remeasured with no measured_quantity supplied, so divisor falls back to pay_quantity 300. Direct = $12,000.00, loaded = $12,000.00, 12% markup = $1,440.00, target = $13,440.00. rate_before_rounding = 224/5 ($44.80), offered_rate = $44.80, extension = $13,440.00, variance = $0.00, contribution = $1,440.00.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.12",
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "pay_quantity": "300",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "300",
+                "rate": "40.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "tile-1",
+            "status": "priced",
+            "direct_cost": "12000.00",
+            "loaded_cost": "12000.00",
+            "markup": "1440.00",
+            "pricing_target": "13440.00",
+            "rate_before_rounding": "224/5",
+            "offered_rate": "44.80",
+            "extension": "13440.00",
+            "variance": "0.00",
+            "contribution": "1440.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "12000.00",
+          "priced_subtotal": "13440.00",
+          "bid_total": "13440.00",
+          "known_contribution": "1440.00",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.default_markup_null",
+      "title": "Null markup_rate applies 10% default with markup_source default and default_markup_used warning",
+      "working": "markup_rate is null, so default 0.10 applies. Direct = 100 x $25.00 = $2,500.00. Indirect = $100.00. Loaded cost = $2,600.00. Default 10% markup = $2,600.00 x 0.10 = $260.00. Pricing target = $2,860.00. rate_before_rounding = 2860 / 100 = 143/5 ($28.60). offered_rate = $28.60, extension = $2,860.00, variance = $0.00, contribution = $260.00. markup_on_cost = 1/10, totals.markup_source = 'default', warnings = [{'reason': 'default_markup_used', 'rate': '0.10'}].",
+      "inputs": {
+        "indirect_pool": "100.00",
+        "markup_rate": null,
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "pay_quantity": "100",
+            "unit": "m2",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "base",
+                "kind": "unit_cost",
+                "quantity": "100",
+                "rate": "25.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "status": "priced",
+            "direct_cost": "2500.00",
+            "allocated_indirect": "100.00",
+            "loaded_cost": "2600.00",
+            "markup": "260.00",
+            "pricing_target": "2860.00",
+            "rate_before_rounding": "143/5",
+            "offered_rate": "28.60",
+            "extension": "2860.00",
+            "variance": "0.00",
+            "contribution": "260.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "2500.00",
+          "priced_subtotal": "2860.00",
+          "bid_total": "2860.00",
+          "known_contribution": "260.00",
+          "markup_source": "default"
+        },
+        "markup_on_cost": "1/10",
+        "holds": [],
+        "signoffs": [],
+        "warnings": [
+          {
+            "reason": "default_markup_used",
+            "rate": "0.10"
+          }
+        ],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.default_markup_empty",
+      "title": "Empty string markup_rate applies 10% default with warning",
+      "working": "markup_rate is '' (blank), so default 0.10 applies. Same arithmetic as estimate.default_markup_null: loaded $2,600.00 + 10% markup $260.00 = target $2,860.00; offered_rate = $28.60, extension = $2,860.00, bid_total = $2,860.00, markup_on_cost = 1/10, totals.markup_source = 'default', warnings = [{'reason': 'default_markup_used', 'rate': '0.10'}].",
+      "inputs": {
+        "indirect_pool": "100.00",
+        "markup_rate": "",
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "pay_quantity": "100",
+            "unit": "m2",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "base",
+                "kind": "unit_cost",
+                "quantity": "100",
+                "rate": "25.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "status": "priced",
+            "direct_cost": "2500.00",
+            "allocated_indirect": "100.00",
+            "loaded_cost": "2600.00",
+            "markup": "260.00",
+            "pricing_target": "2860.00",
+            "offered_rate": "28.60",
+            "extension": "2860.00",
+            "variance": "0.00",
+            "contribution": "260.00"
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "2860.00",
+          "bid_total": "2860.00",
+          "known_contribution": "260.00",
+          "markup_source": "default"
+        },
+        "markup_on_cost": "1/10",
+        "holds": [],
+        "signoffs": [],
+        "warnings": [
+          {
+            "reason": "default_markup_used",
+            "rate": "0.10"
+          }
+        ],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.default_markup_omitted",
+      "title": "Omitted markup_rate applies 10% default with warning",
+      "working": "markup_rate key is omitted from spec, so default 0.10 applies. Same arithmetic as estimate.default_markup_null: loaded $2,600.00 + 10% markup $260.00 = target $2,860.00; offered_rate = $28.60, extension = $2,860.00, bid_total = $2,860.00, markup_on_cost = 1/10, totals.markup_source = 'default', warnings = [{'reason': 'default_markup_used', 'rate': '0.10'}].",
+      "inputs": {
+        "indirect_pool": "100.00",
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "pay_quantity": "100",
+            "unit": "m2",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "base",
+                "kind": "unit_cost",
+                "quantity": "100",
+                "rate": "25.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "status": "priced",
+            "direct_cost": "2500.00",
+            "allocated_indirect": "100.00",
+            "loaded_cost": "2600.00",
+            "markup": "260.00",
+            "pricing_target": "2860.00",
+            "offered_rate": "28.60",
+            "extension": "2860.00",
+            "variance": "0.00",
+            "contribution": "260.00"
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "2860.00",
+          "bid_total": "2860.00",
+          "known_contribution": "260.00",
+          "markup_source": "default"
+        },
+        "markup_on_cost": "1/10",
+        "holds": [],
+        "signoffs": [],
+        "warnings": [
+          {
+            "reason": "default_markup_used",
+            "rate": "0.10"
+          }
+        ],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.client_zero_markup",
+      "title": "Explicit '0' markup_rate is a client markup of zero with no default warning",
+      "working": "markup_rate is '0' (client markup of 0%). Direct = $2,500.00, indirect = $100.00, loaded = $2,600.00, markup = $0.00, pricing_target = $2,600.00. rate_before_rounding = 2600 / 100 = 26. offered_rate = $26.00, extension = $2,600.00, variance = $0.00, contribution = $0.00. markup_on_cost = 0, totals.markup_source = 'client', warnings = [].",
+      "inputs": {
+        "indirect_pool": "100.00",
+        "markup_rate": "0",
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "pay_quantity": "100",
+            "unit": "m2",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "base",
+                "kind": "unit_cost",
+                "quantity": "100",
+                "rate": "25.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "pad-1",
+            "status": "priced",
+            "direct_cost": "2500.00",
+            "allocated_indirect": "100.00",
+            "loaded_cost": "2600.00",
+            "markup": "0.00",
+            "pricing_target": "2600.00",
+            "rate_before_rounding": "26",
+            "offered_rate": "26.00",
+            "extension": "2600.00",
+            "variance": "0.00",
+            "contribution": "0.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "2500.00",
+          "priced_subtotal": "2600.00",
+          "bid_total": "2600.00",
+          "known_contribution": "0.00",
+          "markup_source": "client"
+        },
+        "markup_on_cost": "0",
+        "holds": [],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.remeasured_cent_loss_signoffs",
+      "title": "Remeasured line where a 1-cent rounding loss on measured quantity triggers both variance_signature and loss_acknowledgement",
+      "working": "Direct and loaded cost = $10.00, client markup 0% -> target = $10.00. pay_quantity is 5 m, measured_quantity is 3 m, pay_basis is remeasured. Divisor is 3 m: rate_before_rounding = 10/3 ($3.3333...) -> offered_rate = $3.33. Form extension = printed 5 x $3.33 = $16.65. Paid on measured 3 m = 3 x $3.33 = $9.99. Variance = $9.99 - $10.00 = -$0.01. Contribution = $9.99 - $10.00 = -$0.01 (triggers both variance_signature -0.01 and loss_acknowledgement 0.01 even though form extension $16.65 > $10.00).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0",
+        "lines": [
+          {
+            "allocation_id": "kerb-1",
+            "pay_quantity": "5",
+            "measured_quantity": "3",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "paint",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "10.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "kerb-1",
+            "status": "priced",
+            "direct_cost": "10.00",
+            "loaded_cost": "10.00",
+            "markup": "0.00",
+            "pricing_target": "10.00",
+            "rate_before_rounding": "10/3",
+            "offered_rate": "3.33",
+            "extension": "16.65",
+            "variance": "-0.01",
+            "contribution": "-0.01"
+          }
+        ],
+        "totals": {
+          "direct_cost": "10.00",
+          "priced_subtotal": "16.65",
+          "bid_total": "16.65",
+          "known_contribution": "-0.01",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "kerb-1",
+            "amount": "-0.01"
+          },
+          {
+            "type": "loss_acknowledgement",
+            "line": "kerb-1",
+            "amount": "0.01"
+          }
+        ],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.remeasured_imported_all_in",
+      "title": "Remeasured imported_all_in line divides imported_amount by measured_quantity",
+      "working": "imported_all_in line has imported_amount $12,000.00 (no indirect or markup), pay_quantity 200 m2, measured_quantity 240 m2, pay_basis remeasured. Divisor is 240: rate_before_rounding = 12000 / 240 = 50 -> offered_rate = $50.00. Form extension = 200 x $50.00 = $10,000.00. Paid on 240 m2 = 240 x $50.00 = $12,000.00. Variance = $12,000.00 - $12,000.00 = $0.00. Contribution = null (unknown cost).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0",
+        "lines": [
+          {
+            "allocation_id": "imp-1",
+            "pay_quantity": "200",
+            "measured_quantity": "240",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "imported_all_in",
+            "imported_amount": "12000.00",
+            "source_revision": "imp-r1"
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "imp-1",
+            "status": "priced",
+            "direct_cost": null,
+            "loaded_cost": null,
+            "pricing_target": "12000.00",
+            "rate_before_rounding": "50",
+            "offered_rate": "50.00",
+            "extension": "10000.00",
+            "variance": "0.00",
+            "contribution": null
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "10000.00",
+          "bid_total": "10000.00",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.lump_sum_cannot_be_remeasured",
+      "title": "Lump sum line with pay_basis remeasured holds with lump_sum_cannot_be_remeasured",
+      "working": "Line sum-1 has unit 'lump sum', pay_quantity 1, and pay_basis 'remeasured'. A lump sum cannot be remeasured, so the line is held with reason 'lump_sum_cannot_be_remeasured' (same reason code as buildup.py), offered_rate and extension are null, and bid_total is withheld.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0",
+        "lines": [
+          {
+            "allocation_id": "sum-1",
+            "pay_quantity": "1",
+            "unit": "lump sum",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "500.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "sum-1",
+            "status": "held",
+            "offered_rate": null,
+            "extension": null
+          }
+        ],
+        "totals": {
+          "bid_total": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "sum-1",
+            "reason": "lump_sum_cannot_be_remeasured"
+          }
+        ],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "lump_sum_cannot_be_remeasured",
+        "held_line": "sum-1"
+      }
+    }
+  ]
+}

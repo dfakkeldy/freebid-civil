@@ -26,6 +26,7 @@ EXAMPLES = {
     b"tests/measure_examples.json": "abe7ddd18843f4ea93eca2929b35976dfc4c6c55df87fb878557f06d05f58ac6",
     b"tests/score_examples.json": "61bfaf6cde7eed0936fbc6969143df386bfbe77f1cbbfb27311ea388dbc5da39",
     b"tests/pay_basis_examples.json": "9434c81ebde06d57821385f27932fc355ac4d8c3cf3b0f776a9f822c92e85189",
+    b"tests/alignment_examples.json": "25307ccd49d1bde925568c5d30bf62e0878ae8b4e4055ccf407a730fd453100b",
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
