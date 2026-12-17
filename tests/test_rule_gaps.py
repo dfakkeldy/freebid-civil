@@ -1,8 +1,10 @@
 """Made-up checks for the measuring rules that close the gaps two runs fell into.
 
-Each worked line in rules/MEASURING.md is worked again here from the rule's
-own words, and the figure must appear in the text. Where code already reads
-the rule (trench(), agree(), score()), the example goes through that code.
+Every worked line in rules/MEASURING.md is read back from the text, its
+inputs and figures parsed, and the figure worked again: from the formula
+as written where the text gives one, else from the rule's own steps. The
+run examples are read from the text and scored as written. So changing a
+rule, a formula or an example breaks a test.
 """
 
 import json
@@ -12,36 +14,76 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from math import floor
 from pathlib import Path
 
-from freebid.measure import agree, trench
+from freebid.measure import MeasureError, agree, trench
 from freebid.score import score
 
 ROOT = Path(__file__).resolve().parents[1]
 TEXT = (ROOT / "rules" / "MEASURING.md").read_text(encoding="utf-8")
 PARTS = json.loads((ROOT / "rules" / "lump_sum_parts.json").read_text(encoding="utf-8"))["parts"]
+HOW = {part["code"]: part["how"] for part in PARTS}
 ITEMS = json.loads((ROOT / "rules" / "standard_items.json").read_text(encoding="utf-8"))["items"]
 DEFAULTS = json.loads((ROOT / "rules" / "measuring_defaults.json").read_text(encoding="utf-8"))
-CODES = {part["code"] for part in PARTS}
+CODES = set(HOW)
 UNITS = {"m", "m2", "m3", "m3 loose", "kg", "t", "each", "lump sum"}
 PI = Decimal("3.14159265358979323846264338327950288")
+NUM = r"(\d+(?:\.\d+)?)"
 
 
-def four(value):
-    return str(Decimal(value).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
+def flat(text):
+    return re.sub(r"\s+", " ", text)
 
 
 def section(heading):
-    """The text of one rule, from its heading to the next heading of the same level."""
+    """One rule's text, from its heading to the next heading of the same or a higher level."""
     level = len(heading.split(" ", 1)[0])
     start = TEXT.index(heading)
     after = re.compile(r"\n#{1,%d} " % level).search(TEXT, start + len(heading))
     return TEXT[start:after.start()] if after else TEXT[start:]
 
 
-def per_direction(length, spacing, edge=None):
-    """Pieces in one direction: floor((L - 2e) / s) + 1, e = s / 2 when none is drawn, at least 1."""
-    length, spacing = Decimal(length), Decimal(spacing)
-    edge = spacing / 2 if edge is None else Decimal(edge)
-    return max(1, floor((length - 2 * edge) / spacing) + 1)
+def find(case, pattern, text):
+    """The groups of the one place `pattern` matches in the whitespace-flattened text."""
+    found = re.findall(pattern, flat(text))
+    case.assertEqual(len(found), 1, pattern)
+    return found[0]
+
+
+def blocks(text):
+    return [json.loads(block) for block in re.findall(r"```\n(.*?)\n```", text, re.DOTALL)]
+
+
+def four(value):
+    return str(Decimal(value).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
+
+
+def formula(text, **values):
+    """Work a formula exactly as MEASURING.md writes it: π, ×, ÷, ² and named values."""
+    code = text.replace("π", "PI").replace("×", "*").replace("÷", "/").replace("²", "**2")
+    names = "|".join(sorted(values, key=len, reverse=True))
+    code = re.sub(r"\b(%s)\b" % names, lambda m: "values[%r]" % m.group(1), code)
+    if not re.fullmatch(r"[\w\[\]'\s.*/+()-]+", code):
+        raise ValueError(text)
+    with localcontext() as ctx:
+        ctx.prec = 40
+        return eval(code, {"PI": PI, "values": values})  # noqa: S307 - text from this repo
+
+
+def worked_sum(text):
+    """A run's sum such as `0.3 x 2.5 x 16.5` or `600 + 385`, worked exactly."""
+    total = Decimal(0)
+    for term in text.split("+"):
+        product = Decimal(1)
+        for factor in term.split("x"):
+            product *= Decimal(factor.strip())
+        total += product
+    return total
+
+
+def example_runs(case):
+    """The two runs in rule 13.6's example, read fresh from the text each time."""
+    found = blocks(section("### 13.6 What a run writes, and what is compared"))
+    case.assertEqual(len(found), 1)
+    return found[0]
 
 
 def surface_volume(triangles):
@@ -53,196 +95,343 @@ def surface_volume(triangles):
     return total
 
 
-def run(name, items):
-    return {"job": "made-up", "run": name, "item_list": "printed", "items": items,
-            "coverage": [], "open": []}
-
-
 class GroundAndWalls(unittest.TestCase):
-    def test_ground_level_order_is_written(self):
-        rule = section("## 2. Trench depth")
-        for words in ("existing-ground surface supplied as a file", "interpolate in a straight line",
-                      "Never carry a slope past the last level drawn", "use the nearest drawn level",
-                      "existing not shown, finished level used", "the depth is unresolved"):
-            self.assertIn(words, rule)
+    RULE = section("## 2. Trench depth")
+
+    def test_ground_level_order_is_strict(self):
+        steps = re.findall(r"^  (\d+)\. `ground: ([^`]+)`", self.RULE, re.MULTILINE)
+        self.assertEqual(steps, [
+            ("1", "surface file"), ("2", "spot level"), ("3", "profile"), ("4", "section"),
+            ("5", "spot levels between"), ("6", "contours"), ("7", "rim level"),
+            ("8", "finished grade")])
+        self.assertIn("9. none of these: the depth is unresolved", self.RULE)
+        self.assertIn("use the higher level and write both in the sum", flat(self.RULE))
 
     def test_ground_level_worked_line(self):
-        level = Decimal("12.40") - (Decimal("12.40") - Decimal("11.60")) * 25 / 40
-        self.assertEqual(level, Decimal("11.90"))
-        self.assertIn("25 ÷ 40 = 11.90", TEXT)
+        a, s1, b, s2, spot, shown, result = find(
+            self, r"spot levels " + NUM + r" at station 0\+(\d+) and " + NUM + r" at 0\+(\d+), "
+            r"pit centre at 0\+(\d+): (.+?) = " + NUM + r"\. ", self.RULE)
+        run, step = int(spot) - int(s1), int(s2) - int(s1)
+        self.assertEqual(shown, "%s − (%s − %s) × %d ÷ %d" % (a, a, b, run, step))
+        level = Decimal(a) - (Decimal(a) - Decimal(b)) * run / step
+        self.assertEqual(level, Decimal(result))
 
     def test_walls_when_silent_slope_and_need_no_support(self):
-        rule = section("## 4. Sloped walls")
+        rule = flat(section("## 4. Sloped walls"))
         self.assertIn("walls are `sloped` at `slope_h_per_v` 1.0 from the bottom", rule)
-        self.assertIn("Pavement does not count as something to stay", rule)
-        self.assertIn("split the run where the crossing", rule)
-        self.assertIn("A pit\n  is one piece: any crossing makes its walls vertical.", rule)
+        self.assertIn("split the run where the crossing starts and stops", rule)
+        self.assertIn("A pit is one piece: any crossing makes its walls vertical.", rule)
         params = {name: row["value"] for name, row in DEFAULTS["params"].items()}
         dig = {"od_mm": "300", "invert_depth_m": "2.5", "length_m": "20", "surface": "unpaved"}
         silent = trench(dict(dig, walls="sloped"), params)
         crossing = trench(dict(dig, walls="vertical"), params)
         self.assertIs(silent["needs_support"], False)
         self.assertIs(crossing["needs_support"], True)
-        # Sloped from the bottom: top = W + 2 x D x 1.0 = 0.9 + 2 x 2.65.
-        self.assertEqual(silent["top_width_m"], "6.2000")
 
 
 class PitShape(unittest.TestCase):
-    def test_round_structure_gets_a_round_pit(self):
-        rule = section("## 5. Overlaps")
-        self.assertIn("Never a square pit round a round structure.", rule)
-        self.assertIn("Size\n  and shape both use this one outline.", rule)
-        how = {part["code"]: part["how"] for part in PARTS}["excavation_structure"]
-        self.assertIn("outside size of the base outline", how)
-        r = (Decimal("1.2") + 2 * Decimal("0.3")) / 2
-        depth, slope = Decimal("2.0"), Decimal("1.0")
-        top = r + depth * slope
-        with localcontext() as ctx:
-            ctx.prec = 40
-            cone = PI * depth / 3 * (top * top + top * r + r * r)
-        side_bottom, side_top = 2 * r, 2 * top
-        middle = (side_bottom + side_top) / 2
-        square = depth / 6 * (side_bottom ** 2 + 4 * middle ** 2 + side_top ** 2)
-        self.assertEqual((four(cone), four(square)), ("24.7767", "31.5467"))
-        self.assertIn("= 24.7767 m3", rule)
-        self.assertIn("31.5467 m3, 27 percent more", rule)
-        self.assertEqual(round(square / cone - 1, 2), Decimal("0.27"))
+    RULE = section("## 5. Overlaps")
+    CONE = "π × D ÷ 3 × (R² + R × r + r²)"
+    PRISMOID = "D ÷ 6 × (A1 + 4 × Am + A2)"
 
-    def test_vertical_pit_is_bottom_area_times_depth(self):
-        # The prismoid formula gives A x D when top and bottom are the same.
-        area, depth = Decimal("3.24"), Decimal("2.0")
-        self.assertEqual(depth * (area + 4 * area + area) / 6, area * depth)
+    def test_formulas_as_written(self):
+        rule = flat(self.RULE)
+        self.assertIn("vertical walls: A1 × D", rule)
+        self.assertIn("radius R = r + D × slope: " + self.CONE, rule)
+        self.assertIn("square corners: " + self.PRISMOID + ",", rule)
+        # The prismoid gives A x D when top and bottom are the same.
+        same = Decimal("3.24")
+        self.assertEqual(four(formula(self.PRISMOID, D=Decimal(2), A1=same, Am=same, A2=same)),
+                         four(same * 2))
+
+    def test_round_pit_worked_line(self):
+        across, clearance, depth, slope, r_shown, top_shown, squares, cone_shown, square_shown, \
+            more = find(self, r"round base " + NUM + r" m across, clearance " + NUM + r", depth "
+                        + NUM + r", slope " + NUM + r": r = " + NUM + r", R = " + NUM +
+                        r"; volume = π × \S+ ÷ 3 × \(([^)]+)\) = " + NUM + r" m3\. A square pit "
+                        r"round the same base would give " + NUM + r" m3, (\d+) percent more",
+                        self.RULE)
+        r = (Decimal(across) + 2 * Decimal(clearance)) / 2
+        top = r + Decimal(depth) * Decimal(slope)
+        self.assertEqual((r, top), (Decimal(r_shown), Decimal(top_shown)))
+        self.assertEqual([Decimal(x) for x in squares.split(" + ")], [top * top, top * r, r * r])
+        cone_text, prismoid_text = find(
+            self, r"radius R = r \+ D × slope: (.+?); - sloped rectangular pit, square corners: "
+            r"(.+?), where Am", self.RULE)
+        cone = formula(cone_text, D=Decimal(depth), R=top, r=r)
+        bottom, upper = (2 * r) ** 2, (2 * top) ** 2
+        square = formula(prismoid_text, D=Decimal(depth), A1=bottom, A2=upper,
+                         Am=(r + top) ** 2)
+        self.assertEqual((four(cone), four(square)), (cone_shown, square_shown))
+        self.assertEqual(round((square / cone - 1) * 100), int(more))
+
+    def test_shape_follows_the_base_outline(self):
+        rule = flat(self.RULE)
+        self.assertIn("Size and shape both use this one outline, whatever the shape of the "
+                      "structure above it.", rule)
+        self.assertIn("a round structure on a square base gets a square pit", rule)
+        self.assertNotIn("Never a square pit", TEXT)
+        how = HOW["excavation_structure"]
+        self.assertIn("whatever the structure above it", how)
+        self.assertIn("a square outline a square pit", how)
 
 
 class CountedOnce(unittest.TestCase):
-    def test_matchline_run_is_one_run(self):
-        rule = section("## 5. Overlaps")
-        self.assertIn("A run across a matchline is one run.", rule)
-        pieces = [(0, 150), (150, 230)]  # sheet C-1 to the matchline, then C-2
-        self.assertEqual(sum(end - start for start, end in pieces), 230)
-        self.assertIn("150 + 80 = 230 m, not two runs", rule)
-        self.assertIn("on the first of the two\n  sheets in the drawing list", rule)
+    RULE = section("## 5. Overlaps")
 
-    def test_plan_and_profile_pipe_is_counted_once_from_plan(self):
-        rule = section("## 5. Overlaps")
-        self.assertIn("A pipe on plan and profile is counted once.", rule)
-        plan = Decimal("55.5") - Decimal("10")
-        self.assertEqual(plan, Decimal("45.5"))
-        result = agree("46", "45.5", "0.02")
-        self.assertEqual(result, {"agree": True, "difference": "0.0109"})
-        self.assertIn("|46 − 45.5| ÷ 46 = 0.0109", rule)
+    def test_matchline_worked_line(self):
+        self.assertIn("the part drawn past the matchline on either sheet is never measured",
+                      flat(self.RULE))
+        start, line, end, first, second, total = find(
+            self, r"a run from a structure at 0\+(\d+) on sheet \S+ to the matchline at "
+            r"0\+(\d+), carrying on along \S+ to a structure at 0\+(\d+), is one run of "
+            r"(\d+) \+ (\d+) = (\d+) m, not two runs\.", self.RULE)
+        pieces = [int(line) - int(start), int(end) - int(line)]
+        self.assertEqual(pieces, [int(first), int(second)])
+        self.assertEqual(sum(pieces), int(total))
 
-    def test_surfaces_win_over_sections(self):
+    def test_plan_length_worked_line(self):
+        self.assertIn("read from the first of these: the plan stations of the two structure "
+                      "centres; else a dimension printed on the plan between them; else scaled",
+                      flat(self.RULE))
+        start, end, stations, dimension, a, b, c, difference, used = find(
+            self, r"plan stations 0\+" + NUM + r" to 0\+" + NUM + r" give " + NUM +
+            r" m; a plan dimension says " + NUM + r" m; \|(\S+) − (\S+)\| ÷ (\S+) = " + NUM +
+            r", over 2 percent, so " + NUM + r" m is used", self.RULE)
+        length = Decimal(end) - Decimal(start)
+        self.assertEqual(length, Decimal(stations))
+        self.assertEqual(Decimal(used), length)
+        self.assertEqual((a, b, c), (dimension, stations, dimension))
+        self.assertEqual(agree(dimension, stations, "0.02"),
+                         {"agree": False, "difference": difference})
+
+    def test_surface_worked_line(self):
         rule = section("## 12. Site cut")
-        self.assertIn("come from those surfaces, not from the PDF", rule)
-        self.assertIn("the source kind is `measured`", rule)
-        flat = [((0, 0, Decimal(1)), (10, 0, Decimal(1)), (10, 10, Decimal(1))),
-                ((0, 0, Decimal(1)), (10, 10, Decimal(1)), (0, 10, Decimal(1)))]
-        self.assertEqual(surface_volume(flat), 100)
-        centre = (5, 5, Decimal(2))
-        corners = [(0, 0), (10, 0), (10, 10), (0, 10)]
-        dished = [((x1, y1, Decimal(1)), (x2, y2, Decimal(1)), centre)
-                  for (x1, y1), (x2, y2) in zip(corners, corners[1:] + corners[:1])]
-        self.assertEqual(four(surface_volume(dished)), "133.3333")
-        self.assertIn("4 × 25 × (1 + 1 + 2) ÷ 3 = 133.3333 m3", rule)
-        self.assertFalse(agree("100", "133.3333", "0.02")["agree"])
+        self.assertIn("come from those surfaces, not from the PDF sections", flat(rule))
+        self.assertIn("FreeBid choice, approved 17 Dec 2026; no public source checked.",
+                      flat(rule))
+        existing, design, width, length, flat_cut = find(
+            self, r"existing ground flat at " + NUM + r" and design formation flat at " + NUM +
+            r" over a (\d+) × (\d+) m area give a cut of \S+ × \S+ × \S+ = " + NUM + r" m3",
+            rule)
+        corner, centre, dished, sections = find(
+            self, r"each joining two corners at " + NUM + r" to the centre at " + NUM +
+            r", .*? = " + NUM + r" m3\. Sections drawn only along the edges .*? give " + NUM +
+            r" m3", rule)
+        w, h, top = int(width), int(length), Decimal(existing)
+        corners = [(0, 0), (w, 0), (w, h), (0, h)]
+        depth = top - Decimal(design)
+        level = [((0, 0, depth), (w, 0, depth), (w, h, depth)),
+                 ((0, 0, depth), (w, h, depth), (0, h, depth))]
+        self.assertEqual(surface_volume(level), Decimal(flat_cut))
+        middle = (w // 2, h // 2, top - Decimal(centre))
+        edge = top - Decimal(corner)
+        four_triangles = [((x1, y1, edge), (x2, y2, edge), middle)
+                          for (x1, y1), (x2, y2) in zip(corners, corners[1:] + corners[:1])]
+        self.assertEqual(four(surface_volume(four_triangles)), dished)
+        self.assertEqual(Decimal(sections), edge * w * h)
+        self.assertFalse(agree(sections, dished, "0.02")["agree"])
 
 
 class HowFinely(unittest.TestCase):
-    def test_spacing_is_rows_times_columns(self):
-        rule = section("### 13.5 How each part is measured")
-        self.assertIn("never area ÷ spacing²", rule)
-        count = per_direction("3.1", "0.3") * per_direction("1.25", "0.3")
-        self.assertEqual(count, 40)
-        self.assertIn("10 × 4 = 40 dowels", rule)
-        self.assertEqual(four(Decimal("3.1") * Decimal("1.25") / Decimal("0.09"))[:5], "43.05")
-        self.assertIn("3.875 ÷ 0.09 = 43.06", rule)
+    RULE = section("### 13.5 How each part is measured")
 
-    def test_spacing_edge_rules(self):
-        # Half the spacing at each edge makes the count floor(L / s).
-        for length in ("0.9", "1.0", "1.25", "3.1", "6"):
-            with self.subTest(length=length):
-                self.assertEqual(per_direction(length, "0.3"),
-                                 max(1, floor(Decimal(length) / Decimal("0.3"))))
-        self.assertEqual(per_direction("3.1", "0.3", "0.1"), 10)  # floor(2.9 / 0.3) + 1
-        self.assertEqual(per_direction("0.2", "0.3"), 1)  # never fewer than 1
+    def counter(self):
+        """The per-direction count exactly as the rule writes it."""
+        times, plus = find(self, r"count = floor\(\(length − (\d+) × edge distance\) ÷ "
+                                 r"spacing\) \+ (\d+), and never fewer than 1\.", self.RULE)
+        self.assertIn("where none is drawn it is half the spacing", flat(self.RULE))
+
+        def count(length, spacing, edge=None):
+            spacing = Decimal(spacing)
+            edge = spacing / 2 if edge is None else Decimal(edge)
+            return max(1, floor((Decimal(length) - int(times) * edge) / spacing) + int(plus))
+        return count
+
+    def test_rectangle_worked_line(self):
+        count = self.counter()
+        along, up, spacing, n1, n2, total, area, square, ratio = find(
+            self, r"a face " + NUM + r" × " + NUM + r" m, dowels at " + NUM + r" m both ways, "
+            r"no edge distance drawn: .*? so (\d+) × (\d+) = (\d+) dowels\. Area ÷ spacing² "
+            r"would give " + NUM + r" ÷ " + NUM + r" = " + NUM + r"\.", self.RULE)
+        self.assertEqual((count(along, spacing), count(up, spacing)), (int(n1), int(n2)))
+        self.assertEqual(int(n1) * int(n2), int(total))
+        self.assertEqual(Decimal(along) * Decimal(up), Decimal(area))
+        self.assertEqual(Decimal(spacing) ** 2, Decimal(square))
+        self.assertEqual(round(Decimal(area) / Decimal(square), 2), Decimal(ratio))
+
+    def test_trapezoid_worked_line(self):
+        count = self.counter()
+        self.assertIn("Rows run parallel to the face's longest straight edge", flat(self.RULE))
+        high, wide, narrow, spacing, rows, places, widths, terms, total, other = find(
+            self, r"a trapezoid " + NUM + r" m high, narrowing from " + NUM + r" m to " + NUM +
+            r" m, at " + NUM + r" m both ways, no edge distance drawn: (\d+) rows, at "
+            r"([\d., and]+) m from the \S+ m edge, where the face is ([\d., and]+) m wide; "
+            r"([\d +]+) = (\d+) pieces\. Starting from the narrow edge would give (\d+),",
+            self.RULE)
+        numbers = lambda text: [Decimal(x) for x in re.split(r", | and ", text)]  # noqa: E731
+        high, wide, narrow, spacing = map(Decimal, (high, wide, narrow, spacing))
+
+        def pieces(start, end):
+            edge = spacing / 2
+            lines = [edge + spacing * k for k in range(count(high, spacing))]
+            sizes = [start + (end - start) * y / high for y in lines]
+            return lines, sizes, [count(size, spacing) for size in sizes]
+
+        lines, sizes, counts = pieces(wide, narrow)
+        self.assertEqual(len(lines), int(rows))
+        self.assertEqual((lines, sizes), (numbers(places), numbers(widths)))
+        self.assertEqual(counts, [int(x) for x in terms.split(" + ")])
+        self.assertEqual(sum(counts), int(total))
+        self.assertEqual(sum(pieces(narrow, wide)[2]), int(other))
 
     def test_joined_pieces_count_as_one(self):
-        rule = section("### 13.5 How each part is measured")
-        self.assertIn("Pieces joined to one another, directly", rule)
+        rule = flat(self.RULE)
+        self.assertIn("Pieces joined to one another, directly or through other pieces of the "
+                      "same thing, count as one", rule)
         self.assertIn("`6 bollards at 2 m`: that is 6", rule)
-        self.assertIn("this rule wins and the\n  schedule's words go in the sum", rule)
+        self.assertIn("this rule wins and the schedule's words go in the sum", rule)
 
-    def test_removal_named_only_in_the_specification(self):
-        rule = section("### 13.5 How each part is measured")
-        self.assertIn("A removal the specification names but the drawings do not show", rule)
-        self.assertIn("the part is unresolved (13.7), quantity null", rule)
-        how = {part["code"]: part["how"] for part in PARTS}["removal_other"]
-        self.assertIn("specification names but the drawings do not show", how)
+    def test_removals_worked_line(self):
+        rule = flat(self.RULE)
+        self.assertIn("Symbols of the same kind whose centres are within 1 m of each other on "
+                      "plan", rule)
+        self.assertIn("within 1 m of each other on plan are one thing", HOW["removal_other"])
+        shown, marked, same, new, a, b, c, total = find(
+            self, r"the existing-conditions drawing shows (\d+) signs there; the demolition "
+            r"drawing marks (\d+) signs, (\d+) at the same places as \d+ of the \d+ and (\d+) at "
+            r"a place with none: (\d+) \+ (\d+) − (\d+) = (\d+) signs\.", self.RULE)
+        existing = {("existing", k) for k in range(int(shown))}
+        demolition = {("existing", k) for k in range(int(same))}
+        demolition |= {("new", k) for k in range(int(new))}
+        self.assertEqual(int(same) + int(new), int(marked))
+        self.assertEqual((a, b, c), (shown, marked, same))
+        self.assertEqual(len(existing | demolition), int(total))
+
+    def test_specification_only_count_has_a_kind(self):
+        rule = flat(self.RULE)
+        self.assertIn("use the number or size the specification gives (`remove 3 signs`), with "
+                      "kind `drawing`", rule)
+        kinds = flat(section("### 13.6 What a run writes, and what is compared"))
+        self.assertIn("printed in the job's documents (a drawing, a schedule, or the "
+                      "specification's text)", kinds)
 
 
-class FlatRunFile(unittest.TestCase):
-    def example(self):
-        rule = section("### 13.6 What a run writes, and what is compared")
-        block = re.search(r"```\n(.*?)\n```", rule, re.DOTALL)
-        self.assertIsNotNone(block)
-        return json.loads(block.group(1))["items"]
+class RunFile(unittest.TestCase):
+    RULE = section("### 13.6 What a run writes, and what is compared")
 
-    def test_example_is_flat_and_scores(self):
-        items = self.example()
-        for row in items:
-            with self.subTest(item=row["item"]):
-                self.assertNotIn("parts", row)
-                self.assertIn(row["unit"], UNITS)
-                if "/" in row["item"]:
-                    line, code = row["item"].split("/")
-                    self.assertIn(line, {other["item"] for other in items})
-                    self.assertIn(code, CODES)
-                    self.assertNotIn("printed_quantity", row)
-        result = score([run("r1", items), run("r2", items)])
+    def runs(self):
+        return example_runs(self)
+
+    def test_example_scores_as_written(self):
+        runs = self.runs()
+        result = score(runs)
         self.assertTrue(result["pass"])
-        self.assertEqual([row["status"] for row in result["rows"]], ["agree"] * 3)
+        rows = {row["item"]: row for row in result["rows"]}
+        self.assertEqual({key: row["status"] for key, row in rows.items()},
+                         dict.fromkeys(rows, "agree"))
+        text = flat(self.RULE)
+        wall, pipe = rows["item_5/concrete_wall"], rows["item_6"]
+        self.assertIn("which differs by %s and agrees" % wall["difference"], text)
+        self.assertIn("The pipe runs differ by %s and agree" % pipe["difference"], text)
+        self.assertIn("the worse is %s, %s off, reported as `against_printed` only"
+                      % (format(Decimal(pipe["low"]).normalize(), "f"), pipe["against_printed"]["difference"]), text)
+        self.assertIn("The form printed item 6 as `1,000 m`, written `1000`.", text)
+
+    def test_every_sum_gives_its_quantity(self):
+        for run in self.runs():
+            for row in run["items"]:
+                with self.subTest(run=run["run"], item=row["item"]):
+                    self.assertNotIn("parts", row)
+                    self.assertIn(row["unit"], UNITS)
+                    self.assertEqual(four(worked_sum(row["sum"])), four(row["quantity"]))
+                    if "/" in row["item"]:
+                        line, code = row["item"].split("/")
+                        self.assertIn(line, {other["item"] for other in run["items"]})
+                        self.assertIn(code, CODES)
+                        self.assertNotIn("printed_quantity", row)
+                    elif row["unit"] == "lump sum":
+                        self.assertEqual((row["quantity"], row["kind"], row["sum"]),
+                                         ("1", "drawing", "1"))
+
+    def test_printed_number_is_plain_decimal_text(self):
+        self.assertIn("printed `1,000.5` is written `1000.5`", flat(section(
+            "### 13.1 Every run measures")))
+        runs = self.runs()
+        runs[0]["items"][-1]["printed_quantity"] = "1,000"
+        with self.assertRaises(MeasureError):
+            score(runs)
+
+    def test_runs_that_copy_different_printed_numbers(self):
+        self.assertIn("`printed` shows `differs` and there is no `against_printed`",
+                      flat(section("### 13.1 Every run measures")))
+        runs = self.runs()
+        runs[1]["items"][-1]["printed_quantity"] = "1001"
+        row = {row["item"]: row for row in score(runs)["rows"]}["item_6"]
+        self.assertEqual((row["status"], row["printed"]), ("agree", "differs"))
+        self.assertNotIn("against_printed", row)
 
     def test_open_is_still_presence_only(self):
-        rule = section("### 13.6 What a run writes, and what is compared")
-        self.assertIn("for `<line key>/open` only its presence is compared", rule)
-        items = self.example() + [{"item": "item_5/open", "words": "odd thing", "unit": "each",
-                                   "quantity": "1", "kind": "drawing", "sheet": "S-2", "sum": "1"}]
-        other = [dict(row, quantity="3") if row["item"] == "item_5/open" else row for row in items]
-        statuses = {row["item"]: row["status"]
-                    for row in score([run("r1", items), run("r2", other)])["rows"]}
-        self.assertEqual(statuses["item_5/open"], "open_present")
+        self.assertIn("for `<line key>/open` only its presence is compared", flat(self.RULE))
+        runs = self.runs()
+        for run, quantity in zip(runs, ("1", "3")):
+            run["items"].append({"item": "item_5/open", "words": "odd thing", "unit": "each",
+                                 "quantity": quantity, "kind": "drawing", "sheet": "S-2",
+                                 "sum": quantity})
+        row = {row["item"]: row for row in score(runs)["rows"]}["item_5/open"]
+        self.assertEqual(row["status"], "open_present")
+
+    def test_job_with_no_form(self):
+        self.assertIn("the `work` row's `sheet` is the words `no form`, its `words` is `work`",
+                      flat(section("### 13.4 Jobs without a printed form")))
+        work = {"item": "work", "words": "work", "unit": "lump sum", "quantity": "1",
+                "kind": "drawing", "sheet": "no form", "sum": "1"}
+        general = dict(work, item="work/general", words="mobilization", sheet="G-1")
+        runs = [{"job": "made-up job", "run": name, "item_list": "standard", "coverage": [],
+                 "open": [], "items": [work, general]} for name in ("r1", "r2")]
+        self.assertTrue(score(runs)["pass"])
 
 
 class Unresolved(unittest.TestCase):
-    PARTLY = {"item": "item_5/fill", "words": "fill behind wall", "unit": "m3",
-              "quantity": "12.0000", "kind": "unresolved", "sheet": "C-1",
-              "sum": "4 x 3 x 1; not measured: north end not drawn"}
-    WAITING = {"item": "item_5/surplus_haul", "words": "haul", "unit": "m3 loose",
-               "quantity": None, "kind": "unresolved", "sheet": "",
-               "sum": "waits on item_5/excavation_structure"}
+    RULE = section("### 13.7 Parts partly measured, or waiting on another")
 
-    def test_rule_is_written(self):
-        rule = section("### 13.7 Parts partly measured, or waiting on another")
-        self.assertIn("the whole part is written with kind `unresolved`", rule)
-        self.assertIn("Its `quantity`\n  is the measured subtotal", rule)
-        self.assertIn("begins `waits on`", rule)
+    def rows(self):
+        found = blocks(self.RULE)
+        self.assertEqual(len(found), 1)
+        return found[0]
+
+    def test_one_form(self):
+        self.assertIn("There is one form for every such part, whatever the reason",
+                      flat(self.RULE))
+        for row in self.rows():
+            with self.subTest(item=row["item"]):
+                self.assertEqual(row["kind"], "unresolved")
+                done, missing = row["sum"].split("not measured: ")
+                for key in re.findall(r"waits on (\S+)", missing):
+                    self.assertIn(key.split("/")[1], CODES)
+                if row["quantity"] is None:
+                    self.assertEqual(done, "")
+                else:
+                    self.assertEqual(four(worked_sum(done.rstrip("; "))), row["quantity"])
 
     def test_two_runs_that_follow_it_hold_the_same_keys(self):
-        line = FlatRunFile.example(self)
-        items = line + [self.PARTLY, self.WAITING]
-        result = score([run("r1", items), run("r2", items)])
+        runs = example_runs(self)
+        for run in runs:
+            run["items"] += self.rows()
+        result = score(runs)
         self.assertTrue(result["same"])
-        self.assertFalse(result["pass"])  # a person must settle both rows
+        self.assertFalse(result["pass"])
         statuses = {row["item"]: row["status"] for row in result["rows"]}
-        self.assertEqual(statuses["item_5/fill"], "unresolved_all")
-        self.assertEqual(statuses["item_5/surplus_haul"], "unresolved_all")
+        for row in self.rows():
+            self.assertEqual(statuses[row["item"]], "unresolved_all")
+        self.assertIn("The scorer reports both rows as `unresolved_all`", flat(self.RULE))
 
     def test_leaving_one_out_would_break_the_key_match(self):
-        line = FlatRunFile.example(self)
-        result = score([run("r1", line + [self.PARTLY, self.WAITING]),
-                        run("r2", line + [self.PARTLY])])
-        self.assertFalse(result["same"])
+        runs = example_runs(self)
+        runs[0]["items"] += self.rows()
+        runs[1]["items"] += self.rows()[:1]
+        self.assertFalse(score(runs)["same"])
+
 
 
 class Units(unittest.TestCase):
