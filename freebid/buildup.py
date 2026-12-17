@@ -33,11 +33,11 @@ from math import ceil
 
 from .codec import canonical, digest, require
 from .estimate import _allocate, text
-from .pricing import _fields, _portion
+from .pricing import _fields
 from .record import _source_index
-from .resources import (Hold, _DEFAULT_MARKUP, _blank, _form, _markup, _one, _pay_basis_form,
-                        _read_pay_basis, _same_unit, _unit, cents, money, nonnegative, number,
-                        positive)
+from .resources import (Hold, _DEFAULT_MARKUP, _blank, _form, _markup, _one, _pay_basis_form, _portion,
+                        _read_columns, _read_pay_basis, _same_unit, _unit, cents, money, nonnegative,
+                        number, positive)
 
 
 _SHARED_KINDS = ("hourly", "unit_cost")
@@ -78,10 +78,8 @@ def _columns(value, parse, *, falling=False):
     """Read one figure or [low, likely, high] in cost order."""
     values = value if isinstance(value, list) else [value] * 3
     require(len(values) == 3, "range_shape")
-    parsed = [_one(v, parse) for v in values]
-    known = [v for v in parsed if v is not None]
-    require(known == sorted(known, reverse=falling), "range_inverted")
-    return None if len(known) < 3 else tuple(parsed)
+    parsed = _read_columns(values, parse, falling=falling)
+    return None if None in parsed else parsed
 
 
 def _has_zero(value):

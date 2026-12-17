@@ -11,14 +11,18 @@ inputs. This calculator never rewrites saved rows.
 
 A job with no markup of the client's own (markup null) takes 10 percent and says so
 in its warnings. settings.default_markup may be left out. If it is given it must be
-0.10. A client's markup, even 0, wins. Acceptance covers only a price the last call
-showed, so a price that moves must be shown again before it is accepted.
+0.10. A client's markup, even 0, wins. A blank markup column holds a line that needs
+markup with missing_markup. Acceptance covers only a price the last call showed, so a
+price that moves must be shown again before it is accepted.
 
 A measured item the buyer pays by the quantity actually laid (pay_basis "remeasured")
 divides its marked-up cost by our own measured quantity. Any other item divides by
-the form's quantity. A measured item whose quantity differs from ours and that gives
-no pay basis is held with missing_pay_basis, still showing its cost. A lump sum is
-never remeasured. The form always prints and extends its own quantity.
+the form's quantity. An item measured in its own unit whose quantity differs from ours
+and that gives no pay basis is held with missing_pay_basis, still showing its cost. A
+blank measurement column holds with missing_quantity. A lump sum is never remeasured.
+Units compare as freebid.buildup spells them, so m2 and m² are one unit. A rate that
+rounds to $0.00 in any column holds with form_rate_rounds_to_zero. The form always
+prints and extends its own quantity.
 """
 
 from dataclasses import dataclass
@@ -29,8 +33,8 @@ from itertools import groupby
 from .codec import digest, require
 from .estimate import text
 from .record import LABELS, basis as issued_basis, validate
-from .resources import (_DEFAULT_MARKUP, _blank, _markup, _pay_basis_form, _read_pay_basis, cents,
-                        money, nonnegative, positive)
+from .resources import (_DEFAULT_MARKUP, _blank, _markup, _pay_basis_form, _portion, _read_columns,
+                        _read_pay_basis, _same_unit, cents, money, nonnegative, positive)
 
 
 _PRIORITY = ("client_job", "quote", "client_past", "book", "guess")
@@ -56,14 +60,11 @@ def _day(value):
     return day
 
 
-def _portion(value):
-    fraction = nonnegative(value)
-    require(fraction <= 1, "not_a_fraction")
-    return fraction
-
-
-def _triple(values, field, parse):
+def _triple(values, field, parse, *, blanks=False):
+    """Read [low, likely, high]. With blanks, a blank column stays None and the line holds."""
     require(isinstance(values, list) and len(values) == 3, "invalid_" + field + "_range")
+    if blanks:
+        return _read_columns(values, parse, inverted="inverted_" + field)
     low, likely, high = map(parse, values)
     require(low <= likely <= high, "inverted_" + field)
     return low, likely, high
@@ -91,7 +92,7 @@ def _policy(settings, markup, today):
             given = None
         require(given == default, "default_markup_not_ten")
     client = markup is not None
-    factors = _triple(markup, "markup", _portion) if client else (default,) * 3
+    factors = _triple(markup, "markup", _portion, blanks=True) if client else (default,) * 3
     rule = settings["low_bid_line"]
     _fields(rule, "rate in_force_from in_force_until cover_must_exceed")
     start = _day(rule["in_force_from"])
@@ -151,8 +152,8 @@ def bind_issued(job, draft):
                     "measurement_mismatch")
             likely = _measurement(item, positive(row["quantity"]))[1]
             unit = supplied.get("unit", item["unit"])
-            require(likely == positive(measurement["quantity"]) and
-                    measurement.get("unit", unit) == unit, "measurement_mismatch")
+            require(likely is not None and likely == positive(measurement["quantity"]) and
+                    _same_unit(measurement.get("unit", unit), unit), "measurement_mismatch")
         revision = issued_basis(job["id"], scope, row, draft["sources"])
         require(item.get("source_revision", revision) == revision, "source_mismatch")
         items[key] = dict(item, source_revision=revision)
@@ -166,12 +167,12 @@ def _measurement(item, quantity):
     measure = item["our_quantity"]
     _fields(measure, "range label", "unit note")
     require(text(measure["label"], "label") in LABELS, "invalid_label")
-    values = _triple(measure["range"], "quantity", positive)
+    values = _triple(measure["range"], "quantity", positive, blanks=True)
     if "unit" in measure:
         text(measure["unit"], "measurement unit")
     note = measure.get("note")
     if item["pay"] == "measured":
-        require(measure.get("unit", item["unit"]) == item["unit"], "unit_mismatch")
+        require(_same_unit(measure.get("unit", item["unit"]), item["unit"]), "unit_mismatch")
         require(values == (quantity,) * 3 or (isinstance(note, str) and note.strip()),
                 "difference_note_missing")
     if note is not None:
@@ -296,10 +297,19 @@ def _line(item, job, today, days, policy):
     if hold:
         return _Line(None, None, passed, hold)
 
-    cost = None if offer.get("all_in") else tuple(cents(q * r) for q, r in zip(ours, rates))
-    if pay == "measured" and basis is None and ours != (quantity,) * 3:
+    chosen = dict(offer=offer["id"], kind=offer["kind"], passed=passed)
+    all_in = bool(offer.get("all_in"))
+    if None in ours and not (all_in and basis == "fixed_quantity"):
+        # A blank measurement column: the cost, or what the buyer pays for, is unknown.
+        return _Line(**chosen, held="missing_quantity")
+    cost = None if all_in else tuple(cents(q * r) for q, r in zip(ours, rates))
+    if cost is not None and None in policy.markup:
+        return _Line(**chosen, held="missing_markup", cost=cost)
+    # Our measurement counts only in the form's own unit, as in freebid.buildup.
+    measured_in = item.get("our_quantity", {}).get("unit", item["unit"])
+    if basis is None and ours != (quantity,) * 3 and _same_unit(measured_in, item["unit"]):
         # Nobody can tell which quantity the buyer pays for. Show the cost and hold.
-        return _Line(offer["id"], offer["kind"], passed, "missing_pay_basis", cost=cost)
+        return _Line(**chosen, held="missing_pay_basis", cost=cost)
     if cost is None:
         # An all-in offer is already the price of one issued unit.
         rate = tuple(map(cents, rates))
@@ -310,8 +320,10 @@ def _line(item, job, today, days, policy):
         shown = [_pay_basis_form(t, quantity, d) for t, d in zip(target, divisor)]
         rate = tuple(r for r, _, _ in shown)
         form = tuple(f for _, f, _ in shown)
-    require(rate[0] > 0, "zero_rate")
-    return _Line(offer["id"], offer["kind"], passed, cost=cost, rate=rate, form=form)
+    if not all(rate):
+        # A rate the form shows as $0.00 in any column would give the work away.
+        return _Line(**chosen, held="form_rate_rounds_to_zero", cost=cost)
+    return _Line(**chosen, cost=cost, rate=rate, form=form)
 
 
 def _sum(values):
@@ -417,7 +429,8 @@ def _binding(shared, scope, key, item, line, old, fresh, accept):
         terms["amount"] = str(positive(item["amount"]))
     if "our_quantity" in terms:
         measure = item["our_quantity"]
-        terms["our_quantity"] = dict(measure, range=[str(positive(v)) for v in measure["range"]])
+        terms["our_quantity"] = dict(measure, range=[None if _blank(v) else str(positive(v))
+                                                     for v in measure["range"]])
     issued = digest(dict(scope=scope, terms=terms))
     offers = sorted(item.get("offers", []), key=lambda row: row["id"])
     basis = digest(dict(shared=shared, item=key, issued=issued, offers=offers, line=line.display()))

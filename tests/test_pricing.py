@@ -176,12 +176,17 @@ class PricingChecks(unittest.TestCase):
                 ("/items/x/amount", "2"), ("/items/x/pay", "other"),
                 ("/items/x/offers", {}), ("/items/x/offers/0", None),
                 ("/items/x/offers/0/paid_use", True), ("/items/x/offers/0/kind", "other"),
-                ("/items/x/offers/0/range", [None] * 3),
-                ("/items/x/offers/0/range", ["0.001"] * 3)):
+                ("/items/x/offers/0/range", [None] * 3)):
             with self.subTest(field=pointer, value=value), self.assertRaises(ValueError):
                 job = schedule()
                 apply_changes(job, {pointer: value})
                 price(job)
+        # A rate the form shows as $0.00 holds the line, as freebid.buildup does, rather than refusing the job.
+        job = schedule()
+        apply_changes(job, {"/items/x/offers/0/range": ["0.001"] * 3})
+        line = price(job)["lines"]["x"]
+        self.assertEqual(line["held"], "form_rate_rounds_to_zero")
+        self.assertIsNone(line["form"])
         job = schedule()
         job["settings"]["low_bid_line"].update(in_force_from="2040-03-01", in_force_until="2040-02-29")
         with self.assertRaises(ValueError):
@@ -260,7 +265,7 @@ class PricingChecks(unittest.TestCase):
         item["offers"] = [dict(kind="guess", id="proposal", range=["3"] * 3)]
         job["items"] = {"z": item, "y": deepcopy(item), "w": dict(item, quantity="2")}
         job["items"]["a"] = dict(words="Count squares", pay="lump_sum", unit="sum", quantity="1",
-                                 our_quantity=dict(label="INFERRED", range=["2"] * 3),
+                                 our_quantity=dict(label="INFERRED", unit="each", range=["2"] * 3),
                                  offers=[dict(kind="book", id="row", paid_use="yes", range=["4"] * 3)])
         result = reviewed(job)
         self.assertEqual(result["totals"]["widen_order"], ["w", "y", "z", "a"])

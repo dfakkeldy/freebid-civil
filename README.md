@@ -166,6 +166,17 @@ there with `missing_pay_basis` still shows its cost. In `freebid.estimate` our o
 `measured_quantity`, and a bad pay basis holds the line rather than refusing the
 job. The [alignment examples](tests/alignment_examples.json) work these by hand.
 
+In all three, a rate the form would show as $0.00 in any column holds the line
+with `form_rate_rounds_to_zero`. In `freebid.estimate` a line may still go at $0.00
+when its target is $0.00 and every resource on it is a reviewed zero with its
+reason. There `margin_on_sale` is worked on what we expect to be paid, an
+override's review is bound to the line's `pay_basis` and `measured_quantity` as
+well, and a `markup_rate` above 1 is refused with `not_a_fraction`. In
+`freebid.pricing` a blank column in `our_quantity` holds with `missing_quantity`,
+a blank markup column holds a line that needs markup with `missing_markup`, and a
+lump sum measured in its own unit holds with `missing_pay_basis` like any other
+line. The [round 2 examples](tests/alignment_round2_examples.json) work these by hand.
+
 ## Select a rate
 
 Use `freebid.book.Book` with a separately checked rate table. The

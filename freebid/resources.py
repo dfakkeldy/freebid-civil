@@ -4,6 +4,8 @@ import re
 from fractions import Fraction
 from math import ceil
 
+from .codec import require
+
 
 class Hold(ValueError):
     """An incomplete or invalid input prevents pricing."""
@@ -64,6 +66,20 @@ def _one(value, parse):
     return None if _blank(value) else parse(value)
 
 
+def _portion(value):
+    fraction = nonnegative(value)
+    require(fraction <= 1, "not_a_fraction")
+    return fraction
+
+
+def _read_columns(values, parse, *, falling=False, inverted="range_inverted"):
+    """Read [low, likely, high] in cost order. A blank column stays None; the others must be in order."""
+    parsed = tuple(_one(v, parse) for v in values)
+    known = [v for v in parsed if v is not None]
+    require(known == sorted(known, reverse=falling), inverted)
+    return parsed
+
+
 def _unit(written):
     """Read a unit as a person would, so that T, t and t. are the same."""
     return written and written.casefold().removesuffix(".")
@@ -111,11 +127,15 @@ def _pay_basis_form(target, quantity, divisor, form=_form):
     return shown, paid if divisor == quantity else cents(quantity * Fraction(shown, 100)), paid
 
 
+def _zero_reviewed(resource):
+    """A zero rate stands only with a written reason and a review."""
+    reason = resource.get("zero_rate_reason")
+    return bool(isinstance(reason, str) and reason.strip() and resource.get("zero_rate_reviewed") is True)
+
+
 def rate(resource, field):
     value = nonnegative(resource.get(field))
-    reason = resource.get("zero_rate_reason")
-    if not value and not (isinstance(reason, str) and reason.strip()
-                          and resource.get("zero_rate_reviewed") is True):
+    if not value and not _zero_reviewed(resource):
         raise Hold("zero_rate_needs_reason_and_review")
     return value
 
