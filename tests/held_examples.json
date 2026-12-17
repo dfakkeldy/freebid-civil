@@ -1673,15 +1673,15 @@
       }
     },
     {
-      "id":"h2.blank_markup","rule":["H2","H7","H8"],"note":"Blank job markup_rate leaves direct costs known and all shared costs spread. Built-up items 1-5 show through loaded_cost with markup and target null. Imported item 6 takes no markup and stays priced.",
+      "id":"h2.blank_markup","rule":["H2","H7","H8"],"note":"Blank job markup_rate applies the 10% default (0.10) across all three columns, sets totals.markup_source to 'default' and emits a default_markup_used warning. Built-up items 1-5 price with 10% markup, imported item 6 takes no markup, and nothing is held.",
       "set":{"/markup_rate":null},
       "expect":{
         "lines":{
-          "1":{"status":"held","crew_hours":["15/2","48/5","40/3"],"waiting_hours":{"gate-wait":["2/3","7/4","10/3"]},"components":{"crew":["567.00","737.86","1050.00"],"mini-digger":["630.00","878.40","1360.00"],"gate-wait":["59.40","178.20","356.40"]},"direct":["1256.40","1794.46","2766.40"],"shared_by_row":{"foreman":["487.12","759.87","1131.94"],"earthwork-care":["106.17","198.60","336.50"]},"shared":["593.29","958.47","1468.44"],"loaded_cost":["1849.69","2752.93","4234.84"],"markup":null,"target":null,"form_rate":null,"form":null,"variance":null,"contribution":null,"waiting_on":[]},
-          "2":{"status":"held","crew_hours":["5","45/7","9"],"delivered":{"gravel":{"needed_t":["180","180","180"],"bought_t":["918/5","936/5","954/5"],"parts":{"stone":["2556.00","2718.00","3024.00"],"selection":["0.00","0.00","0.00"],"grade_premium":["0.00","0.00","0.00"],"loading":["324.00","351.00","405.00"],"transport":["417.60","456.75","508.95"],"losses":["65.95","141.03","236.28"]},"total":["3363.55","3666.78","4174.23"],"cost_per_needed_t":["67271/3600","20371/1000","139141/6000"]}},"components":{"roller-hand":["208.62","268.23","375.52"],"compactor":["260.00","369.64","576.00"],"gravel":["3363.55","3666.78","4174.23"]},"direct":["3832.17","4304.65","5125.75"],"shared_by_row":{"foreman":["1485.77","1822.83","2097.32"],"earthwork-care":["323.83","476.40","623.50"]},"shared":["1809.60","2299.23","2720.82"],"loaded_cost":["5641.77","6603.88","7846.57"],"markup":null,"target":null,"form_rate":null,"form":null,"variance":null,"contribution":null,"waiting_on":[]},
-          "3":{"status":"held","components":{"cloth":["529.20","635.04","779.52"],"pins":["85.68","104.83","139.92"]},"direct":["614.88","739.87","919.44"],"shared_by_row":{"foreman":["238.39","313.30","376.21"],"hand-tools":["56.73","70.56","72.04"]},"shared":["295.12","383.86","448.25"],"loaded_cost":["910.00","1123.73","1367.69"],"markup":null,"target":null,"form_rate":null,"form":null,"variance":null,"contribution":null,"waiting_on":[]},
-          "4":{"status":"held","crew_hours":["8","8","16"],"components":{"carpenter":["751.52","751.52","1503.04"],"timber":["868.00","1096.00","1444.00"],"stakes":["96.00","144.00","192.00"]},"direct":["1715.52","1991.52","3139.04"],"shared_by_row":{"foreman":["665.12","843.32","1284.41"],"hand-tools":["158.27","189.94","245.96"]},"shared":["823.39","1033.26","1530.37"],"loaded_cost":["2538.91","3024.78","4669.41"],"markup":null,"target":null,"form_rate":null,"form":null,"variance":null,"contribution":null,"waiting_on":[]},
-          "5":{"status":"held","components":{"posts":["1136.00","1252.00","1392.00"]},"direct":["1136.00","1252.00","1392.00"],"shared_by_row":{},"shared":["0.00","0.00","0.00"],"loaded_cost":["1136.00","1252.00","1392.00"],"markup":null,"target":null,"form_rate":null,"form":null,"variance":null,"contribution":null,"waiting_on":[]},
+          "1":{"status":"priced","crew_hours":["15/2","48/5","40/3"],"waiting_hours":{"gate-wait":["2/3","7/4","10/3"]},"components":{"crew":["567.00","737.86","1050.00"],"mini-digger":["630.00","878.40","1360.00"],"gate-wait":["59.40","178.20","356.40"]},"direct":["1256.40","1794.46","2766.40"],"shared_by_row":{"foreman":["487.12","759.87","1131.94"],"earthwork-care":["106.17","198.60","336.50"]},"shared":["593.29","958.47","1468.44"],"loaded_cost":["1849.69","2752.93","4234.84"],"markup":["184.97","275.29","423.48"],"target":["2034.66","3028.22","4658.32"],"form_rate":["16.96","25.24","38.82"],"form":["2035.20","3028.80","4658.40"],"variance":["0.54","0.58","0.08"],"contribution":["185.51","275.87","423.56"],"waiting_on":[]},
+          "2":{"status":"priced","crew_hours":["5","45/7","9"],"delivered":{"gravel":{"needed_t":["180","180","180"],"bought_t":["918/5","936/5","954/5"],"parts":{"stone":["2556.00","2718.00","3024.00"],"selection":["0.00","0.00","0.00"],"grade_premium":["0.00","0.00","0.00"],"loading":["324.00","351.00","405.00"],"transport":["417.60","456.75","508.95"],"losses":["65.95","141.03","236.28"]},"total":["3363.55","3666.78","4174.23"],"cost_per_needed_t":["67271/3600","20371/1000","139141/6000"]}},"components":{"roller-hand":["208.62","268.23","375.52"],"compactor":["260.00","369.64","576.00"],"gravel":["3363.55","3666.78","4174.23"]},"direct":["3832.17","4304.65","5125.75"],"shared_by_row":{"foreman":["1485.77","1822.83","2097.32"],"earthwork-care":["323.83","476.40","623.50"]},"shared":["1809.60","2299.23","2720.82"],"loaded_cost":["5641.77","6603.88","7846.57"],"markup":["564.18","660.39","784.66"],"target":["6205.95","7264.27","8631.23"],"form_rate":["34.48","40.36","47.95"],"form":["6206.40","7264.80","8631.00"],"variance":["0.45","0.53","-0.23"],"contribution":["564.63","660.92","784.43"],"waiting_on":[]},
+          "3":{"status":"priced","components":{"cloth":["529.20","635.04","779.52"],"pins":["85.68","104.83","139.92"]},"direct":["614.88","739.87","919.44"],"shared_by_row":{"foreman":["238.39","313.30","376.21"],"hand-tools":["56.73","70.56","72.04"]},"shared":["295.12","383.86","448.25"],"loaded_cost":["910.00","1123.73","1367.69"],"markup":["91.00","112.37","136.77"],"target":["1001.00","1236.10","1504.46"],"form_rate":["4.17","5.15","6.27"],"form":["1000.80","1236.00","1504.80"],"variance":["-0.20","-0.10","0.34"],"contribution":["90.80","112.27","137.11"],"waiting_on":[]},
+          "4":{"status":"priced","crew_hours":["8","8","16"],"components":{"carpenter":["751.52","751.52","1503.04"],"timber":["868.00","1096.00","1444.00"],"stakes":["96.00","144.00","192.00"]},"direct":["1715.52","1991.52","3139.04"],"shared_by_row":{"foreman":["665.12","843.32","1284.41"],"hand-tools":["158.27","189.94","245.96"]},"shared":["823.39","1033.26","1530.37"],"loaded_cost":["2538.91","3024.78","4669.41"],"markup":["253.89","302.48","466.94"],"target":["2792.80","3327.26","5136.35"],"form_rate":["2792.80","3327.26","5136.35"],"form":["2792.80","3327.26","5136.35"],"variance":["0.00","0.00","0.00"],"contribution":["253.89","302.48","466.94"],"waiting_on":[]},
+          "5":{"status":"priced","components":{"posts":["1136.00","1252.00","1392.00"]},"direct":["1136.00","1252.00","1392.00"],"shared_by_row":{},"shared":["0.00","0.00","0.00"],"loaded_cost":["1136.00","1252.00","1392.00"],"markup":["113.60","125.20","139.20"],"target":["1249.60","1377.20","1531.20"],"form_rate":["156.20","172.15","191.40"],"form":["1249.60","1377.20","1531.20"],"variance":["0.00","0.00","0.00"],"contribution":["113.60","125.20","139.20"],"waiting_on":[]},
           "6":{"status":"priced","direct":null,"shared":null,"loaded_cost":null,"markup":null,"target":["4850.00","4850.00","4850.00"],"form_rate":["1616.67","1616.67","1616.67"],"form":["4850.01","4850.01","4850.01"],"variance":["0.01","0.01","0.01"],"contribution":null,"waiting_on":[]}
         },
         "shared_costs":{
@@ -1693,32 +1693,32 @@
         "excluded":{
           "7":{"status":"excluded","shared":null,"form_rate":null,"form":null}
         },
-        "totals":{"our_cost":null,"direct":null,"shared":null,"markup":null,"buyer_fixed":["1075.50","1075.50","1075.50"],"form_total":null,"variance":null,"contribution":null,"margin":"unknown","priced_subtotal":["5925.51","5925.51","5925.51"],"known_cost":["1075.50","1075.50","1075.50"],"known_contribution":null,"final":false,"not_final":["held_line","new_price_not_accepted"]},
+        "totals":{"our_cost":null,"direct":null,"shared":null,"markup":null,"buyer_fixed":["1075.50","1075.50","1075.50"],"form_total":["19210.31","22159.57","27387.26"],"variance":["0.80","1.02","0.20"],"contribution":null,"margin":"unknown","markup_source":"default","priced_subtotal":["19210.31","22159.57","27387.26"],"known_cost":["13151.87","15832.82","20586.01"],"known_contribution":["1208.43","1476.74","1951.24"],"final":false,"not_final":["new_price_not_accepted"]},
         "buyer_form":{
           "rows":[
-            {"item":"1","words":"Clear brush and cut path","quantity":"120","unit":"m","form_rate":null,"form":null},
-            {"item":"2","words":"Place yellow path gravel","quantity":"180","unit":"t","form_rate":null,"form":null},
-            {"item":"3","words":"Lay weed cloth","quantity":"240","unit":"m2","form_rate":null,"form":null},
-            {"item":"4","words":"Build timber steps","quantity":"1","unit":"lump sum","form_rate":null,"form":null},
-            {"item":"5","words":"Supply brass trail posts","quantity":"8","unit":"each","form_rate":null,"form":null},
+            {"item":"1","words":"Clear brush and cut path","quantity":"120","unit":"m","form_rate":"25.24","form":"3028.80"},
+            {"item":"2","words":"Place yellow path gravel","quantity":"180","unit":"t","form_rate":"40.36","form":"7264.80"},
+            {"item":"3","words":"Lay weed cloth","quantity":"240","unit":"m2","form_rate":"5.15","form":"1236.00"},
+            {"item":"4","words":"Build timber steps","quantity":"1","unit":"lump sum","form_rate":"3327.26","form":"3327.26"},
+            {"item":"5","words":"Supply brass trail posts","quantity":"8","unit":"each","form_rate":"172.15","form":"1377.20"},
             {"item":"6","words":"Install footbridge kit","quantity":"3","unit":"span","form_rate":"1616.67","form":"4850.01"},
             {"item":"F1","words":"Buyer permit allowance","quantity":"1","unit":"sum","form_rate":"650.00","form":"650.00"},
             {"item":"F2","words":"Buyer trail sign allowance","quantity":"1","unit":"sum","form_rate":"425.50","form":"425.50"}
           ],
-          "total":null
+          "total":"22159.57"
         },
-        "holds":[
-          {"item":"1","reason":"missing_markup"},
-          {"item":"2","reason":"missing_markup"},
-          {"item":"3","reason":"missing_markup"},
-          {"item":"4","reason":"missing_markup"},
-          {"item":"5","reason":"missing_markup"}
-        ],
-        "held_items":["1","2","3","4","5"],
-        "priced_items":["6"],
-        "pending":["6","F1","F2"],
+        "holds":[],
+        "held_items":[],
+        "priced_items":["1","2","3","4","5","6"],
+        "pending":["1","2","3","4","5","6","F1","F2"],
         "signoffs":[
+          {"type":"variance_signature","line":"1","amount":"0.58"},
+          {"type":"variance_signature","line":"2","amount":"0.53"},
+          {"type":"variance_signature","line":"3","amount":"-0.10"},
           {"type":"variance_signature","line":"6","amount":"0.01"}
+        ],
+        "warnings":[
+          {"reason":"default_markup_used","rate":"0.10"}
         ],
         "supply_options":[
           {"id":"gravel-east","compared":true,"total":["3330.87","3560.19","3937.63"],"less_than_chosen":["32.68","106.59","236.60"]},
@@ -1727,7 +1727,7 @@
       }
     },
     {
-      "id":"h2.our_quantity_differs","rule":["H2","H7","H13"],"note":"Item 1 activity quantity is 135 in unit 'M.' while pay_quantity is 120 in unit 'm'. By H13 those are the same unit, so item 1 is held under H2. Direct cost (at 135 m) is known, shared costs spread over it, neighbours stay priced, and item 1 shows through target.",
+      "id":"h2.our_quantity_differs","rule":["H2","H7","H13"],"note":"Item 1 activity quantity is 135 in unit 'M.' while pay_quantity is 120 in unit 'm', and pay_basis is omitted. By H13 those are the same unit, so item 1 is held with missing_pay_basis. Direct cost (at 135 m) is known, shared costs spread over it, neighbours stay priced, and item 1 shows through target.",
       "set":{"/items/1/activity/quantity":"135","/items/1/activity/unit":"M."},
       "expect":{
         "lines":{
@@ -1762,7 +1762,7 @@
           "total":null
         },
         "holds":[
-          {"item":"1","reason":"our_quantity_differs"}
+          {"item":"1","reason":"missing_pay_basis"}
         ],
         "held_items":["1"],
         "priced_items":["2","3","4","5","6"],
@@ -5525,7 +5525,7 @@
     "O2":"When any included line has no known cost (imported_all_in), our_cost, direct, shared, markup and contribution are null; variance still sums all line variances.",
     "O3":"shared_by_row is null whenever line.shared is null, and a full dict of shares when line.shared is known.",
     "O4":"waiting_on lists every held uncovered shared cost naming the item in targets, including when that item caused allocation_base_unknown.",
-    "O5":"Blank job markup_rate places missing_markup on each included build_up item; imported_all_in lines take no markup and stay priced.",
+    "O5":"Blank job markup_rate uses the 10% default (0.10) across all three columns, sets totals.markup_source to 'default', and emits a default_markup_used warning without holding any line; imported_all_in lines still take no markup, and a partially blank 3-column list still holds with missing_markup.",
     "O6":"Stale or new unrepriced items after an addendum show components: null.",
     "O7":"Only brand-new items added in an addendum trigger new_item_needs_reprice with direct null; flipping an existing excluded optional item to included keeps its known direct cost.",
     "O8":"An item with included: null stays on buyer_form as a held row with null rate and null amount.",
