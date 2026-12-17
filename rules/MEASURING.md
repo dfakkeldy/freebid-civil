@@ -72,17 +72,27 @@ D = invert depth + bedding below.
   that the job gives at the spot, and start the sum with its tag:
   1. `ground: surface file`: an existing-ground surface supplied as a file
      (rule 12), read at the spot;
-  2. `ground: spot level`: an existing spot level printed at the spot;
+  2. `ground: spot level`: an existing spot level printed at the spot.
+     **At the spot** means inside the plan outline of the part being
+     measured (a pit, a slab); for a run, within 1 m of its centre line at
+     that station. If two spot levels qualify, use the nearer one by
+     straight-line plan distance;
   3. `ground: profile`: the existing ground line of the run's profile at
      the spot's station, as printed there, else scaled;
   4. `ground: section`: the existing ground line of a cross-section drawn
      through the spot, as printed there, else scaled;
   5. `ground: spot levels between`: existing spot levels printed elsewhere
-     on the plan sheet that shows the spot. On a run, interpolate in a
-     straight line between the nearest one on each side of the spot, by
-     plan distance along the run. Where there is one on one side only, or
-     the spot is off any run, use the nearest one by plan distance. Never
-     carry a slope past the last level printed;
+     on the plan sheet that shows the spot. On a run, only spot levels
+     within 5 m of the run's centre line count. Take the nearest one on
+     each side of the spot's station, nearest by straight-line plan
+     distance, and interpolate in a straight line between them by their
+     stations. Where there is one on one side only, use it. Off any run
+     (a pit on its own), use the nearest spot level by straight-line plan
+     distance. Never carry a slope past the last level printed. Worked line
+     (made up): a run spot at 0+020; spot levels 10.00 at 0+010, 1 m off
+     the centre line, 10.00 at 0+030, 2 m off, and 13.00 on a bank at
+     0+021, 6 m off. The 13.00 is the nearest, but it is more than 5 m off,
+     so it does not count: the level is 10.00 between 10.00 and 10.00;
   6. `ground: contours`: existing contours on the plan sheet that shows the
      spot. Interpolate in a straight line between the two contours on
      either side, along the shortest line through the spot that joins
@@ -429,14 +439,23 @@ throughout, except where a source is named.
   it. A lump-sum line's own row always has quantity `1` (13.6): that 1 is
   fixed by this rule, not read from the form.
 - What `freebid/score.py` does with a printed number: whether a row agrees,
-  and whether the job passes, depend only on the runs' own quantities. When
-  every run copied the same printed number, the scorer also compares the
-  lowest and highest run quantities with it at 2 percent (rule 9's test)
-  and reports the worse of the two as `against_printed`, for a person to
-  read; it never changes the row's status or the pass. When runs copied
-  different printed numbers, `printed` shows `differs` and there is no
-  `against_printed`. Neither the printed number nor a run's quantity is
-  ever changed to match the other.
+  and whether the job passes, depend only on the runs' own quantities. The
+  scorer gathers the printed numbers the runs copied, ignoring any run
+  that left `printed_quantity` out, and compares them as text:
+  - all the same text (one run's `1000`, with another run that copied
+    nothing, counts as all the same): `printed` shows it, and the scorer
+    compares the lowest and highest run quantities with it at 2 percent
+    (rule 9's test) and reports the worse of the two as
+    `against_printed`, for a person to read. It never changes the row's
+    status or the pass;
+  - different texts, even for the same number (`1000` and `1000.0`):
+    `printed` shows `differs`, and there is no `against_printed`;
+  - a line row with a printed number that every run marks unresolved:
+    its status is `printed_only`, which, like any unresolved row, keeps
+    the job from passing.
+
+  Neither the printed number nor a run's quantity is ever changed to match
+  the other.
 
 ### 13.2 Keying the lines of a printed form
 
@@ -559,10 +578,13 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
 - **How finely to count (`each`).** Pieces joined to one another, directly
   or through other pieces of the same thing, count as one: a manhole with
   its base, barrels, frame and cover; a valve with its box; a sign on its
-  post; a fence or rail run between two ends; a double gate with its posts.
-  Pieces each fixed only to the ground or the structure, and not to each
-  other, count one each, whether drawn as a pair, a row or a single callout
-  such as `6 bollards at 2 m`: that is 6. Where a schedule's count differs
+  post; a fence or rail run between two ends; a gate, single or double,
+  with its posts. A fence run ends at a gate post, so a gate splits a fence
+  into two runs. Pieces each fixed only to the ground or the structure, and
+  not to each other, count one each, whether drawn as a pair, a row or a
+  single callout such as `6 bollards at 2 m`: that is 6. Worked line (made
+  up): 18 m of fence, a double gate, then 18 m of fence: 2 fence runs + 1
+  gate = 3. Where a schedule's count differs
   from this rule (for example `1 set of 4 bollards`), this rule wins and the
   schedule's words go in the sum. FreeBid choice: whether pieces are joined
   is drawn, so both runs see it the same way.
@@ -588,6 +610,15 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
   0.45, 0.75 and 1.05 m from the 4.25 m edge, where the face is 3.95, 3.35,
   2.75 and 2.15 m wide; 13 + 11 + 9 + 7 = 40 pieces. Starting from the
   narrow edge would give 36, which is why the start is fixed.
+- **Rows across an opening.** Where a row line crosses an opening, count
+  each solid stretch of that line on its own with the count above, the
+  opening's edges acting as the stretch's ends, and add them. A row line
+  that only touches an opening's edge is solid. Worked line (made up): a
+  wall 6.0 × 2.0 m at 0.3 m both ways, no edge distance drawn, with an
+  opening 2.0 m wide and 1.0 m high, its sill 0.5 m up and 2.0 m of wall
+  on each side: 6 rows, at 0.15, 0.45, 0.75, 1.05, 1.35 and 1.65 m; the 3
+  rows at 0.75, 1.05 and 1.35 m cross the opening and get 6 + 6 = 12 each,
+  the other 3 get 20 each; 3 × 20 + 3 × 12 = 96 pieces.
 - **Concrete by element** (`concrete_footing`, `concrete_wall`,
   `concrete_frame`, `concrete_slab`): net volume from drawn sizes. Deduct
   openings and embedded items over 0.05 m3 each; do not deduct reinforcing or
@@ -641,30 +672,39 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
   by volume in place before removal, everything else by count; never inside
   a repair outline.
 - **Each removed thing is counted once**, under the removal code that fits
-  and on the line found by 13.3's order. A thing to remove may show on
-  several documents: marked on a demolition drawing, shown on an
-  existing-conditions drawing, named in the specification. Symbols of the
-  same kind whose centres are within 1 m of each other on plan, read from
-  the grid or the stationing, are the same thing. The part's quantity is
-  the number of distinct things (or, for area and volume removals, the
-  area or volume of the distinct things) from:
-  1. everything marked for removal on the drawings; plus
-  2. where the specification names a removal (`remove all signs in area
-     A`), every thing of that kind shown on any drawing inside the area it
-     names that is not already in 1.
+  and on the line found by 13.3's order. On one drawing, each symbol is a
+  separate thing, however close it is to another: 2 bollards drawn 0.8 m
+  apart on one sheet are 2. Across different documents (two sheets, or a
+  sheet and the specification), symbols of the same kind whose centres are
+  within 1 m of each other on plan, read from the grid or the stationing,
+  are the same thing. The count is built in this order:
+  1. every thing a drawing marks for removal is counted;
+  2. a specification clause that says remove **all** of a kind in an area
+     adds every thing of that kind shown on any drawing there that is not
+     already counted;
+  3. a specification clause that gives a **number** (`remove 3 signs in
+     area A`): where no drawing marks any of them, the count is that
+     number, never the drawings' larger count of what is there; where
+     drawings mark some, the count is the larger of the marked count and
+     the specification's number. The sum quotes both;
+  4. a specification clause that names a removal with neither a number
+     nor `all`, or says `all` where no drawing shows any: the part is
+     unresolved (13.7), and the sum quotes the clause.
 
-  Worked line (made up): the specification says remove all signs in area
-  A; the existing-conditions drawing shows 6 signs there; the demolition
-  drawing marks 3 signs, 2 at the same places as 2 of the 6 and 1 at a
-  place with none: 6 + 3 − 2 = 7 signs.
-- **A removal named only in the specification**, with nothing of that kind
-  shown on any drawing in the area it names: use the number or size the
-  specification gives (`remove 3 signs`), with kind `drawing`, `sheet`
-  naming the specification section and the words quoted in the sum. If it
-  gives none, the part is unresolved (13.7). If the specification gives a
-  number and the drawings show things of that kind in the area, the
-  drawings' distinct count is used and the specification's number is
-  quoted in the sum.
+  A count taken from the specification's text has kind `drawing`, with
+  `sheet` naming the specification section. For area and volume removals,
+  the same order applies to the area or volume of the distinct things.
+  Worked lines (made up), signs in area A, where the existing-conditions
+  drawing shows 6 signs:
+  - the specification says remove 3 signs, and no drawing marks any:
+    the count is 3;
+  - the specification says remove 2 signs, and the demolition drawing marks
+    2 of the 6: the count is 2;
+  - the specification says remove all signs, and the demolition drawing
+    marks 2 of the 6: 2 marked, then 4 more by the all clause, so 6.
+
+  FreeBid choice: what is marked always counts, `all` means everything
+  shown, and a number is never replaced by a guess about which ones.
 - **Overlaps**: each quantity belongs to one key. Pits belong to
   `excavation_structure`, not to the trench; bedding under riprap is
   `granular`; rock is extra over and takes nothing off the excavation code.
@@ -714,7 +754,10 @@ written.
   "sum": "0.3 x 2.5 x 16.5"},
  {"item": "item_6", "words": "Pipe, all sizes", "unit": "m",
   "quantity": "985.0000", "kind": "drawing", "sheet": "C-1", "sum": "600 + 385",
-  "printed_quantity": "1000", "printed_unit": "m"}]},
+  "printed_quantity": "1000", "printed_unit": "m"},
+ {"item": "item_7", "words": "Topsoil and seed", "unit": "ha",
+  "quantity": "1.2500", "kind": "drawing", "sheet": "L-1", "sum": "125 x 100 x 0.0001",
+  "printed_quantity": "1.25", "printed_unit": "ha"}]},
  {"job": "made-up job", "run": "r2", "item_list": "printed", "coverage": [], "open": [],
   "items": [
  {"item": "item_5", "words": "Retaining wall, complete", "unit": "lump sum",
@@ -727,14 +770,19 @@ written.
   "sum": "0.3 x 2.5 x 16.5333"},
  {"item": "item_6", "words": "Pipe, all sizes", "unit": "m",
   "quantity": "990.0000", "kind": "drawing", "sheet": "C-1", "sum": "600 + 390",
-  "printed_quantity": "1000", "printed_unit": "m"}]}]
+  "printed_quantity": "1000", "printed_unit": "m"},
+ {"item": "item_7", "words": "Topsoil and seed", "unit": "ha",
+  "quantity": "1.2500", "kind": "drawing", "sheet": "L-1", "sum": "125 x 100 x 0.0001",
+  "printed_quantity": "1.25", "printed_unit": "ha"}]}]
 ```
 
 The form printed item 6 as `1,000 m`, written `1000`. The wall is 0.3 ×
 2.5 × 16.5 = 12.375, written 12.3750; the second run scaled the length and
 got 12.4000, which differs by 0.0020 and agrees. The pipe runs differ by
 0.0051 and agree; against the printed 1000 the worse is 985, 0.0150 off,
-reported as `against_printed` only.
+reported as `against_printed` only. Item 7 is printed in `ha`, which is
+not in rule 14's table, so its unit stays `ha` (rule 14), and its sum works
+the plan area in hectares.
 
 - `same_items()` takes every row's key, line and part alike. A key one run
   has and the other lacks is a finding, as in rule 9.
@@ -781,9 +829,9 @@ settles it starts from it.
 
 ## 14. One spelling for each unit
 
-Every `unit` a run writes, and every item and part unit in
-`rules/standard_items.json` and `rules/lump_sum_parts.json`, is spelled
-exactly as in this table, in lower case, with no full stop and no plural.
+Every `unit` a run writes for one of these units, and every item and part
+unit in `rules/standard_items.json` and `rules/lump_sum_parts.json`, is
+spelled exactly as in this table, in lower case, with no full stop and no plural.
 `freebid/score.py` compares units as text, so `t` and `tonne` would be two
 different units and the row would not agree.
 
@@ -791,16 +839,22 @@ different units and the row would not agree.
 |---|---|---|
 | `m` | metre | lm, lin m, metres |
 | `m2` | square metre | m², sq m, sm |
-| `m3` | cubic metre, in place or bank | m³, cu m, cm |
+| `m3` | cubic metre, in place or bank | m³, cu m, cu.m |
 | `m3 loose` | cubic metre, loose (haul only) | lcm, m3 (loose) |
 | `kg` | kilogram | kgs, kilo |
 | `t` | tonne, 1000 kg | tonne, tonnes, mt, MT |
 | `each` | a count | ea, no., nos, unit, pcs |
 | `lump sum` | the whole of something, quantity 1 | LS, L.S., lump |
 
-The one exception is `printed_unit` (13.1), which is copied exactly as the
-form prints it. FreeBid choice: these are the spellings the rule files
-already use, so nothing that exists changes.
+A printed unit is never converted to another unit. A line row's `unit` is
+the table's spelling when the printed unit is one of the table's units, in
+any spelling (for example printed `M3`, `cu m` or `LS`). Otherwise it is the
+printed unit in lower case, with a full stop at its end removed and its
+spaces kept as printed: `ha` stays `ha`, and `Hr.` becomes `hr`. Parts
+always use the table's units. `printed_unit` (13.1) is still copied exactly
+as the form prints it. FreeBid choice: these are the spellings the rule
+files already use, so nothing that exists changes, and a unit the table
+does not hold is kept, not guessed into one it does.
 
 ## Sources
 

@@ -106,6 +106,35 @@ class GroundAndWalls(unittest.TestCase):
             ("8", "finished grade")])
         self.assertIn("9. none of these: the depth is unresolved", self.RULE)
         self.assertIn("use the higher level and write both in the sum", flat(self.RULE))
+        which = find(self, r"Take the (\w+) source in this list", self.RULE)
+        picks = {"first": lambda tags: tags[0], "last": lambda tags: tags[-1]}
+        self.assertIn(which, picks)
+        order = [tag for _, tag in steps]
+        given = [tag for tag in order if tag in {"contours", "profile", "rim level"}]
+        self.assertEqual(picks[which](given), "profile")
+
+    def test_spot_levels_near_the_run(self):
+        self.assertIn("for a run, within 1 m of its centre line at that station. If two spot "
+                      "levels qualify, use the nearer one by straight-line plan distance",
+                      flat(self.RULE))
+        limit = int(find(self, r"only spot levels within (\d+) m of the run's centre line count",
+                         self.RULE))
+        spot, *rest, result = find(
+            self, r"a run spot at 0\+(\d+); spot levels " + NUM + r" at 0\+(\d+), (\d+) m off the "
+            r"centre line, " + NUM + r" at 0\+(\d+), (\d+) m off, and " + NUM + r" on a bank at "
+            r"0\+(\d+), (\d+) m off\..*? the level is " + NUM + r" between", self.RULE)
+        spot = int(spot)
+        levels = [(Decimal(rest[i]), int(rest[i + 1]), int(rest[i + 2])) for i in (0, 3, 6)]
+
+        def distance(level):
+            return Decimal((level[1] - spot) ** 2 + level[2] ** 2).sqrt()
+
+        self.assertEqual(min(levels, key=distance), levels[2])  # the bank level is nearest
+        counted = [level for level in levels if level[2] <= limit]
+        low = min((level for level in counted if level[1] < spot), key=distance)
+        high = min((level for level in counted if level[1] > spot), key=distance)
+        value = low[0] + (high[0] - low[0]) * (spot - low[1]) / (high[1] - low[1])
+        self.assertEqual(value, Decimal(result))
 
     def test_ground_level_worked_line(self):
         a, s1, b, s2, spot, shown, result = find(
@@ -145,12 +174,13 @@ class PitShape(unittest.TestCase):
                          four(same * 2))
 
     def test_round_pit_worked_line(self):
-        across, clearance, depth, slope, r_shown, top_shown, squares, cone_shown, square_shown, \
-            more = find(self, r"round base " + NUM + r" m across, clearance " + NUM + r", depth "
-                        + NUM + r", slope " + NUM + r": r = " + NUM + r", R = " + NUM +
-                        r"; volume = π × \S+ ÷ 3 × \(([^)]+)\) = " + NUM + r" m3\. A square pit "
-                        r"round the same base would give " + NUM + r" m3, (\d+) percent more",
-                        self.RULE)
+        across, clearance, depth, slope, r_shown, top_shown, depth_shown, squares, cone_shown, \
+            square_shown, more = find(
+                self, r"round base " + NUM + r" m across, clearance " + NUM + r", depth " + NUM +
+                r", slope " + NUM + r": r = " + NUM + r", R = " + NUM + r"; volume = π × " + NUM +
+                r" ÷ 3 × \(([^)]+)\) = " + NUM + r" m3\. A square pit round the same base would "
+                r"give " + NUM + r" m3, (\d+) percent more", self.RULE)
+        self.assertEqual(Decimal(depth_shown), Decimal(depth))
         r = (Decimal(across) + 2 * Decimal(clearance)) / 2
         top = r + Decimal(depth) * Decimal(slope)
         self.assertEqual((r, top), (Decimal(r_shown), Decimal(top_shown)))
@@ -272,9 +302,14 @@ class HowFinely(unittest.TestCase):
         numbers = lambda text: [Decimal(x) for x in re.split(r", | and ", text)]  # noqa: E731
         high, wide, narrow, spacing = map(Decimal, (high, wide, narrow, spacing))
 
+        words = {"one": 1, "two": 2, "three": 3}
+        first, step = find(self, r"the first row sits (\w+) edge distances? from that edge, each "
+                                 r"next row (\w+) spacings? further", self.RULE)
+
         def pieces(start, end):
             edge = spacing / 2
-            lines = [edge + spacing * k for k in range(count(high, spacing))]
+            lines = [words[first] * edge + words[step] * spacing * k
+                     for k in range(count(high, spacing))]
             sizes = [start + (end - start) * y / high for y in lines]
             return lines, sizes, [count(size, spacing) for size in sizes]
 
@@ -292,29 +327,96 @@ class HowFinely(unittest.TestCase):
         self.assertIn("`6 bollards at 2 m`: that is 6", rule)
         self.assertIn("this rule wins and the schedule's words go in the sum", rule)
 
-    def test_removals_worked_line(self):
+    def test_removals_worked_lines(self):
         rule = flat(self.RULE)
-        self.assertIn("Symbols of the same kind whose centres are within 1 m of each other on "
-                      "plan", rule)
-        self.assertIn("within 1 m of each other on plan are one thing", HOW["removal_other"])
-        shown, marked, same, new, a, b, c, total = find(
-            self, r"the existing-conditions drawing shows (\d+) signs there; the demolition "
-            r"drawing marks (\d+) signs, (\d+) at the same places as \d+ of the \d+ and (\d+) at "
-            r"a place with none: (\d+) \+ (\d+) − (\d+) = (\d+) signs\.", self.RULE)
-        existing = {("existing", k) for k in range(int(shown))}
-        demolition = {("existing", k) for k in range(int(same))}
-        demolition |= {("new", k) for k in range(int(new))}
-        self.assertEqual(int(same) + int(new), int(marked))
-        self.assertEqual((a, b, c), (shown, marked, same))
-        self.assertEqual(len(existing | demolition), int(total))
+        near = int(find(self, r"symbols of the same kind whose centres are within (\d+) m of each "
+                              r"other on plan", self.RULE))
+        bollards, apart, counted = find(
+            self, r"On one drawing, each symbol is a separate thing, however close it is to "
+            r"another: (\d+) bollards drawn " + NUM + r" m apart on one sheet are (\d+)\.",
+            self.RULE)
+
+        def same_thing(gap, same_drawing):
+            return not same_drawing and Decimal(gap) <= near
+
+        self.assertEqual(int(bollards) - same_thing(apart, True), int(counted))
+        self.assertTrue(same_thing(apart, False))  # on two documents they would be one
+
+        def count(marked, shown, clause):
+            if clause == "all":
+                return marked + (shown - marked)
+            return clause if marked == 0 else max(marked, clause)
+
+        shown = int(find(self, r"existing-conditions drawing shows (\d+) signs:", self.RULE))
+        number, result = find(self, r"the specification says remove (\d+) signs, and no drawing "
+                                    r"marks any: the count is (\d+);", self.RULE)
+        self.assertEqual(count(0, shown, int(number)), int(result))
+        self.assertLess(int(result), shown)  # never the drawings' larger count
+        number, marked, of, result = find(
+            self, r"the specification says remove (\d+) signs, and the demolition drawing marks "
+            r"(\d+) of the (\d+): the count is (\d+);", self.RULE)
+        self.assertEqual(int(of), shown)
+        self.assertEqual(count(int(marked), shown, int(number)), int(result))
+        marked, of, first, more, result = find(
+            self, r"the specification says remove all signs, and the demolition drawing marks "
+            r"(\d+) of the (\d+): (\d+) marked, then (\d+) more by the all clause, so (\d+)\.",
+            self.RULE)
+        self.assertEqual((int(of), int(first), int(more)), (shown, int(marked), shown - int(marked)))
+        self.assertEqual(count(int(marked), shown, "all"), int(result))
+        self.assertIn("never the drawings' larger count of what is there", rule)
+        how = HOW["removal_other"]
+        for words in ("On one drawing each symbol is a separate thing, however close",
+                      "within 1 m of each other on plan are one thing",
+                      "else the larger of the marked count and that number"):
+            self.assertIn(words, how)
 
     def test_specification_only_count_has_a_kind(self):
         rule = flat(self.RULE)
-        self.assertIn("use the number or size the specification gives (`remove 3 signs`), with "
-                      "kind `drawing`", rule)
+        self.assertIn("A count taken from the specification's text has kind `drawing`", rule)
         kinds = flat(section("### 13.6 What a run writes, and what is compared"))
         self.assertIn("printed in the job's documents (a drawing, a schedule, or the "
                       "specification's text)", kinds)
+
+    def test_fence_and_gate(self):
+        self.assertIn("A fence run ends at a gate post, so a gate splits a fence into two runs.",
+                      flat(self.RULE))
+        first, second, runs, gates, total = find(
+            self, r"(\d+) m of fence, a double gate, then (\d+) m of fence: (\d+) fence runs \+ "
+            r"(\d+) gate = (\d+)\.", self.RULE)
+        drawn = ["fence"] * int(first) + ["gate"] + ["fence"] * int(second)  # one entry a metre
+        fence_runs = len([1 for k, piece in enumerate(drawn)
+                          if piece == "fence" and (k == 0 or drawn[k - 1] != "fence")])
+        self.assertEqual((fence_runs, drawn.count("gate")), (int(runs), int(gates)))
+        self.assertEqual(fence_runs + drawn.count("gate"), int(total))
+        self.assertIn("fence, gate, fence is 3", HOW["removal_other"])
+
+    def test_rows_across_an_opening(self):
+        count = self.counter()
+        self.assertIn("A row line that only touches an opening's edge is solid.", flat(self.RULE))
+        (width, height, spacing, hole_wide, hole_high, sill, side, rows, places, crossing, at,
+         left, right, each, others, full, a, b, c, d, total) = find(
+            self, r"a wall " + NUM + r" × " + NUM + r" m at " + NUM + r" m both ways, no edge "
+            r"distance drawn, with an opening " + NUM + r" m wide and " + NUM + r" m high, its "
+            r"sill " + NUM + r" m up and " + NUM + r" m of wall on each side: (\d+) rows, at "
+            r"([\d., and]+) m; the (\d+) rows at ([\d., and]+) m cross the opening and get "
+            r"(\d+) \+ (\d+) = (\d+) each, the other (\d+) get (\d+) each; (\d+) × (\d+) \+ "
+            r"(\d+) × (\d+) = (\d+) pieces\.", self.RULE)
+        numbers = lambda text: [Decimal(x) for x in re.split(r", | and ", text)]  # noqa: E731
+        width, height, spacing, hole_wide, sill, side = map(
+            Decimal, (width, height, spacing, hole_wide, sill, side))
+        self.assertEqual(2 * side + hole_wide, width)
+        lines = [spacing / 2 + spacing * k for k in range(count(height, spacing))]
+        self.assertEqual((len(lines), lines), (int(rows), numbers(places)))
+        top = sill + Decimal(hole_high)
+        cut = [y for y in lines if sill < y < top]
+        self.assertEqual((len(cut), cut), (int(crossing), numbers(at)))
+        per_row = [count(side, spacing) + count(side, spacing) if y in cut else count(width, spacing)
+                   for y in lines]
+        self.assertEqual((count(side, spacing), count(side, spacing)), (int(left), int(right)))
+        self.assertEqual(int(left) + int(right), int(each))
+        self.assertEqual((len(lines) - len(cut), count(width, spacing)), (int(others), int(full)))
+        self.assertEqual((a, b, c, d), (others, full, crossing, each))
+        self.assertEqual(sum(per_row), int(total))
 
 
 class RunFile(unittest.TestCase):
@@ -343,7 +445,10 @@ class RunFile(unittest.TestCase):
             for row in run["items"]:
                 with self.subTest(run=run["run"], item=row["item"]):
                     self.assertNotIn("parts", row)
-                    self.assertIn(row["unit"], UNITS)
+                    if "printed_unit" in row:
+                        self.assertEqual(row["unit"], unit_for(row["printed_unit"]))
+                    else:
+                        self.assertIn(row["unit"], UNITS)
                     self.assertEqual(four(worked_sum(row["sum"])), four(row["quantity"]))
                     if "/" in row["item"]:
                         line, code = row["item"].split("/")
@@ -363,13 +468,36 @@ class RunFile(unittest.TestCase):
             score(runs)
 
     def test_runs_that_copy_different_printed_numbers(self):
-        self.assertIn("`printed` shows `differs` and there is no `against_printed`",
-                      flat(section("### 13.1 Every run measures")))
+        rule = flat(section("### 13.1 Every run measures"))
+        self.assertIn("`printed` shows `differs`, and there is no `against_printed`", rule)
+        one, other = find(self, r"different texts, even for the same number \(`(\d+)` and "
+                                r"`([\d.]+)`\)", section("### 13.1 Every run measures"))
+        self.assertEqual(Decimal(one), Decimal(other))
         runs = self.runs()
-        runs[1]["items"][-1]["printed_quantity"] = "1001"
+        runs[0]["items"][3]["printed_quantity"] = one
+        runs[1]["items"][3]["printed_quantity"] = other
         row = {row["item"]: row for row in score(runs)["rows"]}["item_6"]
         self.assertEqual((row["status"], row["printed"]), ("agree", "differs"))
         self.assertNotIn("against_printed", row)
+
+    def test_a_run_that_copied_nothing(self):
+        self.assertIn("ignoring any run that left `printed_quantity` out", flat(
+            section("### 13.1 Every run measures")))
+        runs = self.runs()
+        del runs[1]["items"][3]["printed_quantity"]
+        row = {row["item"]: row for row in score(runs)["rows"]}["item_6"]
+        self.assertEqual(row["printed"], "1000")
+        self.assertEqual(row["against_printed"]["difference"], "0.0150")
+
+    def test_printed_and_all_unresolved(self):
+        self.assertIn("its status is `printed_only`", flat(section("### 13.1 Every run measures")))
+        runs = self.runs()
+        for run in runs:
+            run["items"][3].update(kind="unresolved", quantity=None)
+        result = score(runs)
+        row = {row["item"]: row for row in result["rows"]}["item_6"]
+        self.assertEqual(row["status"], "printed_only")
+        self.assertFalse(result["pass"])
 
     def test_open_is_still_presence_only(self):
         self.assertIn("for `<line key>/open` only its presence is compared", flat(self.RULE))
@@ -434,7 +562,35 @@ class Unresolved(unittest.TestCase):
 
 
 
+def unit_table():
+    """Rule 14's table: each unit with the spellings it is never written as."""
+    rule = section("## 14. One spelling for each unit")
+    rows = re.findall(r"^\| `([^`]+)` \| [^|]+ \| ([^|]+) \|$", rule, re.MULTILINE)
+    return {unit: [other.strip().lower() for other in others.split(", ")] for unit, others in rows}
+
+
+def unit_for(printed):
+    """A line's unit from its printed unit, as rule 14 says: never converted."""
+    key = printed.strip().lower()
+    for unit, others in unit_table().items():
+        if key == unit or key in others:
+            return unit
+    return re.sub(r"\.$", "", printed.lower())
+
+
 class Units(unittest.TestCase):
+    def test_printed_units_outside_the_table(self):
+        rule = section("## 14. One spelling for each unit")
+        for printed in find(self, r"printed `([^`]+)`, `([^`]+)` or `([^`]+)`\)", rule):
+            with self.subTest(printed=printed):
+                self.assertIn(unit_for(printed), UNITS)
+        stays, kept = find(self, r"`([^`]+)` stays `([^`]+)`", rule)
+        self.assertEqual(unit_for(stays), kept)
+        printed, unit = find(self, r"`([^`]+)` becomes `([^`]+)`", rule)
+        self.assertEqual(unit_for(printed), unit)
+        self.assertIn("A printed unit is never converted to another unit.", flat(rule))
+        self.assertNotIn("cm", unit_table()["m3"])  # a centimetre must never become m3
+
     def table(self):
         rule = section("## 14. One spelling for each unit")
         return {match.group(1) for match in re.finditer(r"^\| `([^`]+)` \|", rule, re.MULTILINE)}
