@@ -76,7 +76,7 @@ D = invert depth + bedding below.
      **At the spot** means inside the plan outline of the part being
      measured (a pit, a slab); for a run, within 1 m of its centre line at
      that station. If two spot levels qualify, use the nearer one by
-     straight-line plan distance;
+     straight-line plan distance; if they are equally near, use the higher;
   3. `ground: profile`: the existing ground line of the run's profile at
      the spot's station, as printed there, else scaled;
   4. `ground: section`: the existing ground line of a cross-section drawn
@@ -92,7 +92,11 @@ D = invert depth + bedding below.
      (made up): a run spot at 0+020; spot levels 10.00 at 0+010, 1 m off
      the centre line, 10.00 at 0+030, 2 m off, and 13.00 on a bank at
      0+021, 6 m off. The 13.00 is the nearest, but it is more than 5 m off,
-     so it does not count: the level is 10.00 between 10.00 and 10.00;
+     so it does not count: the level is 10.00 between 10.00 and 10.00.
+     Worked line (made up), a pit on a run with no spot level inside its
+     outline: spot levels 12.40 at station 0+000 and 11.60 at 0+040, both
+     on the centre line, pit centre at 0+025:
+     12.40 − (12.40 − 11.60) × 25 ÷ 40 = 11.90. The pit's level is 11.90;
   6. `ground: contours`: existing contours on the plan sheet that shows the
      spot. Interpolate in a straight line between the two contours on
      either side, along the shortest line through the spot that joins
@@ -104,15 +108,16 @@ D = invert depth + bedding below.
   9. none of these: the depth is unresolved (rule 13.7), and so is every
      quantity that depends on it.
 
-  When two sources of the same kind give different levels at the spot (two
-  spot levels, two profiles, two sections, on one sheet or on several), use
-  the higher level and write both in the sum. Worked line (made up): spot
-  levels 12.40 at station 0+000 and 11.60 at 0+040, pit centre at 0+025:
-  12.40 − (12.40 − 11.60) × 25 ÷ 40 = 11.90. FreeBid choice: printed points
-  come before drawn lines, lines before interpolation, and existing ground
-  before finished levels, so the most direct reading wins; the higher of
-  two equal-rank levels makes the deeper dig, so the trench is never
-  under-measured (as in rule 4).
+  When two sources of the same kind give different levels at the spot and
+  nearness does not decide between them (two profiles, two sections, or the
+  same point read on different sheets), use the higher level and write both
+  in the sum. Two spot levels at different distances are settled by
+  nearness alone (sources 2 and 5), never by this paragraph. FreeBid
+  choice: printed points come before drawn lines, lines before
+  interpolation, and existing ground before finished levels, so the most
+  direct reading wins; the higher of two levels nothing else separates
+  makes the deeper dig, so the trench is never under-measured (as in
+  rule 4).
 - Depth is measured to the bottom of the bedding, not to the pipe.
 - Where ground or invert changes along a run, split the run where it changes
   and measure each piece. Do not average the two ends of a long run that

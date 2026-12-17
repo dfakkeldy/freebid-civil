@@ -115,8 +115,8 @@ class GroundAndWalls(unittest.TestCase):
 
     def test_spot_levels_near_the_run(self):
         self.assertIn("for a run, within 1 m of its centre line at that station. If two spot "
-                      "levels qualify, use the nearer one by straight-line plan distance",
-                      flat(self.RULE))
+                      "levels qualify, use the nearer one by straight-line plan distance; if "
+                      "they are equally near, use the higher;", flat(self.RULE))
         limit = int(find(self, r"only spot levels within (\d+) m of the run's centre line count",
                          self.RULE))
         spot, *rest, result = find(
@@ -136,10 +136,39 @@ class GroundAndWalls(unittest.TestCase):
         value = low[0] + (high[0] - low[0]) * (spot - low[1]) / (high[1] - low[1])
         self.assertEqual(value, Decimal(result))
 
+    def test_two_spot_levels_have_one_answer(self):
+        """Nearness alone picks between two qualifying spot levels; 'higher' only breaks a tie.
+
+        The reviewer's case: a pit with spot levels 10.20 (0.3 m from its centre) and
+        10.80 (0.9 m away), both inside its outline. Exactly one reading may follow.
+        """
+        rule = flat(self.RULE)
+        source2 = find(self, r"2\. `ground: spot level`: (.*?) 3\. `ground: profile`", self.RULE)
+        self.assertIn("use the nearer one by straight-line plan distance; if they are equally "
+                      "near, use the higher", source2)
+        higher = find(self, r"When two sources of the same kind give different levels at the "
+                      r"spot (.*?) FreeBid choice", self.RULE)
+        self.assertIn("nearness does not decide between them", higher)
+        self.assertNotIn("two spot levels,", higher)
+        self.assertIn("Two spot levels at different distances are settled by nearness alone",
+                      rule)
+
+        def pick(spots):  # (level, distance): nearer first, then higher
+            return min(spots, key=lambda spot: (spot[1], -spot[0]))[0]
+
+        self.assertEqual(pick([(Decimal("10.20"), Decimal("0.3")),
+                               (Decimal("10.80"), Decimal("0.9"))]), Decimal("10.20"))
+        self.assertEqual(pick([(Decimal("10.20"), Decimal("0.5")),
+                               (Decimal("10.80"), Decimal("0.5"))]), Decimal("10.80"))
+
     def test_ground_level_worked_line(self):
+        source5 = find(self, r"5\. `ground: spot levels between`: (.*?) 6\. `ground: contours`",
+                       self.RULE)
+        self.assertIn("a pit on a run with no spot level inside its outline", source5)
         a, s1, b, s2, spot, shown, result = find(
             self, r"spot levels " + NUM + r" at station 0\+(\d+) and " + NUM + r" at 0\+(\d+), "
-            r"pit centre at 0\+(\d+): (.+?) = " + NUM + r"\. ", self.RULE)
+            r"both on the centre line, pit centre at 0\+(\d+): (.+?) = " + NUM + r"\. ",
+            source5)
         run, step = int(spot) - int(s1), int(s2) - int(s1)
         self.assertEqual(shown, "%s − (%s − %s) × %d ÷ %d" % (a, a, b, run, step))
         level = Decimal(a) - (Decimal(a) - Decimal(b)) * run / step
