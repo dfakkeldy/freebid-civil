@@ -1,10 +1,30 @@
-"""Local section P arithmetic. These calculations do not grant release authority."""
+"""Local section P arithmetic. These calculations do not grant release authority.
+
+A spec with no markup_rate of the client's own (left out, null or blank) takes 10 percent
+and says so in its warnings. A client's markup, even 0, wins.
+
+A line the buyer pays by the quantity actually laid (pay_basis "remeasured") divides its
+pricing target by its measured_quantity. Any other line divides by pay_quantity. A line
+whose measured_quantity differs from pay_quantity and that gives no pay basis is held with
+missing_pay_basis, still showing its costs. Variance, contribution and margin_on_sale use
+what we expect to be paid. The form always prints and extends pay_quantity. An override's
+review is bound to the line's pay_basis and measured_quantity too.
+
+A rate that rounds to $0.00 holds with form_rate_rounds_to_zero, unless the line's target
+is $0.00 and every resource on it is a reviewed zero with its reason. A markup_rate above
+1 is refused with not_a_fraction.
+"""
 
 import hashlib
 import json
 from fractions import Fraction
 
-from .resources import Hold, cents, component, money, nonnegative, number, positive
+from .resources import (Hold, _DEFAULT_MARKUP, _blank, _pay_basis_form, _portion, _read_pay_basis,
+                        _same_unit, _zero_reviewed, cents, component, money, nonnegative, number,
+                        positive)
+
+
+_RATE_FIELDS = ("rate", "rate_per_load", "rate_per_hour")
 
 
 def _require(condition, reason):
@@ -51,8 +71,10 @@ def _allocate(pool, costs):
 def _direct(line, row, confirmed):
     quantity = number(line.get("pay_quantity"))
     _require(quantity > 0, "nonpositive_pay_quantity")
-    _require(isinstance(line.get("unit"), str) and line["unit"].strip(), "missing_unit")
-    _require(line["unit"] != "lump sum" or quantity == 1, "lump_sum_quantity_must_be_one")
+    _require(not _blank(line.get("unit")), "missing_unit")
+    # Units are read as freebid.buildup reads them, so "Lump Sum." is a lump sum.
+    _require(not _same_unit(text(line["unit"], "unit"), "lump sum") or quantity == 1,
+             "lump_sum_quantity_must_be_one")
     if "basis_quantity" in line and quantity != number(line["basis_quantity"]):
         row.update(original_quantity=line["basis_quantity"], proposed_quantity=line["pay_quantity"],
                    history_amount=line.get("imported_amount"))
@@ -88,26 +110,49 @@ def _direct(line, row, confirmed):
     row["direct_cost"] = money(sum(map(_cash, parts.values())))
 
 
-def _override(line, row, quantity, holds, signoffs):
+def _divisor(line, quantity):
+    """Return the quantity we expect to be paid for and the pay terms that decided it.
+
+    Only a remeasured line uses its own measurement. A blank term is left out of the terms."""
+    basis = _read_pay_basis(line.get("pay_basis"), line["unit"])
+    measured = None if _blank(line.get("measured_quantity")) else positive(line["measured_quantity"])
+    if basis is None and measured is not None and measured != quantity:
+        # Nobody can tell which quantity the buyer pays for.
+        raise Hold("missing_pay_basis")
+    terms = {k: v for k, v in (("pay_basis", basis), ("measured_quantity", measured)) if v is not None}
+    return (measured if basis == "remeasured" and measured is not None else quantity), terms
+
+
+def _bound_terms(previous):
+    """Read a saved bound_to as the terms it was reviewed under. Blank pay terms count as none."""
+    if not isinstance(previous, dict):
+        return previous
+    previous = {k: v for k, v in previous.items()
+                if k not in ("pay_basis", "measured_quantity") or not _blank(v)}
+    for key in ("pay_quantity", "measured_quantity"):
+        if key in previous:
+            previous[key] = number(previous[key])
+    return previous
+
+
+def _override(line, row, quantity, divisor, terms, holds, signoffs):
     key = row["allocation_id"]
     edit = line["override"]
     text(edit.get("reason"), "override reason")
     offer = _cash(edit.get("offered_rate"))
     _require(offer > 0, "zero_rate_needs_reason_and_review")
-    bound = dict(pay_quantity=quantity, loaded_cost=row["loaded_cost"])
+    # The review covers what the buyer pays for, so a change of pay basis or measurement withdraws it.
+    bound = dict(pay_quantity=quantity, loaded_cost=row["loaded_cost"], **terms)
     if line["price_basis"] == "imported_all_in":
         bound["source_revision"] = text(line.get("source_revision"), "import revision")
     else:
         bound["allocated_indirect"] = row["allocated_indirect"]
-    previous = edit.get("bound_to")
-    if isinstance(previous, dict) and "pay_quantity" in previous:
-        previous = dict(previous, pay_quantity=number(previous["pay_quantity"]))
-    if previous != bound:
+    if _bound_terms(edit.get("bound_to")) != bound:
         extension = cents(quantity * Fraction(offer, 100))
         hold = dict(line=key, reason="stale_override")
         contribution = None
         if row["loaded_cost"] is not None:
-            contribution = extension - _cash(row["loaded_cost"])
+            contribution = cents(divisor * Fraction(offer, 100)) - _cash(row["loaded_cost"])
             if contribution < 0:
                 hold["loss_if_kept"] = money(-contribution)
         row["withdrawn_offer"] = dict(offered_rate=money(offer), extension=money(extension),
@@ -138,24 +183,34 @@ def _offer(line, row, share, markup, holds, signoffs):
         row.update(allocated_indirect=money(share), loaded_cost=money(loaded),
                    markup=money(charge), pricing_target=money(loaded + charge))
     target = _cash(row["pricing_target"])
-    unit = Fraction(target, 100) / quantity
-    rate = cents(unit)
-    row.update(rate_before_rounding=unit, computed_rate=money(rate),
-               computed_extension=money(cents(quantity * Fraction(rate, 100))))
+    divisor, terms = _divisor(line, quantity)
+    rate, extension, paid = _pay_basis_form(target, quantity, divisor)
+    row.update(rate_before_rounding=Fraction(target, 100) / divisor, computed_rate=money(rate),
+               computed_extension=money(extension))
     if "override" in line:
-        rate = _override(line, row, quantity, holds, signoffs)
+        rate = _override(line, row, quantity, divisor, terms, holds, signoffs)
         if rate is None:
             row["status"] = "held"
             return
-    _require(rate or target == 0, "zero_rate_needs_reason_and_review")
-    extension = cents(quantity * Fraction(rate, 100))
-    variance = extension - target
+        extension, paid = (cents(q * Fraction(rate, 100)) for q in (quantity, divisor))
+    if not rate:
+        # A rate the form shows as $0.00 holds, as in freebid.buildup. Only a line whose
+        # every resource is a reviewed zero, with its reason, may go at $0.00.
+        # A reviewed zero must also be a zero: a tiny rate that rounds away is not one.
+        reviewed = line["price_basis"] == "build_up" and all(
+            _zero_reviewed(resource) and not any(
+                nonnegative(resource[field]) for field in _RATE_FIELDS if field in resource)
+            for resource in line["resources"])
+        _require(target == 0 and reviewed, "form_rate_rounds_to_zero")
+    # Rounding and margin are judged on what we expect to be paid, which is the form
+    # unless the line is remeasured.
+    variance = paid - target
     row.update(status="priced", offered_rate=money(rate), extension=money(extension),
                variance=money(variance))
     if variance:
         signoffs.append(dict(type="variance_signature", line=key, amount=money(variance)))
     if row["loaded_cost"] is not None:
-        contribution = extension - _cash(row["loaded_cost"])
+        contribution = paid - _cash(row["loaded_cost"])
         row["contribution"] = money(contribution)
         if contribution < 0:
             signoffs.append(dict(type="loss_acknowledgement", line=key, amount=money(-contribution)))
@@ -168,8 +223,11 @@ def _totals(rows, held, base):
     contributions = [number(r["contribution"]) for r in priced if r["contribution"] is not None]
     known = sum(contributions) if contributions else None
     margin = None
-    if not held and subtotal and len(contributions) == len(priced):
-        margin = known * 100 / subtotal
+    if not held and len(contributions) == len(priced):
+        # Margin is on what we expect to be paid, which differs from the form on a remeasured line.
+        paid = sum(number(r["contribution"]) + number(r["loaded_cost"]) for r in priced)
+        if paid:
+            margin = known / paid
     direct = None
     if included and all(r["direct_cost"] is not None for r in included):
         direct = money(sum(_cash(r["direct_cost"]) for r in included))
@@ -185,7 +243,9 @@ def _totals(rows, held, base):
 def calculate(spec, selected_alternates=()):
     """Recompute a draft from decimal strings. No live data, clocks or approval effects."""
     pool = _cash(spec.get("indirect_pool"))
-    markup = nonnegative(spec.get("markup_rate"))
+    # A markup left out, null or blank means the client gave none.
+    client = not _blank(spec.get("markup_rate"))
+    markup = _portion(spec["markup_rate"]) if client else Fraction(_DEFAULT_MARKUP)
     lines = spec["lines"]
     _require(isinstance(lines, list) and lines, "empty_schedule")
     ids = [text(line.get("allocation_id"), "allocation ID") for line in lines]
@@ -252,7 +312,10 @@ def calculate(spec, selected_alternates=()):
     if not holds and all(r["status"] == "excluded" for r in rows):
         holds.append(dict(line=None, reason="nothing_selected"))
     status = "rejected" if rejected else "held" if holds else "priced"
-    return dict(lines=rows, totals=_totals(rows, bool(holds), set(ids) - alternates),
+    totals = _totals(rows, bool(holds), set(ids) - alternates)
+    totals["markup_source"] = "client" if client else "default"
+    warnings = [] if client else [dict(reason="default_markup_used", rate=_DEFAULT_MARKUP)]
+    return dict(lines=rows, totals=totals, warnings=warnings,
                 holds=holds, signoffs=signoffs, rejected=rejected, job_status=status,
                 reason=holds[0]["reason"] if holds else None, held_line=holds[0]["line"] if holds else None,
                 exact_share_cents=exact, allocation=shares, markup_on_cost=markup,

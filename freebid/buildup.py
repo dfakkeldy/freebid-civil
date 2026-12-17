@@ -33,9 +33,11 @@ from math import ceil
 
 from .codec import canonical, digest, require
 from .estimate import _allocate, text
-from .pricing import _fields, _portion
+from .pricing import _fields
 from .record import _source_index
-from .resources import Hold, cents, money, nonnegative, number, positive
+from .resources import (Hold, _DEFAULT_MARKUP, _blank, _form, _markup, _one, _pay_basis_form, _portion,
+                        _read_columns, _read_pay_basis, _same_unit, _unit, cents, money, nonnegative,
+                        number, positive)
 
 
 _SHARED_KINDS = ("hourly", "unit_cost")
@@ -43,11 +45,6 @@ _PARTS = ("stone", "selection", "grade_premium", "loading", "transport")
 _ZERO = " zero_rate_reason zero_rate_reviewed"
 _TWICE = " same_cost_reason same_cost_reviewed"
 _TONNES = ("t", "tonne", "tonnes", "metric tonne", "metric tonnes")
-_PAY_BASES = ("remeasured", "fixed_quantity")
-# The only units that rules/MEASURING.md writes with a figure in them, as people also type them.
-_SUPERSCRIPT_UNITS = {"m²": "m2", "m³": "m3", "m³ loose": "m3 loose"}
-# Overhead and profit when the client gives no markup of their own.
-_DEFAULT_MARKUP = "0.10"
 # Lists of rows. The order of any other list means low, likely and high.
 _ROWS = frozenset("sources resources supply_options grades targets sensitivity_km".split())
 _DECIMALS = frozenset(
@@ -77,22 +74,12 @@ _RANGES = dict(dict.fromkeys((*_CHARGES, "selection_per_t", "events", "minutes_e
 # Reading. A blank becomes None with a reason. Anything invalid raises here,
 # before any price is worked out.
 
-def _blank(value):
-    return value is None or (isinstance(value, str) and not value.strip())
-
-
-def _one(value, parse):
-    return None if _blank(value) else parse(value)
-
-
 def _columns(value, parse, *, falling=False):
     """Read one figure or [low, likely, high] in cost order."""
     values = value if isinstance(value, list) else [value] * 3
     require(len(values) == 3, "range_shape")
-    parsed = [_one(v, parse) for v in values]
-    known = [v for v in parsed if v is not None]
-    require(known == sorted(known, reverse=falling), "range_inverted")
-    return None if len(known) < 3 else tuple(parsed)
+    parsed = _read_columns(values, parse, falling=falling)
+    return None if None in parsed else parsed
 
 
 def _has_zero(value):
@@ -114,23 +101,6 @@ def _note(gaps, value, reason):
 
 def _words(value, field, gaps):
     return _note(gaps, _one(value, lambda v: text(v, field)), "missing_" + field.replace(" ", "_"))
-
-
-def _unit(written):
-    """Read a unit as a person would, so that T, t and t. are the same."""
-    return written and written.casefold().removesuffix(".")
-
-
-def _spelling(written):
-    """Write a unit as rules/MEASURING.md spells it, so that M2., m2 and m² are the same.
-
-    Only comparisons use this. The issued terms keep _unit, so old jobs keep their digest."""
-    unit = _unit(written)
-    return unit and _SUPERSCRIPT_UNITS.get(unit, unit)
-
-
-def _same_unit(written, *others):
-    return written is not None and _spelling(written) in map(_spelling, others)
 
 
 def _flag(value, field):
@@ -323,9 +293,7 @@ def _read_item(item, docs):
     if given == 0:
         offer.append("nonpositive_pay_quantity")
     require(not given or given == 1 or not _same_unit(unit, "lump sum"), "lump_sum_quantity_must_be_one")
-    pay = _one(item.get("pay_basis"), lambda v: v)
-    require(pay is None or (isinstance(pay, str) and pay in _PAY_BASES), "unknown_pay_basis")
-    require(pay != "remeasured" or not _same_unit(unit, "lump sum"), "lump_sum_cannot_be_remeasured")
+    pay = _read_pay_basis(item.get("pay_basis"), unit)
     included = _note(cost, _included(item), "missing_included")
     basis = _note(cost, _one(item["price_basis"], lambda v: v), "missing_price_basis")
     require(basis in (None, "build_up", "imported_all_in"), "unknown_price_basis")
@@ -540,25 +508,6 @@ def _spread(ready):
     return {name: _shares(amount, costs) for name, (amount, costs) in ready.items()}
 
 
-def _markup(direct, shared, factor):
-    return cents(Fraction(direct + shared, 100) * factor)
-
-
-def _form(target, quantity):
-    """The form shows a rounded rate, so extend that rate and not the target."""
-    shown = cents(Fraction(target, 100) / quantity)
-    return shown, cents(quantity * Fraction(shown, 100))
-
-
-def _pay_basis_form(target, quantity, divisor):
-    """Return the rate, the form's extension and what we expect to be paid.
-
-    The rate is the target over the quantity we expect to be paid for. Unless the
-    line is remeasured that is the form's own quantity, and the two extensions are one."""
-    shown, paid = _form(target, divisor)
-    return shown, paid if divisor == quantity else cents(quantity * Fraction(shown, 100)), paid
-
-
 def _form_total(forms, fixed):
     return _sum([*forms, *fixed])
 
@@ -707,7 +656,7 @@ def _judge_line(key, item, direct, spread, exempt, markup):
     target = item["amount"] if imported and not item["stale"] else line["target"]
     if None in (target, quantity) or differs:
         return line, reasons
-    shown = [_pay_basis_form(t, quantity, d) for t, d in zip(target, divisor or (quantity,) * 3)]
+    shown = [_pay_basis_form(t, quantity, d, _form) for t, d in zip(target, divisor or (quantity,) * 3)]
     if not all(form_rate for form_rate, _, _ in shown):
         reasons.append("form_rate_rounds_to_zero")
     if not reasons and not item["open_cost"]:

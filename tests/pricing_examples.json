@@ -10,7 +10,7 @@
     "Every three-value array is [low, likely, high]. Low takes the low figure for price, quantity and markup together. High takes all three high figures.",
     "null is blank, unknown or withheld. It never means 0.00.",
     "Percentages are decimal fractions: 0.07 is 7 percent.",
-    "Money rounds half up to cents only at: each line cost, each form price, each form extension, and the low-bid line once per column.",
+    "Money rounds half up to cents only at: each line cost, each line markup, each form price, each form extension, and the low-bid line once per column.",
     "our_cost is what the work costs us at our quantity, fixed sums included. form_total is what goes on the buyer's form. forecast is form_total plus the low-bid line when it applies.",
     "The low-bid line is never part of a form price, a form extension or form_total. The likely column is the one offered on the form.",
     "held: the line has no amounts, and form_total and forecast are withheld. priced_subtotal covers the lines still priced.",
@@ -28,8 +28,8 @@
     "saved_rate_max_age_days": "Days between saved_on and pricing_date that are still allowed. null means no limit is set.",
     "paid_use": "yes, no or unknown. Only yes may be used when paid is true.",
     "our_quantity": "Our own measurement. INFERRED marks one we worked out without a printed figure. With none, the issued quantity is used.",
-    "markup": "The client's figures. null means settings.default_markup in all three columns.",
-    "measured": "cost = our quantity x price. form_rate = price x (1 + markup), rounded. form = issued quantity x form_rate.",
+    "markup": "The client's figures. null means the 10 percent default in all three columns. settings.default_markup may be left out. If it is given it must be 0.10.",
+    "measured": "cost = our quantity x price, rounded. markup = cost x markup, rounded. form_rate = (cost + markup) / the quantity the buyer pays for, rounded: ours when pay_basis is remeasured, the form's otherwise. form = issued quantity x form_rate. When our quantity differs from the form's and pay_basis is blank, the line is held with missing_pay_basis.",
     "lump_sum": "cost = our quantity x price, rounded. form = cost x (1 + markup), rounded, for one lump sum.",
     "fixed_sum": "Set by the buyer. Carried once at cost with no markup.",
     "low_bid_line": "worth = rate x (form_total less fixed sums), each column on its own. It applies to a whole civil job, on dates in force, unless covered is strictly more than cover_must_exceed of eligible. worth is also shown when the share alone switched it off, so the jump is visible.",
@@ -41,7 +41,7 @@
     "widen_order": "Lines to widen when the range is too narrow: guesses first, then lump sums with an INFERRED quantity. Within each, largest likely form amount first, then item id."
   },
   "settings": {
-    "default_markup": "0.07",
+    "default_markup": "0.10",
     "low_bid_line": {"rate": "0.09", "in_force_from": "2031-01-01", "in_force_until": null, "cover_must_exceed": "0.6"},
     "range_limits": {"low_at_most": "0.92", "high_at_least": "1.12"}
   },
@@ -102,6 +102,7 @@
             "pay": "measured",
             "quantity": "90",
             "unit": "m",
+            "pay_basis": "remeasured",
             "our_quantity": {"range": ["109", "118", "131.5"], "label": "VERIFIED", "note": "The form stops at the fence. The drawing runs past it."},
             "offers": [{"id": "a5-book", "kind": "book", "paid_use": "no", "range": ["40.00", "52.50", "71.00"]}]
           },
@@ -114,45 +115,45 @@
           "a1": {
             "offer": "a1-client",
             "cost": ["4260.00", "4260.00", "4260.00"],
-            "form_rate": ["37.99", "37.99", "37.99"],
-            "form": ["4558.80", "4558.80", "4558.80"],
-            "form_less_cost": ["298.80", "298.80", "298.80"]
+            "form_rate": ["39.05", "39.05", "39.05"],
+            "form": ["4686.00", "4686.00", "4686.00"],
+            "form_less_cost": ["426.00", "426.00", "426.00"]
           },
           "a2": {
             "offer": "a2-quote",
             "cost": ["2731.50", "2731.50", "2731.50"],
-            "form_rate": ["487.12", "487.12", "487.12"],
-            "form": ["2922.72", "2922.72", "2922.72"],
-            "form_less_cost": ["191.22", "191.22", "191.22"]
+            "form_rate": ["500.78", "500.78", "500.78"],
+            "form": ["3004.68", "3004.68", "3004.68"],
+            "form_less_cost": ["273.18", "273.18", "273.18"]
           },
           "a3": {
             "offer": "a3-past",
             "cost": ["2261.48", "2261.48", "2261.48"],
-            "form_rate": ["28.30", "28.30", "28.30"],
-            "form": ["2419.65", "2419.65", "2419.65"],
-            "form_less_cost": ["158.17", "158.17", "158.17"],
+            "form_rate": ["29.10", "29.10", "29.10"],
+            "form": ["2488.05", "2488.05", "2488.05"],
+            "form_less_cost": ["226.57", "226.57", "226.57"],
             "passed_over": {"a3-quote": "quote_expired"}
           },
           "a4": {
             "offer": "a4-book",
             "cost": ["2364.00", "2964.00", "3852.00"],
-            "form_rate": ["10.54", "13.21", "17.17"],
-            "form": ["2529.60", "3170.40", "4120.80"],
-            "form_less_cost": ["165.60", "206.40", "268.80"]
+            "form_rate": ["10.84", "13.59", "17.66"],
+            "form": ["2601.60", "3261.60", "4238.40"],
+            "form_less_cost": ["237.60", "297.60", "386.40"]
           },
           "a5": {
             "offer": "a5-book",
             "cost": ["4360.00", "6195.00", "9336.50"],
-            "form_rate": ["42.80", "56.18", "75.97"],
-            "form": ["3852.00", "5056.20", "6837.30"],
-            "form_less_cost": ["-508.00", "-1138.80", "-2499.20"]
+            "form_rate": ["44.00", "57.75", "78.10"],
+            "form": ["3960.00", "5197.50", "7029.00"],
+            "form_less_cost": ["-400.00", "-997.50", "-2307.50"]
           },
           "a6": {
             "offer": "a6-guess",
             "cost": ["2100.00", "3450.00", "5700.00"],
-            "form_rate": ["749.00", "1230.50", "2033.00"],
-            "form": ["2247.00", "3691.50", "6099.00"],
-            "form_less_cost": ["147.00", "241.50", "399.00"]
+            "form_rate": ["770.00", "1265.00", "2090.00"],
+            "form": ["2310.00", "3795.00", "6270.00"],
+            "form_less_cost": ["210.00", "345.00", "570.00"]
           },
           "a7": {
             "offer": null,
@@ -164,9 +165,9 @@
         },
         "totals": {
           "our_cost": ["20576.98", "24361.98", "30641.48"],
-          "form_total": ["21029.77", "24319.27", "29458.27"],
-          "low_bid_line": {"applied": true, "worth": ["1667.68", "1963.73", "2426.24"]},
-          "forecast": ["22697.45", "26283.00", "31884.51"],
+          "form_total": ["21550.33", "24932.83", "30216.13"],
+          "low_bid_line": {"applied": true, "worth": ["1714.53", "2018.95", "2494.45"]},
+          "forecast": ["23264.86", "26951.78", "32710.58"],
           "covered": "9252.98",
           "eligible": "21861.98",
           "resting_on_guesses": "3450.00",
@@ -219,6 +220,7 @@
             "pay": "measured",
             "quantity": "75",
             "unit": "m",
+            "pay_basis": "remeasured",
             "our_quantity": {"range": ["72.5", "74.98765432", "78.00000001"], "label": "VERIFIED", "note": "Sum of five sketch lengths."},
             "offers": [{"id": "b4-past", "kind": "client_past", "client": "client-birch", "saved_on": "2030-12-15", "all_in": false, "range": ["88.15", "88.15", "88.15"]}]
           },
@@ -359,8 +361,8 @@
       "note": "The client's own number also stands below our low.",
       "set": {"/items/a1/offers/1/range": ["11.50", "11.50", "11.50"]},
       "expect": {
-        "lines": {"a1": {"offer": "a1-client", "cost": ["1380.00", "1380.00", "1380.00"], "form_rate": ["12.31", "12.31", "12.31"], "form": ["1477.20", "1477.20", "1477.20"]}},
-        "totals": {"our_cost": ["17696.98", "21481.98", "27761.48"], "form_total": ["17948.17", "21237.67", "26376.67"], "forecast": ["19338.51", "22924.06", "28525.57"]}
+        "lines": {"a1": {"offer": "a1-client", "cost": ["1380.00", "1380.00", "1380.00"], "form_rate": ["12.65", "12.65", "12.65"], "form": ["1518.00", "1518.00", "1518.00"]}},
+        "totals": {"our_cost": ["17696.98", "21481.98", "27761.48"], "form_total": ["18382.33", "21764.83", "27048.13"], "forecast": ["19811.74", "23498.66", "29257.46"]}
       }
     },
     {
@@ -374,12 +376,12 @@
           "a1": {
             "offer": "a1-quote",
             "cost": ["3468.00", "3468.00", "3468.00"],
-            "form_rate": ["30.92", "30.92", "30.92"],
-            "form": ["3710.40", "3710.40", "3710.40"],
+            "form_rate": ["31.79", "31.79", "31.79"],
+            "form": ["3814.80", "3814.80", "3814.80"],
             "passed_over": {"a1-client": "blank"}
           }
         },
-        "totals": {"our_cost": ["19784.98", "23569.98", "29849.48"], "form_total": ["20181.37", "23470.87", "28609.87"], "forecast": ["21772.69", "25358.25", "30959.76"]}
+        "totals": {"our_cost": ["19784.98", "23569.98", "29849.48"], "form_total": ["20679.13", "24061.63", "29344.93"], "forecast": ["22315.25", "26002.18", "31760.97"]}
       }
     },
     {
@@ -388,8 +390,8 @@
       "note": "A client may give three figures.",
       "set": {"/items/a1/offers/1/range": ["32.00", "35.50", "37.30"]},
       "expect": {
-        "lines": {"a1": {"offer": "a1-client", "cost": ["3840.00", "4260.00", "4476.00"], "form_rate": ["34.24", "37.99", "39.91"], "form": ["4108.80", "4558.80", "4789.20"]}},
-        "totals": {"our_cost": ["20156.98", "24361.98", "30857.48"], "form_total": ["20579.77", "24319.27", "29688.67"], "forecast": ["22206.95", "26283.00", "32135.65"]}
+        "lines": {"a1": {"offer": "a1-client", "cost": ["3840.00", "4260.00", "4476.00"], "form_rate": ["35.20", "39.05", "41.03"], "form": ["4224.00", "4686.00", "4923.60"]}},
+        "totals": {"our_cost": ["20156.98", "24361.98", "30857.48"], "form_total": ["21088.33", "24932.83", "30453.73"], "forecast": ["22761.28", "26951.78", "32969.57"]}
       }
     },
     {
@@ -398,8 +400,8 @@
       "reading": ["R3"],
       "set": {"/items/a3/offers/0/valid_until": "2031-05-10"},
       "expect": {
-        "lines": {"a3": {"offer": "a3-quote", "cost": ["1889.55", "1889.55", "1889.55"], "form_rate": ["23.65", "23.65", "23.65"], "form": ["2022.08", "2022.08", "2022.08"]}},
-        "totals": {"our_cost": ["20205.05", "23990.05", "30269.55"], "form_total": ["20632.20", "23921.70", "29060.70"], "forecast": ["22264.10", "25849.65", "31451.16"]}
+        "lines": {"a3": {"offer": "a3-quote", "cost": ["1889.55", "1889.55", "1889.55"], "form_rate": ["24.31", "24.31", "24.31"], "form": ["2078.51", "2078.51", "2078.51"]}},
+        "totals": {"our_cost": ["20205.05", "23990.05", "30269.55"], "form_total": ["21140.79", "24523.29", "29806.59"], "forecast": ["22818.46", "26505.39", "32264.18"]}
       }
     },
     {
@@ -412,12 +414,12 @@
           "a2": {
             "offer": "a2-past",
             "cost": ["2460.00", "2460.00", "2460.00"],
-            "form_rate": ["438.70", "438.70", "438.70"],
-            "form": ["2632.20", "2632.20", "2632.20"],
+            "form_rate": ["451.00", "451.00", "451.00"],
+            "form": ["2706.00", "2706.00", "2706.00"],
             "passed_over": {"a2-quote": "quote_expired"}
           }
         },
-        "totals": {"our_cost": ["20305.48", "24090.48", "30369.98"], "form_total": ["20739.25", "24028.75", "29167.75"], "forecast": ["22380.78", "25966.34", "31567.85"]}
+        "totals": {"our_cost": ["20305.48", "24090.48", "30369.98"], "form_total": ["21251.65", "24634.15", "29917.45"], "forecast": ["22939.30", "26626.22", "32385.02"]}
       }
     },
     {
@@ -430,12 +432,12 @@
           "a2": {
             "offer": "a2-past",
             "cost": ["2460.00", "2460.00", "2460.00"],
-            "form_rate": ["438.70", "438.70", "438.70"],
-            "form": ["2632.20", "2632.20", "2632.20"],
+            "form_rate": ["451.00", "451.00", "451.00"],
+            "form": ["2706.00", "2706.00", "2706.00"],
             "passed_over": {"a2-quote": "other_job"}
           }
         },
-        "totals": {"our_cost": ["20305.48", "24090.48", "30369.98"], "form_total": ["20739.25", "24028.75", "29167.75"], "forecast": ["22380.78", "25966.34", "31567.85"]}
+        "totals": {"our_cost": ["20305.48", "24090.48", "30369.98"], "form_total": ["21251.65", "24634.15", "29917.45"], "forecast": ["22939.30", "26626.22", "32385.02"]}
       }
     },
     {
@@ -448,12 +450,12 @@
           "a3": {
             "offer": "a3-book",
             "cost": ["1688.63", "2017.80", "2667.60"],
-            "form_rate": ["21.13", "25.25", "33.38"],
-            "form": ["1806.62", "2158.88", "2853.99"],
+            "form_rate": ["21.73", "25.96", "34.32"],
+            "form": ["1857.92", "2219.58", "2934.36"],
             "passed_over": {"a3-quote": "quote_expired", "a3-past": "other_client"}
           }
         },
-        "totals": {"our_cost": ["20004.13", "24118.30", "31047.60"], "form_total": ["20416.74", "24058.50", "29892.61"], "forecast": ["22029.25", "25998.77", "32357.94"]}
+        "totals": {"our_cost": ["20004.13", "24118.30", "31047.60"], "form_total": ["20920.20", "24664.36", "30662.44"], "forecast": ["22578.02", "26659.15", "33197.06"]}
       }
     },
     {
@@ -466,12 +468,12 @@
           "a3": {
             "offer": "a3-past",
             "cost": ["2261.48", "2261.48", "2261.48"],
-            "form_rate": ["28.30", "28.30", "28.30"],
-            "form": ["2419.65", "2419.65", "2419.65"],
+            "form_rate": ["29.10", "29.10", "29.10"],
+            "form": ["2488.05", "2488.05", "2488.05"],
             "passed_over": {"a3-quote": "quote_expired"}
           }
         },
-        "totals": {"our_cost": ["20576.98", "24361.98", "30641.48"], "form_total": ["21029.77", "24319.27", "29458.27"], "forecast": ["22697.45", "26283.00", "31884.51"]}
+        "totals": {"our_cost": ["20576.98", "24361.98", "30641.48"], "form_total": ["21550.33", "24932.83", "30216.13"], "forecast": ["23264.86", "26951.78", "32710.58"]}
       }
     },
     {
@@ -484,12 +486,12 @@
           "a3": {
             "offer": "a3-book",
             "cost": ["1688.63", "2017.80", "2667.60"],
-            "form_rate": ["21.13", "25.25", "33.38"],
-            "form": ["1806.62", "2158.88", "2853.99"],
+            "form_rate": ["21.73", "25.96", "34.32"],
+            "form": ["1857.92", "2219.58", "2934.36"],
             "passed_over": {"a3-quote": "quote_expired", "a3-past": "saved_rate_too_old"}
           }
         },
-        "totals": {"our_cost": ["20004.13", "24118.30", "31047.60"], "form_total": ["20416.74", "24058.50", "29892.61"], "forecast": ["22029.25", "25998.77", "32357.94"]}
+        "totals": {"our_cost": ["20004.13", "24118.30", "31047.60"], "form_total": ["20920.20", "24664.36", "30662.44"], "forecast": ["22578.02", "26659.15", "33197.06"]}
       }
     },
     {
@@ -501,12 +503,12 @@
           "a4": {
             "offer": "a4-guess",
             "cost": ["1920.00", "3360.00", "5280.00"],
-            "form_rate": ["8.56", "14.98", "23.54"],
-            "form": ["2054.40", "3595.20", "5649.60"],
+            "form_rate": ["8.80", "15.40", "24.20"],
+            "form": ["2112.00", "3696.00", "5808.00"],
             "passed_over": {"a4-book": "blank"}
           }
         },
-        "totals": {"our_cost": ["20132.98", "24757.98", "32069.48"], "form_total": ["20554.57", "24744.07", "30987.07"], "forecast": ["22179.48", "26746.04", "33550.91"]}
+        "totals": {"our_cost": ["20132.98", "24757.98", "32069.48"], "form_total": ["21060.73", "25367.23", "31785.73"], "forecast": ["22731.20", "27425.28", "34421.45"]}
       }
     },
     {
@@ -523,7 +525,7 @@
           "our_cost": null,
           "known_cost": ["18315.50", "22100.50", "28380.00"],
           "form_total": null,
-          "priced_subtotal": ["18610.12", "21899.62", "27038.62"],
+          "priced_subtotal": ["19062.28", "22444.78", "27728.08"],
           "forecast": null,
           "final": false,
           "not_final": ["held_line"]
@@ -540,7 +542,7 @@
           "our_cost": null,
           "known_cost": ["18476.98", "20911.98", "24941.48"],
           "form_total": null,
-          "priced_subtotal": ["18782.77", "20627.77", "23359.27"],
+          "priced_subtotal": ["19240.33", "21137.83", "23946.13"],
           "forecast": null,
           "final": false,
           "not_final": ["held_line"]
@@ -555,7 +557,7 @@
       "set": {"/items/a1/offers/1/all_in": true},
       "expect": {
         "lines": {"a1": {"offer": "a1-client", "cost": null, "form_rate": ["35.50", "35.50", "35.50"], "form": ["4260.00", "4260.00", "4260.00"]}},
-        "totals": {"our_cost": null, "known_cost": ["16316.98", "20101.98", "26381.48"], "form_total": ["20730.97", "24020.47", "29159.47"], "forecast": ["22371.76", "25957.31", "31558.82"]}
+        "totals": {"our_cost": null, "known_cost": ["16316.98", "20101.98", "26381.48"], "form_total": ["21124.33", "24506.83", "29790.13"], "forecast": ["22800.52", "26487.44", "32246.24"]}
       }
     },
     {
@@ -569,7 +571,7 @@
           "our_cost": null,
           "known_cost": ["16316.98", "20101.98", "26381.48"],
           "form_total": null,
-          "priced_subtotal": ["16470.97", "19760.47", "24899.47"],
+          "priced_subtotal": ["16864.33", "20246.83", "25530.13"],
           "forecast": null,
           "final": false,
           "not_final": ["held_line"]
@@ -702,12 +704,12 @@
           "a5": {
             "offer": "a5-book",
             "cost": ["3600.00", "4725.00", "6390.00"],
-            "form_rate": ["42.80", "56.18", "75.97"],
-            "form": ["3852.00", "5056.20", "6837.30"],
-            "form_less_cost": ["252.00", "331.20", "447.30"]
+            "form_rate": ["44.00", "57.75", "78.10"],
+            "form": ["3960.00", "5197.50", "7029.00"],
+            "form_less_cost": ["360.00", "472.50", "639.00"]
           }
         },
-        "totals": {"our_cost": ["19816.98", "22891.98", "27694.98"], "form_total": ["21029.77", "24319.27", "29458.27"], "forecast": ["22697.45", "26283.00", "31884.51"]}
+        "totals": {"our_cost": ["19816.98", "22891.98", "27694.98"], "form_total": ["21550.33", "24932.83", "30216.13"], "forecast": ["23264.86", "26951.78", "32710.58"]}
       }
     },
     {"id": "quantity.note_missing", "job": "job-a", "set": {"/items/a5/our_quantity/note": null}, "expect": {"rejected": "difference_note_missing"}},
@@ -720,12 +722,12 @@
           "a5": {
             "offer": "a5-book",
             "cost": ["2800.00", "4258.98", "6390.00"],
-            "form_rate": ["42.80", "56.18", "75.97"],
-            "form": ["3852.00", "5056.20", "6837.30"],
-            "form_less_cost": ["1052.00", "797.22", "447.30"]
+            "form_rate": ["44.00", "57.75", "78.10"],
+            "form": ["3960.00", "5197.50", "7029.00"],
+            "form_less_cost": ["1160.00", "938.52", "639.00"]
           }
         },
-        "totals": {"our_cost": ["19016.98", "22425.96", "27694.98"], "form_total": ["21029.77", "24319.27", "29458.27"], "forecast": ["22697.45", "26283.00", "31884.51"]}
+        "totals": {"our_cost": ["19016.98", "22425.96", "27694.98"], "form_total": ["21550.33", "24932.83", "30216.13"], "forecast": ["23264.86", "26951.78", "32710.58"]}
       }
     },
     {"id": "quantity.inverted", "job": "job-a", "set": {"/items/a5/our_quantity/range": ["109", "118", "117.99999999"]}, "expect": {"rejected": "inverted_quantity"}},
@@ -738,10 +740,10 @@
       "set": {"/markup": null},
       "expect": {
         "lines": {
-          "b1": {"offer": "b1-client", "cost": ["10888.72", "11277.66", "11811.82"], "form_rate": ["11650.93", "12067.10", "12638.65"], "form": ["11650.93", "12067.10", "12638.65"]},
-          "b4": {"offer": "b4-past", "cost": ["6390.88", "6610.16", "6875.70"], "form_rate": ["94.32", "94.32", "94.32"], "form": ["7074.00", "7074.00", "7074.00"]}
+          "b1": {"offer": "b1-client", "cost": ["10888.72", "11277.66", "11811.82"], "form_rate": ["11977.59", "12405.43", "12993.00"], "form": ["11977.59", "12405.43", "12993.00"]},
+          "b4": {"offer": "b4-past", "cost": ["6390.88", "6610.16", "6875.70"], "form_rate": ["96.97", "96.97", "96.96"], "form": ["7272.75", "7272.75", "7272.00"]}
         },
-        "totals": {"our_cost": ["30237.65", "32842.73", "37145.32"], "form_total": ["32506.04", "35058.85", "39378.50"], "forecast": ["32506.04", "35058.85", "39378.50"]}
+        "totals": {"our_cost": ["30237.65", "32842.73", "37145.32"], "form_total": ["33384.20", "36008.58", "40448.58"], "forecast": ["33384.20", "36008.58", "40448.58"]}
       }
     },
     {
@@ -760,11 +762,11 @@
       "id": "markup.on_unit_price",
       "job": "job-a",
       "reading": ["R2"],
-      "note": "10.07 x 1.07 = 10.7749, so 10.77. Going through the rounded line cost gives 21.55 / 2 = 10.775, so 10.78.",
+      "note": "Cost first: 14.08 + 1.41 = 15.49, and 15.49 / 2 = 7.745, so 7.75. Marking up the unit price would give 7.04 x 1.10 = 7.744, so 7.74.",
       "set": {"/items/a6/quantity": "2", "/items/a6/offers/0/range": ["7.04", "10.07", "19.04"]},
       "expect": {
-        "lines": {"a6": {"offer": "a6-guess", "cost": ["14.08", "20.14", "38.08"], "form_rate": ["7.53", "10.77", "20.37"], "form": ["15.06", "21.54", "40.74"]}},
-        "totals": {"our_cost": ["18491.06", "20932.12", "24979.56"], "form_total": ["18797.83", "20649.31", "23400.01"]}
+        "lines": {"a6": {"offer": "a6-guess", "cost": ["14.08", "20.14", "38.08"], "form_rate": ["7.75", "11.08", "20.95"], "form": ["15.50", "22.16", "41.90"]}},
+        "totals": {"our_cost": ["18491.06", "20932.12", "24979.56"], "form_total": ["19255.83", "21159.99", "23988.03"]}
       }
     },
     {"id": "markup.inverted", "job": "job-b", "set": {"/markup": ["0.11", "0.05", "0.16"]}, "expect": {"rejected": "inverted_markup"}},
@@ -841,7 +843,7 @@
       "id": "line.share_uses_our_quantity",
       "job": "job-c",
       "reading": ["R12"],
-      "set": {"/items/c2/pay": "measured", "/items/c2/quantity": "300", "/items/c2/unit": "m", "/items/c2/our_quantity/note": "Form says 300, sketch says 400."},
+      "set": {"/items/c2/pay": "measured", "/items/c2/quantity": "300", "/items/c2/unit": "m", "/items/c2/our_quantity/note": "Form says 300, sketch says 400.", "/items/c2/pay_basis": "remeasured"},
       "expect": {
         "lines": {"c2": {"offer": "c2-book", "cost": ["23850.00", "30000.00", "40664.00"], "form_rate": ["68.90", "81.00", "99.89"], "form": ["20670.00", "24300.00", "29967.00"]}},
         "totals": {
@@ -1109,7 +1111,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1124,7 +1126,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1135,11 +1137,11 @@
           "do": "reprice",
           "item": "a4",
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["3162.00", "3963.00", "5151.00"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.84", "13.59", "17.66"], "form": ["3252.00", "4077.00", "5298.00"]}},
             "totals": {
               "our_cost": ["21167.98", "25102.98", "31604.48"],
-              "form_total": ["21662.17", "25111.87", "30488.47"],
-              "forecast": ["23386.77", "27146.94", "33007.43"],
+              "form_total": ["22200.73", "25748.23", "31275.73"],
+              "forecast": ["23973.80", "27840.57", "33865.55"],
               "final": false,
               "not_final": ["new_price_not_accepted"]
             }
@@ -1148,11 +1150,11 @@
         {
           "do": "accept",
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["3162.00", "3963.00", "5151.00"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.84", "13.59", "17.66"], "form": ["3252.00", "4077.00", "5298.00"]}},
             "totals": {
               "our_cost": ["21167.98", "25102.98", "31604.48"],
-              "form_total": ["21662.17", "25111.87", "30488.47"],
-              "forecast": ["23386.77", "27146.94", "33007.43"],
+              "form_total": ["22200.73", "25748.23", "31275.73"],
+              "forecast": ["23973.80", "27840.57", "33865.55"],
               "final": true,
               "not_final": []
             }
@@ -1174,7 +1176,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1186,11 +1188,11 @@
           "set": {"/items/a4/offers/1/range": ["8.25", "10.35", "13.40"]},
           "item": "a4",
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["1980.00", "2484.00", "3216.00"], "form_rate": ["8.83", "11.07", "14.34"], "form": ["2119.20", "2656.80", "3441.60"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["1980.00", "2484.00", "3216.00"], "form_rate": ["9.08", "11.39", "14.74"], "form": ["2179.20", "2733.60", "3537.60"]}},
             "totals": {
               "our_cost": ["20192.98", "23881.98", "30005.48"],
-              "form_total": ["20619.37", "23805.67", "28779.07"],
-              "forecast": ["22250.11", "25723.18", "31144.19"],
+              "form_total": ["21127.93", "24404.83", "29515.33"],
+              "forecast": ["22804.44", "26376.26", "31946.71"],
               "final": false,
               "not_final": ["new_price_not_accepted"]
             }
@@ -1199,11 +1201,11 @@
         {
           "do": "accept",
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["1980.00", "2484.00", "3216.00"], "form_rate": ["8.83", "11.07", "14.34"], "form": ["2119.20", "2656.80", "3441.60"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["1980.00", "2484.00", "3216.00"], "form_rate": ["9.08", "11.39", "14.74"], "form": ["2179.20", "2733.60", "3537.60"]}},
             "totals": {
               "our_cost": ["20192.98", "23881.98", "30005.48"],
-              "form_total": ["20619.37", "23805.67", "28779.07"],
-              "forecast": ["22250.11", "25723.18", "31144.19"],
+              "form_total": ["21127.93", "24404.83", "29515.33"],
+              "forecast": ["22804.44", "26376.26", "31946.71"],
               "final": true,
               "not_final": []
             }
@@ -1225,7 +1227,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1237,11 +1239,11 @@
           "set": {"/items/a4/offers/1/range": ["15.10", "19.95", "25.75"]},
           "item": "a4",
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["3624.00", "4788.00", "6180.00"], "form_rate": ["16.16", "21.35", "27.55"], "form": ["3878.40", "5124.00", "6612.00"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["3624.00", "4788.00", "6180.00"], "form_rate": ["16.61", "21.95", "28.33"], "form": ["3986.40", "5268.00", "6799.20"]}},
             "totals": {
               "our_cost": ["21836.98", "26185.98", "32969.48"],
-              "form_total": ["22378.57", "26272.87", "31949.47"],
-              "forecast": ["24167.64", "28412.43", "34599.92"],
+              "form_total": ["22935.13", "26939.23", "32776.93"],
+              "forecast": ["24774.29", "29138.76", "35501.85"],
               "final": false,
               "not_final": ["new_price_not_accepted"]
             }
@@ -1250,11 +1252,11 @@
         {
           "do": "accept",
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["3624.00", "4788.00", "6180.00"], "form_rate": ["16.16", "21.35", "27.55"], "form": ["3878.40", "5124.00", "6612.00"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["3624.00", "4788.00", "6180.00"], "form_rate": ["16.61", "21.95", "28.33"], "form": ["3986.40", "5268.00", "6799.20"]}},
             "totals": {
               "our_cost": ["21836.98", "26185.98", "32969.48"],
-              "form_total": ["22378.57", "26272.87", "31949.47"],
-              "forecast": ["24167.64", "28412.43", "34599.92"],
+              "form_total": ["22935.13", "26939.23", "32776.93"],
+              "forecast": ["24774.29", "29138.76", "35501.85"],
               "final": true,
               "not_final": []
             }
@@ -1277,7 +1279,7 @@
               "our_cost": null,
               "known_cost": ["16316.98", "20101.98", "26381.48"],
               "form_total": null,
-              "priced_subtotal": ["16470.97", "19760.47", "24899.47"],
+              "priced_subtotal": ["16864.33", "20246.83", "25530.13"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1288,11 +1290,11 @@
           "do": "reprice",
           "item": "a1",
           "expect": {
-            "lines": {"a1": {"offer": "a1-client", "cost": ["4686.00", "4686.00", "4686.00"], "form_rate": ["37.99", "37.99", "37.99"], "form": ["5014.68", "5014.68", "5014.68"]}},
+            "lines": {"a1": {"offer": "a1-client", "cost": ["4686.00", "4686.00", "4686.00"], "form_rate": ["39.05", "39.05", "39.05"], "form": ["5154.60", "5154.60", "5154.60"]}},
             "totals": {
               "our_cost": ["21002.98", "24787.98", "31067.48"],
-              "form_total": ["21485.65", "24775.15", "29914.15"],
-              "forecast": ["23194.36", "26779.91", "32381.42"],
+              "form_total": ["22018.93", "25401.43", "30684.73"],
+              "forecast": ["23775.63", "27462.56", "33221.36"],
               "final": false,
               "not_final": ["new_price_not_accepted"]
             }
@@ -1301,11 +1303,11 @@
         {
           "do": "accept",
           "expect": {
-            "lines": {"a1": {"offer": "a1-client", "cost": ["4686.00", "4686.00", "4686.00"], "form_rate": ["37.99", "37.99", "37.99"], "form": ["5014.68", "5014.68", "5014.68"]}},
+            "lines": {"a1": {"offer": "a1-client", "cost": ["4686.00", "4686.00", "4686.00"], "form_rate": ["39.05", "39.05", "39.05"], "form": ["5154.60", "5154.60", "5154.60"]}},
             "totals": {
               "our_cost": ["21002.98", "24787.98", "31067.48"],
-              "form_total": ["21485.65", "24775.15", "29914.15"],
-              "forecast": ["23194.36", "26779.91", "32381.42"],
+              "form_total": ["22018.93", "25401.43", "30684.73"],
+              "forecast": ["23775.63", "27462.56", "33221.36"],
               "final": true,
               "not_final": []
             }
@@ -1328,7 +1330,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1339,11 +1341,11 @@
           "do": "reprice",
           "item": "a4",
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["3162.00", "3963.00", "5151.00"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2955.00", "3705.00", "4815.00"], "form_rate": ["10.84", "13.59", "17.66"], "form": ["3252.00", "4077.00", "5298.00"]}},
             "totals": {
               "our_cost": ["21167.98", "25102.98", "31604.48"],
-              "form_total": ["21662.17", "25111.87", "30488.47"],
-              "forecast": ["23386.77", "27146.94", "33007.43"],
+              "form_total": ["22200.73", "25748.23", "31275.73"],
+              "forecast": ["23973.80", "27840.57", "33865.55"],
               "final": false,
               "not_final": ["new_price_not_accepted"]
             }
@@ -1358,7 +1360,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1373,7 +1375,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1392,11 +1394,11 @@
           "do": "addendum",
           "set": {"/items/a4/quantity": "240.00"},
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["2364.00", "2964.00", "3852.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["2529.60", "3170.40", "4120.80"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2364.00", "2964.00", "3852.00"], "form_rate": ["10.84", "13.59", "17.66"], "form": ["2601.60", "3261.60", "4238.40"]}},
             "totals": {
               "our_cost": ["20576.98", "24361.98", "30641.48"],
-              "form_total": ["21029.77", "24319.27", "29458.27"],
-              "forecast": ["22697.45", "26283.00", "31884.51"],
+              "form_total": ["21550.33", "24932.83", "30216.13"],
+              "forecast": ["23264.86", "26951.78", "32710.58"],
               "final": true,
               "not_final": []
             }
@@ -1419,7 +1421,7 @@
               "our_cost": null,
               "known_cost": ["18212.98", "21397.98", "26789.48"],
               "form_total": null,
-              "priced_subtotal": ["18500.17", "21148.87", "25337.47"],
+              "priced_subtotal": ["18948.73", "21671.23", "25977.73"],
               "forecast": null,
               "final": false,
               "not_final": ["stale_price"]
@@ -1430,11 +1432,11 @@
           "do": "addendum",
           "set": {"/items/a4/quantity": "240"},
           "expect": {
-            "lines": {"a4": {"offer": "a4-book", "cost": ["2364.00", "2964.00", "3852.00"], "form_rate": ["10.54", "13.21", "17.17"], "form": ["2529.60", "3170.40", "4120.80"]}},
+            "lines": {"a4": {"offer": "a4-book", "cost": ["2364.00", "2964.00", "3852.00"], "form_rate": ["10.84", "13.59", "17.66"], "form": ["2601.60", "3261.60", "4238.40"]}},
             "totals": {
               "our_cost": ["20576.98", "24361.98", "30641.48"],
-              "form_total": ["21029.77", "24319.27", "29458.27"],
-              "forecast": ["22697.45", "26283.00", "31884.51"],
+              "form_total": ["21550.33", "24932.83", "30216.13"],
+              "forecast": ["23264.86", "26951.78", "32710.58"],
               "final": true,
               "not_final": []
             }
@@ -1448,7 +1450,7 @@
     {"fault": "Cut extra decimals off", "caught_by": ["job-a", "job-b"]},
     {"fault": "Extend an unrounded form price", "caught_by": ["job-a", "job-b"]},
     {"fault": "Mark up an unrounded lump cost", "caught_by": ["job-b", "paid.book_no"]},
-    {"fault": "Work the form price back from a rounded line cost", "caught_by": ["markup.on_unit_price"]},
+    {"fault": "Mark up the unit price instead of the rounded line cost", "caught_by": ["markup.on_unit_price"]},
     {"fault": "Let the client's number move only the likely column", "caught_by": ["job-a", "job-b"]},
     {"fault": "Pull the client's number into our range", "caught_by": ["job-a", "win.client_below_our_range"]},
     {"fault": "Leave the client's number out of covered", "caught_by": ["job-a", "job-b"]},
@@ -1503,8 +1505,8 @@
     {
       "id": "R2",
       "question": "Does markup go on the rounded line cost or on the unit price?",
-      "used_here": "On the unit price for measured items, because that is what the form asks for. On the rounded cost for lump sums.",
-      "other_reading": "On the rounded cost everywhere, then divide by the quantity."
+      "used_here": "On the rounded cost everywhere, then divide by the quantity the buyer pays for, as freebid.buildup does.",
+      "other_reading": "On the unit price for measured items. This file used that reading before the pay basis rules."
     },
     {"id": "R3", "question": "In date on which day?", "used_here": "Good through valid_until, judged on pricing_date.", "other_reading": "Judged on the day bids close."},
     {

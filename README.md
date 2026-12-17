@@ -155,7 +155,27 @@ them. The same goes for any price that differs from the one the saved state show
 holds with `missing_markup`.
 
 The [pay-basis examples](tests/pay_basis_examples.json) work both rules by hand.
-`freebid.pricing` and `freebid.estimate` do not follow them yet.
+
+All three calculators follow both rules: `freebid.buildup`, `freebid.pricing` and
+`freebid.estimate`. They give the same reasons and round in the same order: the
+line cost, then its markup, then the rate, then each extension. In
+`freebid.pricing` our own measurement is `our_quantity`, and `markup: null` means
+the client gave none. `settings.default_markup` may be left out; if it is given it
+must be `0.10`, or the job is refused with `default_markup_not_ten`. A line held
+there with `missing_pay_basis` still shows its cost. In `freebid.estimate` our own measurement is
+`measured_quantity`, and a bad pay basis holds the line rather than refusing the
+job. The [alignment examples](tests/alignment_examples.json) work these by hand.
+
+In all three, a rate the form would show as $0.00 in any column holds the line
+with `form_rate_rounds_to_zero`. In `freebid.estimate` a line may still go at $0.00
+when its target is $0.00 and every resource on it is a reviewed zero with its
+reason. There `margin_on_sale` is worked on what we expect to be paid, an
+override's review is bound to the line's `pay_basis` and `measured_quantity` as
+well, and a `markup_rate` above 1 is refused with `not_a_fraction`. In
+`freebid.pricing` a blank column in `our_quantity` holds with `missing_quantity`,
+a blank markup column holds a line that needs markup with `missing_markup`, and a
+lump sum measured in its own unit holds with `missing_pay_basis` like any other
+line. The [round 2 examples](tests/alignment_round2_examples.json) work these by hand.
 
 ## Select a rate
 

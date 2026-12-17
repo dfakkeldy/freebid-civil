@@ -147,10 +147,15 @@ class PricingChecks(unittest.TestCase):
             for key in path:
                 target = target[key]
             for field in list(target):
-                with self.subTest(path=path, field=field), self.assertRaises(ValueError):
+                with self.subTest(path=path, field=field):
                     value = target.pop(field)
                     try:
-                        price(job)
+                        if path == ("settings",) and field == "default_markup":
+                            # Left out, the default is 10 percent.
+                            price(job)
+                        else:
+                            with self.assertRaises(ValueError):
+                                price(job)
                     finally:
                         target[field] = value
             target["extra"] = True
@@ -171,12 +176,17 @@ class PricingChecks(unittest.TestCase):
                 ("/items/x/amount", "2"), ("/items/x/pay", "other"),
                 ("/items/x/offers", {}), ("/items/x/offers/0", None),
                 ("/items/x/offers/0/paid_use", True), ("/items/x/offers/0/kind", "other"),
-                ("/items/x/offers/0/range", [None] * 3),
-                ("/items/x/offers/0/range", ["0.001"] * 3)):
+                ("/items/x/offers/0/range", [None] * 3)):
             with self.subTest(field=pointer, value=value), self.assertRaises(ValueError):
                 job = schedule()
                 apply_changes(job, {pointer: value})
                 price(job)
+        # A rate the form shows as $0.00 holds the line, as freebid.buildup does, rather than refusing the job.
+        job = schedule()
+        apply_changes(job, {"/items/x/offers/0/range": ["0.001"] * 3})
+        line = price(job)["lines"]["x"]
+        self.assertEqual(line["held"], "form_rate_rounds_to_zero")
+        self.assertIsNone(line["form"])
         job = schedule()
         job["settings"]["low_bid_line"].update(in_force_from="2040-03-01", in_force_until="2040-02-29")
         with self.assertRaises(ValueError):
@@ -255,7 +265,7 @@ class PricingChecks(unittest.TestCase):
         item["offers"] = [dict(kind="guess", id="proposal", range=["3"] * 3)]
         job["items"] = {"z": item, "y": deepcopy(item), "w": dict(item, quantity="2")}
         job["items"]["a"] = dict(words="Count squares", pay="lump_sum", unit="sum", quantity="1",
-                                 our_quantity=dict(label="INFERRED", range=["2"] * 3),
+                                 our_quantity=dict(label="INFERRED", unit="each", range=["2"] * 3),
                                  offers=[dict(kind="book", id="row", paid_use="yes", range=["4"] * 3)])
         result = reviewed(job)
         self.assertEqual(result["totals"]["widen_order"], ["w", "y", "z", "a"])
@@ -361,6 +371,7 @@ class PricingChecks(unittest.TestCase):
 
     def test_record_measurement_cannot_disappear(self):
         job = schedule()
+        job["items"]["x"]["pay_basis"] = "remeasured"
         record = draft(job["id"], "initial")
         ref = dict(id="drawing", revision="a", page="1")
         record["sources"].append(dict(id="drawing", revision="a", kind="document",
@@ -410,6 +421,7 @@ class PricingChecks(unittest.TestCase):
                                  quantity="1", amount="2500.00")
         job["items"]["x"]["our_quantity"] = dict(range=["1", "1.25", "2"], label="INFERRED",
                                                  note="Includes the extension")
+        job["items"]["x"]["pay_basis"] = "remeasured"
         before = reviewed(job)
         for pointer, value in (("/items/y/amount", "2500"), ("/items/x/quantity", "1.00"),
                                ("/items/x/our_quantity/range", ["1.0", "1.250", "2.000"])):

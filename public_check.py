@@ -17,7 +17,7 @@ EXAMPLES = {
     b"tests/held_examples.json": "5eef59dbed9bbe4d0038e857fd74aa58be283f673bc664fda8733d7660beb860",
     b"tests/book_examples.json": "865f6f4c996e477ec6bb0b35ae3476a9ecb37f75baa149f190fc619481264fa6",
     b"tests/book_combined_examples.json": "aeb167b51a4cd7391424fe26f8fdf7d87bb7a4ff107af41bde0897f35cc70b63",
-    b"tests/pricing_examples.json": "481c583c2909ed2a328f74601cd163f47b1a443d83fa6420aa8c0e8db7f47af1",
+    b"tests/pricing_examples.json": "f66a72e790c98a52ff558d6a3b3dc96a79be0bcb082441eb7946a65450b50401",
     b"tests/room_examples.json": "9c28c8c1ba4e1d5277bf4442c442f7723a45d8ed6cbd3c1b886f91aacd563dd1",
     b"tests/identity_examples.json": "324a5e6a4e377ed52f2fdfefd662669d1a2949a153949474e5f15d1480344e9f",
     b"tests/record_examples.json": "50f1fc1dc38409e8448f4894c63e1e2c2a562bb1ee572d7a35d8125b11f001e4",
@@ -26,6 +26,8 @@ EXAMPLES = {
     b"tests/measure_examples.json": "abe7ddd18843f4ea93eca2929b35976dfc4c6c55df87fb878557f06d05f58ac6",
     b"tests/score_examples.json": "a965f312941405b57c9a866b17265fce0c52aa5e38f55ae49ef25447c22ed2a5",
     b"tests/pay_basis_examples.json": "9434c81ebde06d57821385f27932fc355ac4d8c3cf3b0f776a9f822c92e85189",
+    b"tests/alignment_examples.json": "25307ccd49d1bde925568c5d30bf62e0878ae8b4e4055ccf407a730fd453100b",
+    b"tests/alignment_round2_examples.json": "5fe18cd70870d7cf4d9d4b94d169c69abb08ddc5998d26b607330f624490da70",
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(

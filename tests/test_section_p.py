@@ -334,7 +334,7 @@ class Examples(unittest.TestCase):
             ("zero_production", dict(line, activity=dict(line["activity"], production_per_hour="-1"))),
             ("multiple_fleet_quotes", dict(haul, resources=haul["resources"] +
                                            [dict(haul["resources"][1], id="second")])),
-            ("zero_rate_needs_reason_and_review", dict(line, pay_quantity="1000000")),
+            ("form_rate_rounds_to_zero", dict(line, pay_quantity="1000000")),
         ):
             with self.subTest(reason=reason):
                 result = run(dict(single(changed), billing_terms_confirmed=True))

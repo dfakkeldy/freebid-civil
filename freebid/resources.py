@@ -4,6 +4,8 @@ import re
 from fractions import Fraction
 from math import ceil
 
+from .codec import require
+
 
 class Hold(ValueError):
     """An incomplete or invalid input prevents pricing."""
@@ -46,11 +48,94 @@ def money(value):
     return f"{'-' if value < 0 else ''}{dollars}.{pennies:02d}"
 
 
+# How the buyer pays and what a line divides by. freebid.buildup, freebid.pricing
+# and freebid.estimate all price a line this way.
+
+_PAY_BASES = ("remeasured", "fixed_quantity")
+# The only units that rules/MEASURING.md writes with a figure in them, as people also type them.
+_SUPERSCRIPT_UNITS = {"m²": "m2", "m³": "m3", "m³ loose": "m3 loose"}
+# Overhead and profit when the client gives no markup of their own.
+_DEFAULT_MARKUP = "0.10"
+
+
+def _blank(value):
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _one(value, parse):
+    return None if _blank(value) else parse(value)
+
+
+def _portion(value):
+    fraction = nonnegative(value)
+    require(fraction <= 1, "not_a_fraction")
+    return fraction
+
+
+def _read_columns(values, parse, *, falling=False, inverted="range_inverted"):
+    """Read [low, likely, high] in cost order. A blank column stays None; the others must be in order."""
+    parsed = tuple(_one(v, parse) for v in values)
+    known = [v for v in parsed if v is not None]
+    require(known == sorted(known, reverse=falling), inverted)
+    return parsed
+
+
+def _unit(written):
+    """Read a unit as a person would, so that T, t and t. are the same."""
+    return written and written.casefold().removesuffix(".")
+
+
+def _spelling(written):
+    """Write a unit as rules/MEASURING.md spells it, so that M2., m2 and m² are the same.
+
+    Only comparisons use this. The issued terms keep _unit, so old jobs keep their digest."""
+    unit = _unit(written)
+    return unit and _SUPERSCRIPT_UNITS.get(unit, unit)
+
+
+def _same_unit(written, *others):
+    return written is not None and _spelling(written) in map(_spelling, others)
+
+
+def _read_pay_basis(value, unit, lump=False):
+    """Return remeasured, fixed_quantity or None for a blank. A lump sum is never remeasured."""
+    basis = _one(value, lambda v: v)
+    if not (basis is None or (isinstance(basis, str) and basis in _PAY_BASES)):
+        raise Hold("unknown_pay_basis")
+    if basis == "remeasured" and (lump or _same_unit(unit, "lump sum")):
+        raise Hold("lump_sum_cannot_be_remeasured")
+    return basis
+
+
+def _markup(direct, shared, factor):
+    return cents(Fraction(direct + shared, 100) * factor)
+
+
+def _form(target, quantity):
+    """The form shows a rounded rate, so extend that rate and not the target."""
+    shown = cents(Fraction(target, 100) / quantity)
+    return shown, cents(quantity * Fraction(shown, 100))
+
+
+def _pay_basis_form(target, quantity, divisor, form=_form):
+    """Return the rate, the form's extension and what we expect to be paid.
+
+    The rate is the target over the quantity we expect to be paid for. Unless the
+    line is remeasured that is the form's own quantity, and the two extensions are one.
+    freebid.buildup passes its own form, which its fault checks replace."""
+    shown, paid = form(target, divisor)
+    return shown, paid if divisor == quantity else cents(quantity * Fraction(shown, 100)), paid
+
+
+def _zero_reviewed(resource):
+    """A zero rate stands only with a written reason and a review."""
+    reason = resource.get("zero_rate_reason")
+    return bool(isinstance(reason, str) and reason.strip() and resource.get("zero_rate_reviewed") is True)
+
+
 def rate(resource, field):
     value = nonnegative(resource.get(field))
-    reason = resource.get("zero_rate_reason")
-    if not value and not (isinstance(reason, str) and reason.strip()
-                          and resource.get("zero_rate_reviewed") is True):
+    if not value and not _zero_reviewed(resource):
         raise Hold("zero_rate_needs_reason_and_review")
     return value
 

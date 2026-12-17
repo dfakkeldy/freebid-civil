@@ -1,0 +1,1247 @@
+{
+  "about": {
+    "title": "Round 2 expected answers for aligning freebid.pricing and freebid.estimate with buildup.py",
+    "data": "Synthetic. Every job, client, item, quantity, rate, amount, markup and note is invented. None of these figures are real rates or real tenders.",
+    "currency": "CAD, before tax",
+    "basis": "Worked by hand to the cent and verified against freebid/buildup.py before any Round 2 fixes under freebid/."
+  },
+  "conventions": [
+    "There are no JSON numbers anywhere in this file. Money, quantities and percentages are decimal strings.",
+    "Any column whose form rate rounds to $0.00 holds its line with form_rate_rounds_to_zero, matching buildup.py.",
+    "In freebid.estimate, margin_on_sale and known_contribution use expected paid revenue (divisor x offered_rate), while priced_subtotal and bid_total still sum form extensions (pay_quantity x offered_rate).",
+    "In freebid.estimate, a reviewed override is bound to pay_basis and measured_quantity in addition to pay_quantity, loaded_cost and allocated_indirect (or source_revision).",
+    "Unit text is validated with text(unit, 'unit') (so outer whitespace gives invalid text unit, as in buildup.py) and compared with rules/MEASURING.md spelling (_same_unit: 'Lump Sum.' matches 'lump sum'; 'm2' matches 'm²').",
+    "In freebid.pricing, a lump sum measured in the same unit against printed quantity 1 with no pay_basis holds with missing_pay_basis; a blank measurement column holds with missing_quantity; a blank markup column holds with missing_markup without falling back to the 10% default.",
+    "In freebid.estimate, markup_rate above 1 (100%) is refused with not_a_fraction, as in buildup.py and pricing.py.",
+    "A field omitted from an expected block is not under test in that case."
+  ],
+  "pricing_examples": [
+    {
+      "id": "pricing.form_rate_rounds_to_zero_later_column",
+      "title": "Remeasured item where low rate is $0.01 but likely and high rates round to $0.00 holds with form_rate_rounds_to_zero",
+      "working": "Printed quantity 2 m, remeasured our_quantity [2, 3, 4] m, offer rate [$0.003, $0.003, $0.003], markup [0, 0, 0]. Low cost = round_half_up(2 x $0.003) = $0.006 -> $0.01; likely cost = round_half_up(3 x $0.003) = $0.009 -> $0.01; high cost = round_half_up(4 x $0.003) = $0.012 -> $0.01. Targets = [$0.01, $0.01, $0.01]. Remeasured divisors [2, 3, 4] give form_rate: low $0.01 / 2 = $0.005 -> $0.01; likely $0.01 / 3 = $0.003333... -> $0.00; high $0.01 / 4 = $0.0025 -> $0.00. Because later columns round to $0.00, buildup.py holds the line with form_rate_rounds_to_zero (showing cost [$0.01, $0.01, $0.01], form_rate null, form null, form_less_cost null, form_total null, final false, not_final ['held_line']).",
+      "inputs": {
+        "id": "job-r2-p-zero-later",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0", "0", "0"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Mark painted pegs",
+            "pay": "measured",
+            "quantity": "2",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "our_quantity": {
+              "range": ["2", "3", "4"],
+              "label": "VERIFIED",
+              "note": "Remeasured stake spacing spans 2 to 4 m."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-r2-p-zero-later",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["0.003", "0.003", "0.003"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": "form_rate_rounds_to_zero",
+            "cost": ["0.01", "0.01", "0.01"],
+            "form_rate": null,
+            "form": null,
+            "form_less_cost": null
+          }
+        },
+        "totals": {
+          "known_cost": ["0.01", "0.01", "0.01"],
+          "our_cost": ["0.01", "0.01", "0.01"],
+          "priced_subtotal": ["0.00", "0.00", "0.00"],
+          "form_total": null,
+          "forecast": null,
+          "below_cost": [],
+          "markup_source": "client",
+          "final": false,
+          "not_final": ["held_line"]
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.form_rate_rounds_to_zero_all_columns",
+      "title": "Item whose form rate rounds to $0.00 in all columns holds with form_rate_rounds_to_zero while sibling prices",
+      "working": "Markup [0, 0, 0]. Item p1: printed 100 m at $0.003 -> cost = 100 x $0.003 = $0.30, target = $0.30, form_rate = $0.30 / 100 = $0.003 -> $0.00 in all three columns. Holds with form_rate_rounds_to_zero (showing cost $0.30, form_rate null, form null) instead of raising zero_rate. Neighbour p2: 10 each at $25.00 -> cost $250.00, form_rate $25.00, form $250.00, form_less_cost $0.00. Totals: known_cost = our_cost = $250.30, priced_subtotal = $250.00, form_total null, forecast null, final false, not_final ['held_line'].",
+      "inputs": {
+        "id": "job-r2-p-zero-all",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0", "0", "0"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Mark tiny chalk dots",
+            "pay": "measured",
+            "quantity": "100",
+            "unit": "m",
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-r2-p-zero-all",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["0.003", "0.003", "0.003"]
+              }
+            ]
+          },
+          "p2": {
+            "words": "Set cedar marker posts",
+            "pay": "measured",
+            "quantity": "10",
+            "unit": "each",
+            "offers": [
+              {
+                "id": "p2-client",
+                "kind": "client_job",
+                "job": "job-r2-p-zero-all",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["25.00", "25.00", "25.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": "form_rate_rounds_to_zero",
+            "cost": ["0.30", "0.30", "0.30"],
+            "form_rate": null,
+            "form": null,
+            "form_less_cost": null
+          },
+          "p2": {
+            "offer": "p2-client",
+            "held": null,
+            "cost": ["250.00", "250.00", "250.00"],
+            "form_rate": ["25.00", "25.00", "25.00"],
+            "form": ["250.00", "250.00", "250.00"],
+            "form_less_cost": ["0.00", "0.00", "0.00"]
+          }
+        },
+        "totals": {
+          "known_cost": ["250.30", "250.30", "250.30"],
+          "our_cost": ["250.30", "250.30", "250.30"],
+          "priced_subtotal": ["250.00", "250.00", "250.00"],
+          "form_total": null,
+          "forecast": null,
+          "below_cost": [],
+          "markup_source": "client",
+          "final": false,
+          "not_final": ["held_line"]
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.lump_sum_measured_12_no_pay_basis",
+      "title": "Lump sum measured at 12 in lump sum against printed 1 with no pay_basis holds with missing_pay_basis",
+      "working": "Item p1 is pay lump_sum, printed quantity 1, unit 'lump sum', with our_quantity 12 in the same unit 'lump sum' and no pay_basis. Cost = 12 x $100.00 = $1,200.00 in every column. Because our measurement is in the same unit as the form and differs from printed 1 with no pay_basis, buildup.py holds with missing_pay_basis while still showing cost [$1,200.00, $1,200.00, $1,200.00] and withholding form_rate, form and form_less_cost. Totals: known_cost = our_cost = $1,200.00, priced_subtotal = $0.00, form_total null, forecast null, final false, not_final ['held_line'].",
+      "inputs": {
+        "id": "job-r2-p-lump-12",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.10", "0.10", "0.10"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Build model shed",
+            "pay": "lump_sum",
+            "quantity": "1",
+            "unit": "lump sum",
+            "our_quantity": {
+              "unit": "lump sum",
+              "range": ["12", "12", "12"],
+              "label": "VERIFIED"
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-r2-p-lump-12",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["100.00", "100.00", "100.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": "missing_pay_basis",
+            "cost": ["1200.00", "1200.00", "1200.00"],
+            "form_rate": null,
+            "form": null,
+            "form_less_cost": null
+          }
+        },
+        "totals": {
+          "known_cost": ["1200.00", "1200.00", "1200.00"],
+          "our_cost": ["1200.00", "1200.00", "1200.00"],
+          "priced_subtotal": ["0.00", "0.00", "0.00"],
+          "form_total": null,
+          "forecast": null,
+          "below_cost": [],
+          "markup_source": "client",
+          "final": false,
+          "not_final": ["held_line"]
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.unit_m2_matches_superscript",
+      "title": "Measured item with unit m2 and our_quantity unit m² treats them as one unit",
+      "working": "Printed 100 m2, our_quantity 120 m², remeasured, offer $10.00, client markup 10%. Under buildup.py and rules/MEASURING.md rule 14, m2 and m² are the same unit. Cost = 120 x $10.00 = $1,200.00. Markup = $1,200.00 x 0.10 = $120.00. Target = $1,320.00. Remeasured divisor 120 gives form_rate = $1,320.00 / 120 = $11.00. Form extension = printed 100 x $11.00 = $1,100.00. form_less_cost = $1,100.00 - $1,200.00 = -$100.00 (below_cost ['p1']). Matches buildup.py.",
+      "inputs": {
+        "id": "job-r2-p-m2",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.10", "0.10", "0.10"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Pave model pad",
+            "pay": "measured",
+            "quantity": "100",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "our_quantity": {
+              "unit": "m²",
+              "range": ["120", "120", "120"],
+              "label": "VERIFIED",
+              "note": "Measured pad area is 120 m²."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-r2-p-m2",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["10.00", "10.00", "10.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": null,
+            "cost": ["1200.00", "1200.00", "1200.00"],
+            "form_rate": ["11.00", "11.00", "11.00"],
+            "form": ["1100.00", "1100.00", "1100.00"],
+            "form_less_cost": ["-100.00", "-100.00", "-100.00"]
+          }
+        },
+        "totals": {
+          "our_cost": ["1200.00", "1200.00", "1200.00"],
+          "form_total": ["1100.00", "1100.00", "1100.00"],
+          "forecast": ["1100.00", "1100.00", "1100.00"],
+          "below_cost": ["p1"],
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.blank_measurement_column_holds",
+      "title": "Blank column in our_quantity.range holds with missing_quantity while sibling still prices",
+      "working": "Client markup 10%. Item p1 has our_quantity.range ['80', null, '120'] with pay_basis remeasured. Instead of raising missing_amount, buildup.py holds p1 with missing_quantity (cost null, form_rate null, form null, form_less_cost null). Neighbour p2 (10 each at $20.00) still prices: cost = $200.00, 10% markup = $20.00, target = $220.00, form_rate = $22.00, form = $220.00, form_less_cost = $20.00. Totals: known_cost = $200.00, our_cost null (p1 cost unknown), priced_subtotal = $220.00, form_total null, forecast null, final false, not_final ['held_line'].",
+      "inputs": {
+        "id": "job-r2-p-blank-qty",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.10", "0.10", "0.10"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Pave model pad",
+            "pay": "measured",
+            "quantity": "100",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "our_quantity": {
+              "range": ["80", null, "120"],
+              "label": "INFERRED",
+              "note": "Likely column still waiting on survey."
+            },
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-r2-p-blank-qty",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["10.00", "10.00", "10.00"]
+              }
+            ]
+          },
+          "p2": {
+            "words": "Set cedar marker posts",
+            "pay": "measured",
+            "quantity": "10",
+            "unit": "each",
+            "offers": [
+              {
+                "id": "p2-client",
+                "kind": "client_job",
+                "job": "job-r2-p-blank-qty",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["20.00", "20.00", "20.00"]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "held": "missing_quantity",
+            "cost": null,
+            "form_rate": null,
+            "form": null,
+            "form_less_cost": null
+          },
+          "p2": {
+            "offer": "p2-client",
+            "held": null,
+            "cost": ["200.00", "200.00", "200.00"],
+            "form_rate": ["22.00", "22.00", "22.00"],
+            "form": ["220.00", "220.00", "220.00"],
+            "form_less_cost": ["20.00", "20.00", "20.00"]
+          }
+        },
+        "totals": {
+          "known_cost": ["200.00", "200.00", "200.00"],
+          "our_cost": null,
+          "priced_subtotal": ["220.00", "220.00", "220.00"],
+          "form_total": null,
+          "forecast": null,
+          "below_cost": [],
+          "markup_source": "client",
+          "final": false,
+          "not_final": ["held_line"]
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "pricing.blank_markup_column_holds",
+      "title": "Blank column in markup holds cost-based line with missing_markup without defaulting to 10%",
+      "working": "Job markup is ['0.05', null, '0.15']. As in buildup.py, a partly blank client markup list does not raise missing_amount and does not fall back to the 10% default: markup_source is 'client' and warnings is []. Item p1 (100 m2 at $10.00, all_in false) shows known cost $1,000.00 and holds with missing_markup (form_rate null, form null, form_less_cost null). Fixed sum p2 ($500.00) needs no markup and still prices at $500.00. Totals: known_cost = our_cost = $1,500.00, priced_subtotal = $500.00, form_total null, forecast null, final false, not_final ['held_line'].",
+      "inputs": {
+        "id": "job-r2-p-blank-markup",
+        "client": "client-maple",
+        "paid": false,
+        "kind": "civil",
+        "whole_job": false,
+        "pricing_date": "2034-06-15",
+        "saved_rate_max_age_days": null,
+        "markup": ["0.05", null, "0.15"],
+        "settings": {
+          "low_bid_line": {
+            "rate": "0.08",
+            "in_force_from": "2034-01-01",
+            "in_force_until": null,
+            "cover_must_exceed": "0.6"
+          },
+          "range_limits": {
+            "low_at_most": "0.90",
+            "high_at_least": "1.15"
+          }
+        },
+        "items": {
+          "p1": {
+            "words": "Pave model pad",
+            "pay": "measured",
+            "quantity": "100",
+            "unit": "m2",
+            "offers": [
+              {
+                "id": "p1-client",
+                "kind": "client_job",
+                "job": "job-r2-p-blank-markup",
+                "client": "client-maple",
+                "all_in": false,
+                "range": ["10.00", "10.00", "10.00"]
+              }
+            ]
+          },
+          "p2": {
+            "words": "Buyer permit allowance",
+            "pay": "fixed_sum",
+            "quantity": "1",
+            "unit": "sum",
+            "amount": "500.00"
+          }
+        }
+      },
+      "expected": {
+        "lines": {
+          "p1": {
+            "offer": "p1-client",
+            "held": "missing_markup",
+            "cost": ["1000.00", "1000.00", "1000.00"],
+            "form_rate": null,
+            "form": null,
+            "form_less_cost": null
+          },
+          "p2": {
+            "held": null,
+            "cost": ["500.00", "500.00", "500.00"],
+            "form_rate": ["500.00", "500.00", "500.00"],
+            "form": ["500.00", "500.00", "500.00"],
+            "form_less_cost": ["0.00", "0.00", "0.00"]
+          }
+        },
+        "totals": {
+          "known_cost": ["1500.00", "1500.00", "1500.00"],
+          "our_cost": ["1500.00", "1500.00", "1500.00"],
+          "priced_subtotal": ["500.00", "500.00", "500.00"],
+          "form_total": null,
+          "forecast": null,
+          "below_cost": [],
+          "markup_source": "client",
+          "final": false,
+          "not_final": ["held_line"]
+        },
+        "warnings": []
+      }
+    }
+  ],
+  "estimate_examples": [
+    {
+      "id": "estimate.form_rate_rounds_to_zero_tiny_cost",
+      "title": "Three units at $0.001 round cost and rate to $0.00 and hold with form_rate_rounds_to_zero",
+      "working": "Three units at $0.001, indirect pool $0.00, markup 0%. Component cost = round_half_up(3 x $0.001) = round_half_up($0.003) = $0.00. direct_cost = $0.00, loaded_cost = $0.00, markup = $0.00, pricing_target = $0.00. rate_before_rounding = 0/3 = 0 -> computed_rate = $0.00. As in buildup.py, a form rate that rounds to $0.00 must hold with form_rate_rounds_to_zero (offered_rate null, extension null, bid_total null), never price at $0.00.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0",
+        "lines": [
+          {
+            "allocation_id": "tiny-1",
+            "pay_quantity": "3",
+            "unit": "m",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "mat",
+                "kind": "unit_cost",
+                "quantity": "3",
+                "rate": "0.001"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "tiny-1",
+            "status": "held",
+            "direct_cost": "0.00",
+            "allocated_indirect": "0.00",
+            "loaded_cost": "0.00",
+            "markup": "0.00",
+            "pricing_target": "0.00",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "0.00",
+          "bid_total": null,
+          "direct_cost": "0.00",
+          "known_contribution": null,
+          "margin_on_sale": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "tiny-1",
+            "reason": "form_rate_rounds_to_zero"
+          }
+        ],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "form_rate_rounds_to_zero",
+        "held_line": "tiny-1"
+      }
+    },
+    {
+      "id": "estimate.form_rate_rounds_to_zero_remeasured",
+      "title": "Positive $0.01 target divided by remeasured quantity 4 rounds rate to $0.00 and holds with form_rate_rounds_to_zero",
+      "working": "Printed quantity 2 m, measured_quantity 4 m, pay_basis remeasured, unit_cost 4 at $0.003, indirect pool $0.00, markup 0%. Component cost = round_half_up(4 x $0.003) = round_half_up($0.012) = $0.01. direct_cost = $0.01, loaded_cost = $0.01, markup = $0.00, pricing_target = $0.01. Remeasured divisor 4 gives rate_before_rounding = 0.01 / 4 = 1/400 ($0.0025) -> computed_rate = $0.00. Holds with form_rate_rounds_to_zero (matching buildup.py, not zero_rate_needs_reason_and_review).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0",
+        "lines": [
+          {
+            "allocation_id": "tiny-rem",
+            "pay_quantity": "2",
+            "measured_quantity": "4",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "mat",
+                "kind": "unit_cost",
+                "quantity": "4",
+                "rate": "0.003"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "tiny-rem",
+            "status": "held",
+            "direct_cost": "0.01",
+            "allocated_indirect": "0.00",
+            "loaded_cost": "0.01",
+            "markup": "0.00",
+            "pricing_target": "0.01",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "0.00",
+          "bid_total": null,
+          "direct_cost": "0.01",
+          "known_contribution": null,
+          "margin_on_sale": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "tiny-rem",
+            "reason": "form_rate_rounds_to_zero"
+          }
+        ],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "form_rate_rounds_to_zero",
+        "held_line": "tiny-rem"
+      }
+    },
+    {
+      "id": "estimate.remeasured_margin_on_paid_revenue",
+      "title": "Remeasured line ($100 cost, 10% markup, 10 printed, 100 measured) computes margin_on_sale 1/11 on paid revenue $110",
+      "working": "Direct cost = $100.00, indirect pool = $0.00, loaded_cost = $100.00. Client 10% markup = $10.00, pricing_target = $110.00. Remeasured divisor = measured_quantity 100: rate_before_rounding = 110.00 / 100 = 11/10 -> offered_rate = $1.10. Form extension = printed 10 x $1.10 = $11.00 (priced_subtotal = bid_total = $11.00, matching buildup.py form_total $11.00). Expected paid revenue = measured 100 x $1.10 = $110.00. Variance = $110.00 - $110.00 = $0.00. Contribution = $110.00 - $100.00 = $10.00 (known_contribution = $10.00, matching buildup.py). margin_on_sale = $10.00 / $110.00 = 1/11 (not $10.00 / $11.00 = 10/11).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "trench-1",
+            "pay_quantity": "10",
+            "measured_quantity": "100",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "trench-1",
+            "status": "priced",
+            "direct_cost": "100.00",
+            "allocated_indirect": "0.00",
+            "loaded_cost": "100.00",
+            "markup": "10.00",
+            "pricing_target": "110.00",
+            "rate_before_rounding": "11/10",
+            "offered_rate": "1.10",
+            "extension": "11.00",
+            "variance": "0.00",
+            "contribution": "10.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "100.00",
+          "priced_subtotal": "11.00",
+          "bid_total": "11.00",
+          "known_contribution": "10.00",
+          "margin_on_sale": "1/11",
+          "margin_label": "margin on sale",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.remeasured_margin_mixed_job",
+      "title": "Two-line job combining one remeasured line and one fixed-quantity line sums expected paid revenue for margin_on_sale",
+      "working": "Indirect pool $0.00, client 10% markup. Line trench-1 (remeasured, 10 printed, 100 measured, $100.00 direct): markup $10.00, target $110.00, rate $1.10, form extension $11.00, expected paid $110.00, contribution $10.00. Line kerb-2 (fixed_quantity, 20 printed, $200.00 direct): markup $20.00, target $220.00, rate $11.00, form extension $220.00, expected paid $220.00, contribution $20.00. Totals: direct_cost = $300.00, priced_subtotal = bid_total = $11.00 + $220.00 = $231.00, known_contribution = $10.00 + $20.00 = $30.00, total expected paid revenue = $110.00 + $220.00 = $330.00, margin_on_sale = $30.00 / $330.00 = 1/11 (not $30.00 / $231.00 = 10/77).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "trench-1",
+            "pay_quantity": "10",
+            "measured_quantity": "100",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ]
+          },
+          {
+            "allocation_id": "kerb-2",
+            "pay_quantity": "20",
+            "unit": "m",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "kerb",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "200.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "trench-1",
+            "status": "priced",
+            "direct_cost": "100.00",
+            "loaded_cost": "100.00",
+            "markup": "10.00",
+            "pricing_target": "110.00",
+            "offered_rate": "1.10",
+            "extension": "11.00",
+            "variance": "0.00",
+            "contribution": "10.00"
+          },
+          {
+            "allocation_id": "kerb-2",
+            "status": "priced",
+            "direct_cost": "200.00",
+            "loaded_cost": "200.00",
+            "markup": "20.00",
+            "pricing_target": "220.00",
+            "offered_rate": "11.00",
+            "extension": "220.00",
+            "variance": "0.00",
+            "contribution": "20.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "300.00",
+          "priced_subtotal": "231.00",
+          "bid_total": "231.00",
+          "known_contribution": "30.00",
+          "margin_on_sale": "1/11",
+          "margin_label": "margin on sale",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.stale_override_missing_pay_basis_binding",
+      "title": "Reviewed $1.10 override not bound to pay_basis or measured_quantity is withdrawn when line is remeasured",
+      "working": "100 m printed, 10 m measured, pay_basis remeasured, $100.00 direct cost, $0.00 indirect, 10% markup ($10.00), target $110.00. Computed rate = $110.00 / 10 = $11.00, computed_extension = $1,100.00. The reviewed $1.10 override's bound_to omits pay_basis and measured_quantity (only pay_quantity, loaded_cost and allocated_indirect). Because pay_basis and measured_quantity must be part of what an override review is bound to, this old review cannot stand on a remeasured line and must be withdrawn as stale_override. If $1.10 were kept: form extension = 100 x $1.10 = $110.00, expected paid revenue = 10 x $1.10 = $11.00, contribution_at_new_cost = $11.00 - $100.00 = -$89.00, so loss_if_kept = $89.00.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "ov-0",
+            "pay_quantity": "100",
+            "measured_quantity": "10",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ],
+            "override": {
+              "offered_rate": "1.10",
+              "reason": "Reviewed before pay_basis and measured_quantity were bound",
+              "reviewed": true,
+              "bound_to": {
+                "pay_quantity": "100",
+                "loaded_cost": "100.00",
+                "allocated_indirect": "0.00"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "ov-0",
+            "status": "held",
+            "direct_cost": "100.00",
+            "allocated_indirect": "0.00",
+            "loaded_cost": "100.00",
+            "markup": "10.00",
+            "pricing_target": "110.00",
+            "rate_before_rounding": "11",
+            "computed_rate": "11.00",
+            "computed_extension": "1100.00",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null,
+            "withdrawn_offer": {
+              "offered_rate": "1.10",
+              "extension": "110.00",
+              "contribution_at_new_cost": "-89.00"
+            }
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "0.00",
+          "bid_total": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "ov-0",
+            "reason": "stale_override",
+            "loss_if_kept": "89.00"
+          }
+        ],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "stale_override",
+        "held_line": "ov-0"
+      }
+    },
+    {
+      "id": "estimate.stale_override_pay_basis_changed",
+      "title": "Reviewed $1.10 override bound to fixed_quantity becomes stale_override when pay_basis switches to remeasured",
+      "working": "100 m printed, 10 m measured, $100.00 direct cost, $0.00 indirect, 10% markup ($10.00), target $110.00. Under remeasured, divisor is 10 so computed_rate = $110.00 / 10 = $11.00 and computed_extension = 100 x $11.00 = $1,100.00. The reviewed $1.10 override was bound to pay_basis 'fixed_quantity', which no longer matches 'remeasured'. It must be withdrawn as stale_override. If $1.10 were kept: form extension = 100 x $1.10 = $110.00; expected paid revenue = 10 x $1.10 = $11.00; contribution_at_new_cost = $11.00 - $100.00 = -$89.00, so loss_if_kept = $89.00. Line holds with offered_rate null, extension null, bid_total null.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "ov-1",
+            "pay_quantity": "100",
+            "measured_quantity": "10",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ],
+            "override": {
+              "offered_rate": "1.10",
+              "reason": "Reviewed under fixed quantity",
+              "reviewed": true,
+              "bound_to": {
+                "pay_quantity": "100",
+                "loaded_cost": "100.00",
+                "allocated_indirect": "0.00",
+                "pay_basis": "fixed_quantity",
+                "measured_quantity": "10"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "ov-1",
+            "status": "held",
+            "direct_cost": "100.00",
+            "allocated_indirect": "0.00",
+            "loaded_cost": "100.00",
+            "markup": "10.00",
+            "pricing_target": "110.00",
+            "rate_before_rounding": "11",
+            "computed_rate": "11.00",
+            "computed_extension": "1100.00",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null,
+            "withdrawn_offer": {
+              "offered_rate": "1.10",
+              "extension": "110.00",
+              "contribution_at_new_cost": "-89.00"
+            }
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "0.00",
+          "bid_total": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "ov-1",
+            "reason": "stale_override",
+            "loss_if_kept": "89.00"
+          }
+        ],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "stale_override",
+        "held_line": "ov-1"
+      }
+    },
+    {
+      "id": "estimate.stale_override_measured_quantity_changed",
+      "title": "Reviewed $11.00 override bound to measured_quantity 10 becomes stale_override when measured_quantity changes to 20",
+      "working": "100 m printed, 20 m measured, pay_basis remeasured, $100.00 direct cost, $0.00 indirect, 10% markup ($10.00), target $110.00. Under remeasured with divisor 20: rate_before_rounding = 110.00 / 20 = 11/2 ($5.50), computed_rate = $5.50, computed_extension = 100 x $5.50 = $550.00. The reviewed $11.00 override was bound to measured_quantity 10, which no longer matches 20. Withdrawn as stale_override. If $11.00 were kept: form extension = 100 x $11.00 = $1,100.00; expected paid revenue = 20 x $11.00 = $220.00; contribution_at_new_cost = $220.00 - $100.00 = $120.00 (no loss_if_kept).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "ov-2",
+            "pay_quantity": "100",
+            "measured_quantity": "20",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ],
+            "override": {
+              "offered_rate": "11.00",
+              "reason": "Reviewed at 10 m measured",
+              "reviewed": true,
+              "bound_to": {
+                "pay_quantity": "100",
+                "loaded_cost": "100.00",
+                "allocated_indirect": "0.00",
+                "pay_basis": "remeasured",
+                "measured_quantity": "10"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "ov-2",
+            "status": "held",
+            "direct_cost": "100.00",
+            "allocated_indirect": "0.00",
+            "loaded_cost": "100.00",
+            "markup": "10.00",
+            "pricing_target": "110.00",
+            "rate_before_rounding": "11/2",
+            "computed_rate": "5.50",
+            "computed_extension": "550.00",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null,
+            "withdrawn_offer": {
+              "offered_rate": "11.00",
+              "extension": "1100.00",
+              "contribution_at_new_cost": "120.00"
+            }
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "0.00",
+          "bid_total": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "ov-2",
+            "reason": "stale_override"
+          }
+        ],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "stale_override",
+        "held_line": "ov-2"
+      }
+    },
+    {
+      "id": "estimate.reviewed_override_bound_to_pay_basis_and_measured",
+      "title": "Reviewed override whose bound_to matches current pay_basis and measured_quantity prices cleanly",
+      "working": "100 m printed, 10 m measured, pay_basis remeasured, $100.00 direct cost, $0.00 indirect, 10% markup ($10.00), target $110.00. Computed rate = $11.00. Reviewed override $11.50 matches pay_quantity 100, loaded_cost $100.00, allocated_indirect $0.00, pay_basis 'remeasured' and measured_quantity 10. Offered rate = $11.50; form extension = 100 x $11.50 = $1,150.00; expected paid revenue = 10 x $11.50 = $115.00; variance = $115.00 - $110.00 = $5.00; contribution = $115.00 - $100.00 = $15.00; margin_on_sale = $15.00 / $115.00 = 3/23. Signoffs: override_review and variance_signature $5.00.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "ov-3",
+            "pay_quantity": "100",
+            "measured_quantity": "10",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ],
+            "override": {
+              "offered_rate": "11.50",
+              "reason": "Reviewed at 10 m remeasured",
+              "reviewed": true,
+              "bound_to": {
+                "pay_quantity": "100",
+                "loaded_cost": "100.00",
+                "allocated_indirect": "0.00",
+                "pay_basis": "remeasured",
+                "measured_quantity": "10"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "ov-3",
+            "status": "priced",
+            "direct_cost": "100.00",
+            "allocated_indirect": "0.00",
+            "loaded_cost": "100.00",
+            "markup": "10.00",
+            "pricing_target": "110.00",
+            "computed_rate": "11.00",
+            "computed_extension": "1100.00",
+            "offered_rate": "11.50",
+            "extension": "1150.00",
+            "variance": "5.00",
+            "contribution": "15.00"
+          }
+        ],
+        "totals": {
+          "direct_cost": "100.00",
+          "priced_subtotal": "1150.00",
+          "bid_total": "1150.00",
+          "known_contribution": "15.00",
+          "margin_on_sale": "3/23",
+          "margin_label": "margin on sale",
+          "markup_source": "client"
+        },
+        "holds": [],
+        "signoffs": [
+          {
+            "type": "override_review",
+            "line": "ov-3"
+          },
+          {
+            "type": "variance_signature",
+            "line": "ov-3",
+            "amount": "5.00"
+          }
+        ],
+        "warnings": [],
+        "job_status": "priced"
+      }
+    },
+    {
+      "id": "estimate.lump_sum_spelled_quantity_two",
+      "title": "Lump-sum unit spelled 'Lump Sum.' with pay_quantity 2 holds with lump_sum_quantity_must_be_one",
+      "working": "Line ls-1 has unit 'Lump Sum.' and pay_quantity 2. Under buildup.py (_same_unit) and rules/MEASURING.md rule 14, 'Lump Sum.' is the lump-sum unit, so pay_quantity 2 cannot be priced and holds with lump_sum_quantity_must_be_one (offered_rate null, extension null, bid_total null).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "ls-1",
+            "pay_quantity": "2",
+            "unit": "Lump Sum.",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "ls-1",
+            "status": "held",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "0.00",
+          "bid_total": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "ls-1",
+            "reason": "lump_sum_quantity_must_be_one"
+          }
+        ],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "lump_sum_quantity_must_be_one",
+        "held_line": "ls-1"
+      }
+    },
+    {
+      "id": "estimate.lump_sum_outer_spaces_rejected",
+      "title": "Unit ' lump sum ' with outer whitespace holds with invalid text unit, matching buildup.py",
+      "working": "Line ls-2 has unit ' lump sum ' (with leading and trailing spaces), pay_quantity 1, pay_basis remeasured. In buildup.py and pricing.py, text(unit, 'unit') rejects any non-blank unit with outer whitespace as 'invalid text unit' before unit comparison. Pinning buildup.py's behaviour: estimate.py holds ls-2 with reason 'invalid text unit' (offered_rate null, extension null, bid_total null).",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "0.10",
+        "lines": [
+          {
+            "allocation_id": "ls-2",
+            "pay_quantity": "1",
+            "unit": " lump sum ",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "1",
+                "rate": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "allocation_id": "ls-2",
+            "status": "held",
+            "offered_rate": null,
+            "extension": null,
+            "contribution": null
+          }
+        ],
+        "totals": {
+          "priced_subtotal": "0.00",
+          "bid_total": null,
+          "markup_source": "client"
+        },
+        "holds": [
+          {
+            "line": "ls-2",
+            "reason": "invalid text unit"
+          }
+        ],
+        "signoffs": [],
+        "warnings": [],
+        "job_status": "held",
+        "reason": "invalid text unit",
+        "held_line": "ls-2"
+      }
+    }
+  ],
+  "estimate_refusals": [
+    {
+      "id": "estimate.markup_over_one_hundred_percent",
+      "title": "Estimate markup_rate '1.5' (over 100%) is refused with not_a_fraction",
+      "working": "Spec sets markup_rate to '1.5' (150%) on a 10 m x $10.00 = $100.00 line. Both buildup.py and pricing.py validate markup through _portion (0 <= markup <= 1) and refuse '1.5' with ValueError('not_a_fraction'). estimate.calculate() must refuse '1.5' with not_a_fraction instead of pricing at $250.00.",
+      "inputs": {
+        "indirect_pool": "0.00",
+        "markup_rate": "1.5",
+        "lines": [
+          {
+            "allocation_id": "mk-1",
+            "pay_quantity": "10",
+            "unit": "m",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "work",
+                "kind": "unit_cost",
+                "quantity": "10",
+                "rate": "10.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rejected": "not_a_fraction"
+      }
+    }
+  ]
+}
