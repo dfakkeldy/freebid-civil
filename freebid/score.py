@@ -6,7 +6,7 @@ tolerance. For keys ending in /open, only presence is compared and a person
 reads the runs' words. Such a row is "open_present" and, like any row a person
 must read, it keeps the job from passing. A number copied from the buyer's
 printed list is never a measurement.
-The omit list and the reference set are inputs: no job data lives here.
+Omission reasons and references are inputs: no job data lives here.
 
     python3 -m freebid.score RUN.json RUN.json ... [--omit FILE] [--reference FILE] [--tolerance T]
 
@@ -97,16 +97,25 @@ def _printed(entries):
     return given.pop() if len(given) == 1 else "differs"
 
 
-def _row(key, entries, run_count, tolerance):
+def _row(key, entries, names, tolerance):
     units = sorted({entry["unit"] for entry in entries})
     row = {"item": key, "units": units, "printed": _printed(entries)}
     if key.endswith("/open"):
-        row["status"] = "open_present" if len(entries) == run_count else "missing"
+        if len(entries) < len(names):
+            row["status"] = "missing"
+            return row
+        row["status"] = "open_present"
+        row["runs"] = {}
+        for name, entry in zip(names, entries):
+            detail = {"words": entry["words"]}
+            if _filled(entry["sum"]):
+                detail["sum"] = entry["sum"]
+            row["runs"][name] = detail
         return row
     unmeasured = [_unmeasured(entry) for entry in entries]
     if len(units) > 1:
         row["status"] = "unit_differs"
-    elif len(entries) < run_count:
+    elif len(entries) < len(names):
         row["status"] = "missing"
     elif all(unmeasured):
         row["status"] = "printed_only" if row["printed"] is not None else "unresolved_all"
@@ -139,7 +148,7 @@ def _against_reference(entries, wanted, tolerance):
             "worst_difference": worst["difference"]}
 
 
-def score(runs, omit=(), reference=None, tolerance="0.02"):
+def score(runs, omit=None, reference=None, tolerance="0.02"):
     """Compare separate runs item by item. Never averages them."""
     _require(isinstance(runs, list) and len(runs) >= 2, "too_few_runs")
     for run in runs:
@@ -149,9 +158,12 @@ def score(runs, omit=(), reference=None, tolerance="0.02"):
     names = [run["run"] for run in runs]
     _require(all(_filled(name) for name in names) and len(set(names)) == len(names),
              "duplicate_run")
-    _require(isinstance(omit, (list, tuple)), "missing_field")
-    for key in omit:
+    if omit is None:
+        omit = {}
+    _require(isinstance(omit, dict), "missing_field")
+    for key, reason in omit.items():
         _require(_filled(key), "bad_choice")
+        _require(_filled(reason), "missing_reason")
     if reference is not None:
         _check_reference(reference)
     _require(_number(tolerance) >= 0, "not_positive")
@@ -165,7 +177,7 @@ def score(runs, omit=(), reference=None, tolerance="0.02"):
     rows = []
     for key in seen["union"]:
         entries = [items[key] for items in kept if key in items]
-        row = _row(key, entries, len(runs), tolerance)
+        row = _row(key, entries, names, tolerance)
         if reference is not None and row["status"] in ("agree", "differs"):
             row["reference"] = _against_reference(entries, reference.get(key), tolerance)
         rows.append(row)
@@ -182,8 +194,11 @@ def score(runs, omit=(), reference=None, tolerance="0.02"):
         "rows": rows,
         "coverage": covered,
         "open_rows": sum(row["status"] in OPEN for row in rows),
+        "omitted": dict(sorted(omit.items())),
         "omitted_absent": sorted(dropped - everywhere),
-        "reference_unused": sorted(set(reference or ()) - set(seen["union"])),
+        "reference_unused": sorted(set(reference or ()) - {
+            key for key in seen["union"] if not key.endswith("/open")
+        }),
     }
 
 
@@ -196,14 +211,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m freebid.score",
                                      description="Score separate measuring runs of one job.")
     parser.add_argument("runs", nargs="+", metavar="RUN.json")
-    parser.add_argument("--omit", metavar="FILE", help="JSON list of item keys to leave out")
+    parser.add_argument("--omit", metavar="FILE", help="JSON object mapping each omitted item to a reason")
     parser.add_argument("--reference", metavar="FILE",
                         help='JSON object {item: {"quantity": text, "unit": text}}')
     parser.add_argument("--tolerance", default="0.02")
     args = parser.parse_args(argv)
     try:
         runs = [_load(path) for path in args.runs]
-        omit = _load(args.omit) if args.omit is not None else ()
+        omit = _load(args.omit) if args.omit is not None else {}
+        _require(isinstance(omit, dict), "missing_field")
         reference = None
         if args.reference is not None:
             reference = _load(args.reference)

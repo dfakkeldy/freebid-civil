@@ -25,7 +25,7 @@ def runs_of(case_id):
 class ExpectedAnswers(unittest.TestCase):
     def test_expected_file_unchanged(self):
         self.assertEqual(hashlib.sha256(FIXTURE).hexdigest(),
-                         "938aae21b5e32587be559e68903477c484cf9350922d7510d4f4090ab267dfea")
+                         "61bfaf6cde7eed0936fbc6969143df386bfbe77f1cbbfb27311ea388dbc5da39")
 
     def test_every_case(self):
         for case in DATA["cases"]:
@@ -61,7 +61,7 @@ class Rulings(unittest.TestCase):
     def test_duplicate_is_checked_before_omit(self):
         runs = runs_of("sc31")
         with self.assertRaises(MeasureError) as caught:
-            score(runs, omit=["1.1"])
+            score(runs, omit={"1.1": "Checked separately"})
         self.assertEqual(caught.exception.code, "duplicate_item")
 
     def test_missing_field_beats_job_differs(self):
@@ -82,7 +82,7 @@ class Rulings(unittest.TestCase):
 
     def test_bad_tolerance_is_refused_even_with_no_rows(self):
         with self.assertRaises(MeasureError) as caught:
-            score(runs_of("sc16"), omit=["1.1"], tolerance="two")
+            score(runs_of("sc16"), omit={"1.1": "Checked separately"}, tolerance="two")
         self.assertEqual(caught.exception.code, "bad_number")
 
     def test_bad_kind_is_refused(self):
@@ -169,7 +169,7 @@ class Rulings(unittest.TestCase):
         self.assert_code(runs, "not_positive")
         runs = runs_of("sc13")
         runs[0]["items"][-1]["quantity"] = "-10"
-        self.assert_code(runs, "not_positive", omit=["2.1"])
+        self.assert_code(runs, "not_positive", omit={"2.1": "Checked separately"})
         # And on an unused reference entry.
         self.assert_code(runs_of("sc03"), "not_positive",
                          reference={"Z9": {"quantity": "-5", "unit": "m"}})

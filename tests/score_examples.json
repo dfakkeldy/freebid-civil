@@ -52,7 +52,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -70,6 +70,7 @@
           "truck": ["supported", "supported", "supported"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -113,7 +114,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -131,6 +132,7 @@
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -161,7 +163,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -178,6 +180,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -208,7 +211,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -225,6 +228,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -257,7 +261,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -275,6 +279,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -317,7 +322,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -335,6 +340,7 @@
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -365,7 +371,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -382,6 +388,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -414,7 +421,7 @@
             "open": ["1.2"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -432,6 +439,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 1,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -462,7 +470,7 @@
             "open": ["1.1"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -479,6 +487,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 1,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -519,7 +528,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -536,6 +545,7 @@
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -570,7 +580,7 @@
             "open": ["1.1", "1.2", "1.3"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -589,6 +599,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 2,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -633,7 +644,7 @@
             "open": ["1.2"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -652,6 +663,7 @@
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -684,7 +696,7 @@
             "open": []
           }
         ],
-        "omit": ["2.1"],
+        "omit": {"2.1": "Checked separately"},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -701,6 +713,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {"2.1": "Checked separately"},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -732,7 +745,7 @@
             "open": []
           }
         ],
-        "omit": ["2.1"],
+        "omit": {"2.1": "Checked separately"},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -749,6 +762,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {"2.1": "Checked separately"},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -779,7 +793,7 @@
             "open": []
           }
         ],
-        "omit": ["Z9", "A1"],
+        "omit": {"Z9": "Checked separately", "A1": "Checked separately"},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -796,6 +810,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {"A1": "Checked separately", "Z9": "Checked separately"},
         "omitted_absent": ["A1", "Z9"],
         "reference_unused": []
       }
@@ -826,7 +841,7 @@
             "open": []
           }
         ],
-        "omit": ["1.1"],
+        "omit": {"1.1": "Checked separately"},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -841,6 +856,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {"1.1": "Checked separately"},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -881,7 +897,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "1.1": {"quantity": "100.5", "unit": "m"}
         },
@@ -909,6 +925,7 @@
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -939,7 +956,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "1.1": {"quantity": "97.5", "unit": "m"}
         },
@@ -967,6 +984,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -997,7 +1015,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "1.1": {"quantity": "101.5", "unit": "m"}
         },
@@ -1025,6 +1043,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1057,7 +1076,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "1.1": {"quantity": "50", "unit": "m"}
         },
@@ -1095,6 +1114,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1125,7 +1145,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "1.1": {"quantity": "50", "unit": "m2"}
         },
@@ -1153,6 +1173,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1185,7 +1206,7 @@
             "open": []
           }
         ],
-        "omit": ["2.1"],
+        "omit": {"2.1": "Checked separately"},
         "reference": {
           "1.1": {"quantity": "50", "unit": "m"},
           "2.1": {"quantity": "50", "unit": "m"},
@@ -1215,6 +1236,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {"2.1": "Checked separately"},
         "omitted_absent": [],
         "reference_unused": ["2.1", "Z9"]
       }
@@ -1248,7 +1270,7 @@
             "open": ["1.3"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "1.1": {"quantity": "50", "unit": "m"},
           "1.2": {"quantity": "20", "unit": "m2"},
@@ -1280,6 +1302,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 1,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1331,7 +1354,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1348,6 +1371,7 @@
           "truck": ["unresolved", "supported", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1378,7 +1402,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "backfill": {"quantity": "0", "unit": "m3"}
         },
@@ -1406,6 +1430,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1436,7 +1461,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "backfill": {"quantity": "0", "unit": "m3"}
         },
@@ -1464,6 +1489,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1500,7 +1526,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.05"
       },
@@ -1520,6 +1546,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1540,7 +1567,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1551,7 +1578,7 @@
       "about": "Error too_few_runs when zero runs are supplied.",
       "call": {
         "runs": [],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1583,7 +1610,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1616,7 +1643,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1647,7 +1674,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1679,7 +1706,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1710,7 +1737,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1744,7 +1771,7 @@
             "open": ["1.2"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1762,6 +1789,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 1,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1794,7 +1822,7 @@
             "open": ["1.1", "1.2"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1812,6 +1840,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 2,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1842,7 +1871,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1868,6 +1897,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1898,7 +1928,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1924,6 +1954,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -1956,7 +1987,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -1991,6 +2022,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2021,7 +2053,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2047,6 +2079,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2079,7 +2112,7 @@
             "open": ["item_5/open"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2088,7 +2121,16 @@
         "same": true,
         "missing_by_run": [[], []],
         "rows": [
-          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null}
+          {
+            "item": "item_5/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "1 custom timber gate"},
+              "r2": {"words": "Unclassified items", "sum": "1 timber gate + 6 bronze plaques"}
+            }
+          }
         ],
         "coverage": {
           "excavation": ["unresolved", "unresolved"],
@@ -2096,6 +2138,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 1,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2138,7 +2181,7 @@
             "open": ["item_5/open"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2156,6 +2199,7 @@
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2186,7 +2230,7 @@
             "open": ["item_5/open"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2195,7 +2239,16 @@
         "same": true,
         "missing_by_run": [[], []],
         "rows": [
-          {"item": "item_5/open", "status": "open_present", "units": ["each", "lump sum"], "printed": null}
+          {
+            "item": "item_5/open",
+            "status": "open_present",
+            "units": ["each", "lump sum"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "3 mooring cleats"},
+              "r2": {"words": "Unclassified items", "sum": "mooring cleat set"}
+            }
+          }
         ],
         "coverage": {
           "excavation": ["unresolved", "unresolved"],
@@ -2203,6 +2256,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 1,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2241,7 +2295,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2258,6 +2312,7 @@
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2290,7 +2345,7 @@
             "open": ["item_5/open", "item_6/open"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2299,8 +2354,26 @@
         "same": true,
         "missing_by_run": [[], []],
         "rows": [
-          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null},
-          {"item": "item_6/open", "status": "open_present", "units": ["each"], "printed": null}
+          {
+            "item": "item_5/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "3 custom brackets"},
+              "r2": {"words": "Unclassified items"}
+            }
+          },
+          {
+            "item": "item_6/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items"},
+              "r2": {"words": "Unclassified items", "sum": "unclear detail note"}
+            }
+          }
         ],
         "coverage": {
           "excavation": ["unresolved", "unresolved"],
@@ -2308,6 +2381,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 2,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2344,7 +2418,7 @@
             "open": ["item_5/open"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2356,7 +2430,16 @@
           {"item": "item_5/concrete_wall", "status": "agree", "units": ["m3"], "low": "12.0", "high": "12.2", "difference": "0.0164", "printed": null},
           {"item": "item_5/formwork", "status": "differs", "units": ["m2"], "low": "40", "high": "42", "difference": "0.0476", "printed": null},
           {"item": "item_5/general", "status": "agree", "units": ["lump sum"], "low": "1", "high": "1", "difference": "0.0000", "printed": null},
-          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null}
+          {
+            "item": "item_5/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "1 bronze hinge set"},
+              "r2": {"words": "Unclassified items", "sum": "8 individual hinge leaves"}
+            }
+          }
         ],
         "coverage": {
           "excavation": ["unresolved", "unresolved"],
@@ -2364,6 +2447,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 1,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2400,7 +2484,7 @@
             "open": []
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2420,6 +2504,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 0,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2463,7 +2548,7 @@
             "open": ["item_5/open", "item_5/rock_extra", "item_6/pipe", "item_6/reinforcing"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2475,7 +2560,16 @@
           {"item": "item_5/concrete_wall", "status": "agree", "units": ["m3"], "low": "50", "high": "50.5", "difference": "0.0099", "printed": null},
           {"item": "item_5/formwork", "status": "differs", "units": ["m2"], "low": "100", "high": "105", "difference": "0.0476", "printed": null},
           {"item": "item_5/general", "status": "agree", "units": ["lump sum"], "low": "1", "high": "1", "difference": "0.0000", "printed": null},
-          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null},
+          {
+            "item": "item_5/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "1 access hatch"},
+              "r2": {"words": "Unclassified items", "sum": "4 hatch parts"}
+            }
+          },
           {"item": "item_5/rock_extra", "status": "unresolved_all", "units": ["m3"], "printed": null},
           {"item": "item_6/open", "status": "missing", "units": ["each"], "printed": null},
           {"item": "item_6/pipe", "status": "printed_only", "units": ["m"], "printed": "40"},
@@ -2487,6 +2581,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 3,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2521,7 +2616,7 @@
             "open": ["item_5/open", "item_6/open"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": null,
         "tolerance": "0.02"
       },
@@ -2540,8 +2635,26 @@
             "printed": "100",
             "against_printed": {"agree": true, "difference": "0.0100"}
           },
-          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": "2"},
-          {"item": "item_6/open", "status": "open_present", "units": ["each"], "printed": "3"}
+          {
+            "item": "item_5/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": "2",
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "1 custom screen"},
+              "r2": {"words": "Unclassified items", "sum": "6 screen panels"}
+            }
+          },
+          {
+            "item": "item_6/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": "3",
+            "runs": {
+              "r1": {"words": "Unclassified items"},
+              "r2": {"words": "Unclassified items"}
+            }
+          }
         ],
         "coverage": {
           "excavation": ["unresolved", "unresolved"],
@@ -2549,6 +2662,7 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 2,
+        "omitted": {},
         "omitted_absent": [],
         "reference_unused": []
       }
@@ -2583,7 +2697,7 @@
             "open": ["item_5/open", "item_6/open"]
           }
         ],
-        "omit": [],
+        "omit": {},
         "reference": {
           "item_5/concrete_wall": {"quantity": "50", "unit": "m3"},
           "item_5/open": {"quantity": "99", "unit": "m"}
@@ -2605,8 +2719,26 @@
             "printed": null,
             "reference": {"status": "agree", "worst_difference": "0.0000"}
           },
-          {"item": "item_5/open", "status": "open_present", "units": ["each"], "printed": null},
-          {"item": "item_6/open", "status": "open_present", "units": ["each"], "printed": null}
+          {
+            "item": "item_5/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "1 custom ladder"},
+              "r2": {"words": "Unclassified items", "sum": "5 ladder sections"}
+            }
+          },
+          {
+            "item": "item_6/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"words": "Unclassified items", "sum": "2 marker buoys"},
+              "r2": {"words": "Unclassified items", "sum": "9 buoy parts"}
+            }
+          }
         ],
         "coverage": {
           "excavation": ["unresolved", "unresolved"],
@@ -2614,8 +2746,9 @@
           "truck": ["unresolved", "unresolved"]
         },
         "open_rows": 2,
+        "omitted": {},
         "omitted_absent": [],
-        "reference_unused": []
+        "reference_unused": ["item_5/open"]
       }
     }
   ]
