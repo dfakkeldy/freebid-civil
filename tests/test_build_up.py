@@ -755,7 +755,10 @@ class ReviewFaults(Compare):
         for quantity in (["5", None, "6"], None, ["5", "5", ""]):
             with self.subTest(quantity=quantity):
                 result = price(change(fresh(), {"/items/12/activity": dict(work, quantity=quantity)}))
-                self.assertEqual(result["holds"], [dict(item="12", reason="missing_quantity")])
+                # With some columns measured, nobody can tell which quantity divides either.
+                partial = quantity is not None
+                self.assertEqual(result["holds"], [dict(item="12", reason="missing_quantity")]
+                                 + [dict(item="12", reason="missing_pay_basis")] * partial)
                 self.assertEqual(result["held_items"], ["12"])
                 self.assertIsNone(result["lines"]["12"]["form"])
         result = price(change(fresh(), {"/items/12/activity": dict(work, quantity=["5", "5", "6"])}))
@@ -916,7 +919,7 @@ class ReviewFaults(Compare):
         good = {name: getattr(self.state, name) for name in self.state.__dataclass_fields__}
         for name in good:
             for junk in (None, 5, (5,), ((),), (("a", []),), (([], "b"),), ["a"], {"a": "b"}, object()):
-                if (name, junk) == ("offer", None):
+                if (name, junk) in (("offer", None), ("shown", None)):
                     continue
                 with self.subTest(field=name, junk=repr(junk)[:20]):
                     with self.assertRaises(ValueError) as refusal:

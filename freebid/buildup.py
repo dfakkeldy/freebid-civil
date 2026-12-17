@@ -44,7 +44,8 @@ _ZERO = " zero_rate_reason zero_rate_reviewed"
 _TWICE = " same_cost_reason same_cost_reviewed"
 _TONNES = ("t", "tonne", "tonnes", "metric tonne", "metric tonnes")
 _PAY_BASES = ("remeasured", "fixed_quantity")
-_SUPERSCRIPTS = str.maketrans("²³", "23")
+# The only units that rules/MEASURING.md writes with a figure in them, as people also type them.
+_SUPERSCRIPT_UNITS = {"m²": "m2", "m³": "m3", "m³ loose": "m3 loose"}
 # Overhead and profit when the client gives no markup of their own.
 _DEFAULT_MARKUP = "0.10"
 # Lists of rows. The order of any other list means low, likely and high.
@@ -124,7 +125,8 @@ def _spelling(written):
     """Write a unit as rules/MEASURING.md spells it, so that M2., m2 and m² are the same.
 
     Only comparisons use this. The issued terms keep _unit, so old jobs keep their digest."""
-    return written and _unit(written.translate(_SUPERSCRIPTS))
+    unit = _unit(written)
+    return unit and _SUPERSCRIPT_UNITS.get(unit, unit)
 
 
 def _same_unit(written, *others):
@@ -278,7 +280,7 @@ def _read_activity(item, kinds):
     if _blank(work):
         # A stated shift has nothing to round, so it needs an activity as much as a crew does.
         needed = ["missing_activity"] if steps or {"hourly", "material"} & kinds else []
-        return dict(quantity=None, unit=None, hours=None, gaps=needed + late)
+        return dict(quantity=None, unit=None, hours=None, gaps=needed + late, partial=False)
     _fields(work, "quantity unit", "production_per_hour production_unit")
     unit = _words(work["unit"], "activity unit", gaps)
     quantity = _note(gaps, _columns(work["quantity"], positive), "missing_quantity")
@@ -296,7 +298,10 @@ def _read_activity(item, kinds):
         hours = _hours(quantity, output)
         if steps:
             hours = tuple(_whole_shifts(h, steps[0] * steps[1]) for h in hours)
-    return dict(quantity=quantity, unit=unit, hours=hours, gaps=gaps)
+    # Some columns measured and some blank. Nobody can tell yet what the blank ones divide by.
+    columns = work["quantity"] if isinstance(work["quantity"], list) else []
+    partial = any(map(_blank, columns)) and not all(map(_blank, columns))
+    return dict(quantity=quantity, unit=unit, hours=hours, gaps=gaps, partial=partial)
 
 
 def _included(item):
@@ -677,13 +682,19 @@ def _judge_line(key, item, direct, spread, exempt, markup):
             reasons.append("item_on_no_target_list")
     # The pay basis decides what divides the selling amount, built up or imported.
     # Our measurement counts only in the form's own unit. A stale item has no fresh one.
-    measured = (item["basis"] is not None and not item["stale"] and _same_unit(work["unit"], item["unit"])
-                and None not in (quantity, work["quantity"]))
+    same = item["basis"] is not None and not item["stale"] and _same_unit(work["unit"], item["unit"])
+    measured = same and None not in (quantity, work["quantity"])
     if measured and item["pay_basis"] == "remeasured":
         # The buyer pays for every unit laid, so each column divides by its own measurement.
         divisor = work["quantity"]
     # Without the pay basis nobody can tell which quantity divides. Show the cost and hold.
     differs = measured and item["pay_basis"] is None and work["quantity"] != (quantity,) * 3
+    partial = same and work["partial"]
+    if partial and item["pay_basis"] == "remeasured" and not any(
+            row["reason"] == "missing_quantity" for row in item["open_cost"]):
+        # A built-up line already holds for this, because its cost is unknown too.
+        reasons.append("missing_quantity")
+    differs = differs or (partial and item["pay_basis"] is None)
     if differs:
         reasons.append("missing_pay_basis")
     if direct is not None and (rows or exempt) and not line["waiting_on"]:
@@ -859,6 +870,9 @@ class BuildUpState:
     # True when the prices last shown used the 10% default markup. A state saved before
     # the default existed has never shown such a price.
     markup_default: bool = False
+    # The offer digest of each price the last call showed. A state saved before this existed
+    # counts only its accepted prices as shown.
+    shown: tuple | None = None
 
 
 def _as_given(value, field=None):
@@ -897,6 +911,7 @@ def _check_state(state):
 
     require(isinstance(state, BuildUpState) and word(state.job) and word(state.input_digest)
             and (state.offer is None or word(state.offer)) and type(state.markup_default) is bool
+            and (state.shown is None or pairs(state.shown, lambda key: words(key) and len(key) == 2, word))
             and pairs(state.terms, word, term)
             and pairs(state.accepted, lambda key: words(key) and len(key) == 2, word)
             and pairs(state.lists, word, lambda seen: seen is None or words(seen)), "invalid_state")
@@ -997,9 +1012,11 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
     # A price made with the default markup must be shown before anyone can accept it. A state
     # that never showed the default, such as one saved before it existed, accepts none of them.
     unseen = not client and not (previous and previous.markup_default)
+    # Accept only a price that was shown. Different code can work the same inputs to a new price.
+    seen = dict((previous.accepted if previous.shown is None else previous.shown) if previous else ())
     pending = []
     for name, (key, offer) in offers.items():
-        withheld = unseen and name[0] == "item" and items[key]["basis"] == "build_up"
+        withheld = (unseen and name[0] == "item" and items[key]["basis"] == "build_up") or seen.get(name) != offer
         if not offer:
             accepted.pop(name, None)
         elif accept and not withheld:
@@ -1026,7 +1043,8 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         reasons.append("whole_job_not_accepted")
     totals.update(final=not reasons, not_final=reasons)
     state = BuildUpState(job["id"], given, tuple(terms.items()), tuple(accepted.items()),
-                         tuple(lists.items()), offer, not client)
+                         tuple(lists.items()), offer, not client,
+                         tuple((name, offer) for name, (_, offer) in offers.items() if offer))
     return dict(
         lines=shown, totals=totals, holds=holds, sensitivity=trials, supply_options=options,
         shared_costs=costs,

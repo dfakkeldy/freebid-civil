@@ -140,17 +140,18 @@ always prints its own quantity and multiplies it by the rate. On a remeasured
 line `variance` and `contribution` are worked on our measured quantity, because
 that is what we expect to be paid for. Leave `pay_basis` out and the line still
 prices when our measurement matches the form. When it differs, the line shows its
-cost and holds with `missing_pay_basis`. A lump sum cannot be remeasured. The same
-rule divides an imported all-in amount. Units match as
-[the measuring rules](rules/MEASURING.md) spell them, so `M2.`, `m2` and `m²` are one
-unit.
+cost and holds with `missing_pay_basis`. A measurement with a blank column holds
+a remeasured line with `missing_quantity` and a line with no `pay_basis` with
+`missing_pay_basis`. A lump sum cannot be remeasured. The same rule divides an
+imported all-in amount. Units match as [the measuring rules](rules/MEASURING.md)
+spell them, so `M2.`, `m2` and `m²` are one unit, but `10³ m³` is not `103 m3`.
 
 A job with no markup of the client's own (`markup_rate` left out, null or blank)
 takes 10% overhead and profit. `totals.markup_source` then says `default`,
 `warnings` lists `default_markup_used`, and the job can still become final. A
 price made with the default must be shown before it is accepted, so a draft saved
 while its markup held needs one call to show the new prices and another to accept
-them. A client's markup always wins, even 0. A range with one blank column still
+them. The same goes for any price that differs from the one the saved state showed. A client's markup always wins, even 0. A range with one blank column still
 holds with `missing_markup`.
 
 The [pay-basis examples](tests/pay_basis_examples.json) work both rules by hand.
