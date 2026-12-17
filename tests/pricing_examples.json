@@ -1450,7 +1450,7 @@
     {"fault": "Cut extra decimals off", "caught_by": ["job-a", "job-b"]},
     {"fault": "Extend an unrounded form price", "caught_by": ["job-a", "job-b"]},
     {"fault": "Mark up an unrounded lump cost", "caught_by": ["job-b", "paid.book_no"]},
-    {"fault": "Work the form price back from a rounded line cost", "caught_by": ["markup.on_unit_price"]},
+    {"fault": "Mark up the unit price instead of the rounded line cost", "caught_by": ["markup.on_unit_price"]},
     {"fault": "Let the client's number move only the likely column", "caught_by": ["job-a", "job-b"]},
     {"fault": "Pull the client's number into our range", "caught_by": ["job-a", "win.client_below_our_range"]},
     {"fault": "Leave the client's number out of covered", "caught_by": ["job-a", "job-b"]},
