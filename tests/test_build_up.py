@@ -343,7 +343,8 @@ class OpenChoice(Compare):
             result = accepted(change(fresh(), case["set"]))
             line = result["lines"]["9"]
             self.check(line, dict(case["same_either_way"], status="held", form_rate=None, form=None))
-            self.assertEqual(result["holds"], [dict(item="9", reason="our_quantity_differs")])
+            # Dan chose on 15 December 2026, by pay basis. This job gives none, so it still holds.
+            self.assertEqual(result["holds"], [dict(item="9", reason="missing_pay_basis")])
             self.assertEqual(result["held_items"], ["9"])
             self.check(result["totals"], dict(our_cost=None, form_total=None, final=False))
             self.assertIsNone(result["buyer_form"]["total"])
@@ -419,7 +420,7 @@ class RulesTheFileLeavesThin(Compare):
                 ({"/items/7/resources/3/grades/0/needed_t": None}, "7", "missing_quantity", "biscuit"),
                 ({"/items/8/resources/4/events": None}, "8", "waiting_time_unknown", "mix-truck-wait"),
                 ({"/items/8/resources/4/terms/charge": None}, "8", "waiting_terms_unknown", "mix-truck-wait"),
-                ({"/markup_rate": None}, "12", "missing_markup", None),
+                ({"/markup_rate": ["0.05", None, "0.14"]}, "12", "missing_markup", None),
                 ({"/takes_no_shared_cost/12": ""}, "12", "item_on_no_target_list", None),
                 ({"/items/12/pay_quantity": "9999999"}, "12", "form_rate_rounds_to_zero", None)):
             with self.subTest(changes=changes):
@@ -758,7 +759,7 @@ class ReviewFaults(Compare):
                 self.assertEqual(result["held_items"], ["12"])
                 self.assertIsNone(result["lines"]["12"]["form"])
         result = price(change(fresh(), {"/items/12/activity": dict(work, quantity=["5", "5", "6"])}))
-        self.assertEqual(result["holds"], [dict(item="12", reason="our_quantity_differs")])
+        self.assertEqual(result["holds"], [dict(item="12", reason="missing_pay_basis")])
 
     def test_05_a_stated_activity_must_be_whole(self):
         """Item 12 has no crew and no material, so nothing else asks for these."""
@@ -977,7 +978,7 @@ class ReviewFaults(Compare):
         for unit in ("M2", "m2."):
             with self.subTest(unit=unit):
                 job = change(fresh(), {"/items/9/activity/quantity": "341", "/items/9/activity/unit": unit})
-                self.assertIn(dict(item="9", reason="our_quantity_differs"), price(job)["holds"])
+                self.assertIn(dict(item="9", reason="missing_pay_basis"), price(job)["holds"])
 
     def test_16_an_alternative_needs_one_chosen_supply(self):
         case = next(c for c in DATA["haul_cases"] if c["id"] == "haul.supported_alternative")["set"]

@@ -130,8 +130,26 @@ Dollars are compared as shown, after each resource is rounded to the cent.
 Nothing else is found. A cost split between two items gives no warning, and
 neither does one split into parts at different rates beside other costs.
 
-One question stays open. When we measure a different quantity from the buyer in
-the same unit, the line shows its cost and holds its rate.
+Each item can say how the buyer pays with `pay_basis`. With `"remeasured"`
+the buyer pays for the quantity actually laid, so the rate is the line's target
+divided by our own measured quantity (`activity.quantity`, in the form's unit).
+With `"fixed_quantity"` the buyer pays the printed quantity whatever is laid, so
+the rate divides by the form's quantity. A line with no measurement, or one
+measured in another unit, divides by the form's quantity either way. The form
+always prints its own quantity and multiplies it by the rate. On a remeasured
+line `variance` and `contribution` are worked on our measured quantity, because
+that is what we expect to be paid for. Leave `pay_basis` out and the line still
+prices when our measurement matches the form. When it differs, the line shows its
+cost and holds with `missing_pay_basis`. A lump sum cannot be remeasured.
+
+A job with no markup of the client's own (`markup_rate` left out, null or blank)
+takes 10% overhead and profit. `totals.markup_source` then says `default`,
+`warnings` lists `default_markup_used`, and the job can still become final. A
+client's markup always wins, even 0. A range with one blank column still holds
+with `missing_markup`.
+
+The [pay-basis examples](tests/pay_basis_examples.json) work both rules by hand.
+`freebid.pricing` and `freebid.estimate` do not follow them yet.
 
 ## Select a rate
 
