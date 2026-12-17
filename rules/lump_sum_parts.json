@@ -21,7 +21,7 @@
     {"code": "excavation_trench", "words": "Pipe, duct or cable trench excavation, all material", "unit": "m3",
      "how": "Sum of trench() excavation_m3 over the runs (rules 1 to 5). Bedding goes to granular, backfill to fill, haul to surplus_haul."},
     {"code": "excavation_structure", "words": "Excavation for footings, walls, chambers and other structures, all material", "unit": "m3",
-     "how": "Bank volume of the pit, sized by rule 5: outside size + 2 x side clearance, in the plan shape of the base (a round base gives a round pit), down to the underside of the structure's base plus the bedding below, ground level by rule 2, walls per rule 4 and sloped 1 to 1 where the drawings are silent. Not bulk excavation over an area (excavation_bulk)."},
+     "how": "Bank volume of the pit, sized by rule 5: outside size of the base outline (the base slab where it sticks out, else the structure) + 2 x side clearance, in that outline's plan shape (a round base gives a round pit), down to the underside of the structure's base plus the bedding below, ground level by rule 2, walls per rule 4 and sloped 1 to 1 where the drawings are silent. Not bulk excavation over an area (excavation_bulk)."},
     {"code": "excavation_bulk", "words": "Bulk, open or underwater excavation and dredging over an area, all material", "unit": "m3",
      "how": "Bank volume between existing ground, or the surveyed bottom, and the formation or design depth and side slopes drawn: from the supplied surfaces where rule 12 says so, else from sections or a grid. Overdredge allowance is not counted. Pits and trenches below the formation are their own codes."},
     {"code": "excavation_support", "words": "Trench box, shoring or bracing, never sheet piling", "unit": "m",

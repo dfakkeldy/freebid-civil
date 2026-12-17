@@ -62,7 +62,7 @@ class GroundAndWalls(unittest.TestCase):
     def test_ground_level_order_is_written(self):
         rule = section("## 2. Trench depth")
         for words in ("existing-ground surface supplied as a file", "interpolate in a straight line",
-                      "Never carry a level past the last one drawn",
+                      "Never carry a slope past the last level drawn", "use the nearest drawn level",
                       "existing not shown, finished level used", "the depth is unresolved"):
             self.assertIn(words, rule)
 
@@ -75,6 +75,8 @@ class GroundAndWalls(unittest.TestCase):
         rule = section("## 4. Sloped walls")
         self.assertIn("walls are `sloped` at `slope_h_per_v` 1.0 from the bottom", rule)
         self.assertIn("Pavement does not count as something to stay", rule)
+        self.assertIn("split the run where the crossing", rule)
+        self.assertIn("A pit\n  is one piece: any crossing makes its walls vertical.", rule)
         params = {name: row["value"] for name, row in DEFAULTS["params"].items()}
         dig = {"od_mm": "300", "invert_depth_m": "2.5", "length_m": "20", "surface": "unpaved"}
         silent = trench(dict(dig, walls="sloped"), params)
@@ -89,6 +91,9 @@ class PitShape(unittest.TestCase):
     def test_round_structure_gets_a_round_pit(self):
         rule = section("## 5. Overlaps")
         self.assertIn("Never a square pit round a round structure.", rule)
+        self.assertIn("Size\n  and shape both use this one outline.", rule)
+        how = {part["code"]: part["how"] for part in PARTS}["excavation_structure"]
+        self.assertIn("outside size of the base outline", how)
         r = (Decimal("1.2") + 2 * Decimal("0.3")) / 2
         depth, slope = Decimal("2.0"), Decimal("1.0")
         top = r + depth * slope

@@ -73,14 +73,16 @@ D = invert depth + bedding below.
   1. an existing-ground surface supplied as a file (rule 12);
   2. existing levels drawn at the spot: a spot level, a contour, or the
      ground line of a profile or section;
-  3. existing levels drawn nearby: interpolate in a straight line between
-     the two nearest drawn levels on either side, by plan distance along the
-     run (for a pit, along the straight line through its centre that joins
-     them). Between two contours, use the shortest line through the spot
-     that joins them. Never carry a level past the last one drawn: beyond
-     it, use that last level;
-  4. no existing levels drawn anywhere near: the finished level drawn at the
-     spot (a rim or cover level, a finished grade, top of pavement), with
+  3. existing levels drawn elsewhere on the plan sheet or profile that
+     shows the spot: on a run, interpolate in a straight line between the
+     nearest drawn level on each side of the spot, by plan distance along
+     the run; between two contours, use the shortest line through the spot
+     that joins them. Where levels are drawn on one side only, or the spot
+     (a pit off any run) has no pair around it, use the nearest drawn level
+     by plan distance. Never carry a slope past the last level drawn;
+  4. no existing level drawn on any plan sheet or profile that shows the
+     spot: the finished level drawn at the spot (a rim or cover level, a
+     finished grade, top of pavement), with the words
      `existing not shown, finished level used` in the sum;
   5. none of these: the depth is unresolved (rule 13.7), and so is every
      quantity that depends on it.
@@ -139,6 +141,12 @@ Z = bedding below + OD + cover above, over the full width W.
   cross something drawn to stay (a building, structure, pipe, pole or other
   utility shown to remain, a property line, a work-limit line, or open
   water), the walls are `vertical`, and support follows the test above.
+  The top edge is drawn on the plan at the top width from the centre line,
+  top width ÷ 2 each side (for a pit, the bottom outline moved out by D ×
+  slope); it crosses a thing when any part of that thing lies inside it.
+  Where it crosses for only part of a run, split the run where the crossing
+  starts and stops, as in rule 2, and give each piece its own walls. A pit
+  is one piece: any crossing makes its walls vertical.
   Pavement does not count as something to stay: its removal follows the top
   width (rule 5). The sum says `walls sloped, drawings silent` or `walls
   vertical, slope would cross <what>`. Where the drawings show a slope or
@@ -173,15 +181,16 @@ Z = bedding below + OD + cover above, over the full width W.
     between the edges of the structures' pits: pipe length less half of each
     end pit's length along the run. Used by every `trench()` output and by
     `trench_support`.
-- **Pit size.** A pit's length along the run = the structure's outside size
-  from the drawing (diameter, or length for a box) + 2 × side clearance, the
+- **Pit size.** A pit's length along the run = the outside size of the
+  base outline (below) from the drawing (diameter, or length for a box) + 2 × side clearance, the
   same working room as the trench (rule 1). Its depth runs to the bottom of
   the structure's base plus the bedding below, and its walls follow the same
   support rule as the trench (rule 4). The pit is part of the structure item,
   not trench excavation. FreeBid choice: each cubic metre belongs to exactly
   one item, and one working-room figure serves both.
-- **Pit shape.** The pit takes the plan shape of the structure's base: the
-  base slab where it sticks out past the walls, else the structure. A round
+- **Pit shape.** The pit takes the plan shape of the **base outline**: the
+  base slab where it sticks out past the walls, else the structure. Size
+  and shape both use this one outline. A round
   base gives a round pit of diameter outside diameter + 2 × side clearance;
   a rectangular base gives a rectangular pit, each side outside size + 2 ×
   side clearance. Never a square pit round a round structure. Volume, with
@@ -394,7 +403,9 @@ throughout, except where a source is named.
   `printed_quantity`, and its unit to `printed_unit`. Then measure the item
   from the drawings as if nothing were printed.
 - The run's own figure is `quantity`. A printed figure is never copied into
-  it, and `agree()` never compares against it. A measured quantity more than
+  it, and `agree()` never compares against it. A lump-sum line's own row
+  always has quantity `1` (13.6): that 1 is fixed by this rule, not read
+  from the form. A measured quantity more than
   2 percent from the printed one (rule 9's test) is written down as a finding
   for a person; neither number is changed.
 - A lump-sum line usually prints `1` or `LS`. Copy that too, as 13.6 says:
@@ -503,7 +514,8 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
   follows rule 8.
 - **Earthwork.** Trenches by rules 1 to 5 (`excavation_trench`); pits by
   rule 5's pit size, shape and depth (`excavation_structure`): outside
-  size + 2 × side clearance, in the plan shape of the base, down to the underside
+  size of the base outline + 2 × side clearance, in that outline's plan
+  shape, down to the underside
   of the structure's base plus the bedding below, the same bottom as rule 5.
   Ground level by rule 2's order; walls by rule 4, sloped 1 to 1 where the
   drawings are silent. A pit needs support (`excavation_support`, its
@@ -674,7 +686,8 @@ A lump-sum line's own row always has quantity `1`, unit `lump sum` and kind
 
 ## 14. One spelling for each unit
 
-Every `unit` a run writes, and every unit in the rule files, is spelled
+Every `unit` a run writes, and every item and part unit in
+`rules/standard_items.json` and `rules/lump_sum_parts.json`, is spelled
 exactly as in this table, in lower case, with no full stop and no plural.
 `freebid/score.py` compares units as text, so `t` and `tonne` would be two
 different units and the row would not agree.
