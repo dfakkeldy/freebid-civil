@@ -155,7 +155,16 @@ them. The same goes for any price that differs from the one the saved state show
 holds with `missing_markup`.
 
 The [pay-basis examples](tests/pay_basis_examples.json) work both rules by hand.
-`freebid.pricing` and `freebid.estimate` do not follow them yet.
+
+All three calculators follow both rules: `freebid.buildup`, `freebid.pricing` and
+`freebid.estimate`. They give the same reasons and round in the same order: the
+line cost, then its markup, then the rate, then each extension. In
+`freebid.pricing` our own measurement is `our_quantity`, and `markup: null` means
+the client gave none. `settings.default_markup` may be left out; if it is given it
+must be `0.10`, or the job is refused with `default_markup_not_ten`. A line held
+there with `missing_pay_basis` still shows its cost. In `freebid.estimate` our own measurement is
+`measured_quantity`, and a bad pay basis holds the line rather than refusing the
+job. The [alignment examples](tests/alignment_examples.json) work these by hand.
 
 ## Select a rate
 

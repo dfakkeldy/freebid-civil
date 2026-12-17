@@ -1,10 +1,21 @@
-"""Local section P arithmetic. These calculations do not grant release authority."""
+"""Local section P arithmetic. These calculations do not grant release authority.
+
+A spec with no markup_rate of the client's own (left out, null or blank) takes 10 percent
+and says so in its warnings. A client's markup, even 0, wins.
+
+A line the buyer pays by the quantity actually laid (pay_basis "remeasured") divides its
+pricing target by its measured_quantity. Any other line divides by pay_quantity. A line
+whose measured_quantity differs from pay_quantity and that gives no pay basis is held with
+missing_pay_basis, still showing its costs. Variance and contribution use what we expect
+to be paid. The form always prints and extends pay_quantity.
+"""
 
 import hashlib
 import json
 from fractions import Fraction
 
-from .resources import Hold, cents, component, money, nonnegative, number, positive
+from .resources import (Hold, _DEFAULT_MARKUP, _blank, _pay_basis_form, _read_pay_basis, cents,
+                        component, money, nonnegative, number, positive)
 
 
 def _require(condition, reason):
@@ -88,7 +99,17 @@ def _direct(line, row, confirmed):
     row["direct_cost"] = money(sum(map(_cash, parts.values())))
 
 
-def _override(line, row, quantity, holds, signoffs):
+def _divisor(line, quantity):
+    """Return the quantity we expect to be paid for. Only a remeasured line uses its own measurement."""
+    basis = _read_pay_basis(line.get("pay_basis"), line["unit"])
+    measured = None if _blank(line.get("measured_quantity")) else positive(line["measured_quantity"])
+    if basis is None and measured is not None and measured != quantity:
+        # Nobody can tell which quantity the buyer pays for.
+        raise Hold("missing_pay_basis")
+    return measured if basis == "remeasured" and measured is not None else quantity
+
+
+def _override(line, row, quantity, divisor, holds, signoffs):
     key = row["allocation_id"]
     edit = line["override"]
     text(edit.get("reason"), "override reason")
@@ -107,7 +128,7 @@ def _override(line, row, quantity, holds, signoffs):
         hold = dict(line=key, reason="stale_override")
         contribution = None
         if row["loaded_cost"] is not None:
-            contribution = extension - _cash(row["loaded_cost"])
+            contribution = cents(divisor * Fraction(offer, 100)) - _cash(row["loaded_cost"])
             if contribution < 0:
                 hold["loss_if_kept"] = money(-contribution)
         row["withdrawn_offer"] = dict(offered_rate=money(offer), extension=money(extension),
@@ -138,24 +159,26 @@ def _offer(line, row, share, markup, holds, signoffs):
         row.update(allocated_indirect=money(share), loaded_cost=money(loaded),
                    markup=money(charge), pricing_target=money(loaded + charge))
     target = _cash(row["pricing_target"])
-    unit = Fraction(target, 100) / quantity
-    rate = cents(unit)
-    row.update(rate_before_rounding=unit, computed_rate=money(rate),
-               computed_extension=money(cents(quantity * Fraction(rate, 100))))
+    divisor = _divisor(line, quantity)
+    rate, extension, paid = _pay_basis_form(target, quantity, divisor)
+    row.update(rate_before_rounding=Fraction(target, 100) / divisor, computed_rate=money(rate),
+               computed_extension=money(extension))
     if "override" in line:
-        rate = _override(line, row, quantity, holds, signoffs)
+        rate = _override(line, row, quantity, divisor, holds, signoffs)
         if rate is None:
             row["status"] = "held"
             return
+        extension, paid = (cents(q * Fraction(rate, 100)) for q in (quantity, divisor))
     _require(rate or target == 0, "zero_rate_needs_reason_and_review")
-    extension = cents(quantity * Fraction(rate, 100))
-    variance = extension - target
+    # Rounding and margin are judged on what we expect to be paid, which is the form
+    # unless the line is remeasured.
+    variance = paid - target
     row.update(status="priced", offered_rate=money(rate), extension=money(extension),
                variance=money(variance))
     if variance:
         signoffs.append(dict(type="variance_signature", line=key, amount=money(variance)))
     if row["loaded_cost"] is not None:
-        contribution = extension - _cash(row["loaded_cost"])
+        contribution = paid - _cash(row["loaded_cost"])
         row["contribution"] = money(contribution)
         if contribution < 0:
             signoffs.append(dict(type="loss_acknowledgement", line=key, amount=money(-contribution)))
@@ -185,7 +208,9 @@ def _totals(rows, held, base):
 def calculate(spec, selected_alternates=()):
     """Recompute a draft from decimal strings. No live data, clocks or approval effects."""
     pool = _cash(spec.get("indirect_pool"))
-    markup = nonnegative(spec.get("markup_rate"))
+    # A markup left out, null or blank means the client gave none.
+    client = not _blank(spec.get("markup_rate"))
+    markup = nonnegative(spec["markup_rate"]) if client else Fraction(_DEFAULT_MARKUP)
     lines = spec["lines"]
     _require(isinstance(lines, list) and lines, "empty_schedule")
     ids = [text(line.get("allocation_id"), "allocation ID") for line in lines]
@@ -252,7 +277,10 @@ def calculate(spec, selected_alternates=()):
     if not holds and all(r["status"] == "excluded" for r in rows):
         holds.append(dict(line=None, reason="nothing_selected"))
     status = "rejected" if rejected else "held" if holds else "priced"
-    return dict(lines=rows, totals=_totals(rows, bool(holds), set(ids) - alternates),
+    totals = _totals(rows, bool(holds), set(ids) - alternates)
+    totals["markup_source"] = "client" if client else "default"
+    warnings = [] if client else [dict(reason="default_markup_used", rate=_DEFAULT_MARKUP)]
+    return dict(lines=rows, totals=totals, warnings=warnings,
                 holds=holds, signoffs=signoffs, rejected=rejected, job_status=status,
                 reason=holds[0]["reason"] if holds else None, held_line=holds[0]["line"] if holds else None,
                 exact_share_cents=exact, allocation=shares, markup_on_cost=markup,
