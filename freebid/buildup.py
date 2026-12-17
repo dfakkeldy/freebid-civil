@@ -15,9 +15,15 @@ rows and the spelling of a decimal, such as 40 and 40.0, may differ.
 A blank fact holds its line, and an unknown cost holds every shared cost it would
 help to spread. A line that was held needs a new acceptance, even if its old price
 comes back. An invalid input raises ValueError and nothing is priced. No rate,
-waste, waiting term, distance or markup has a default. Whether a rate may be used
-on a paid job is not checked here. Neither acceptance nor
+waste, waiting term or distance has a default. A job with no markup of the client's
+own takes 10 percent and says so in its warnings. A price made with it must be shown
+before it can be accepted. A client's markup, even 0, wins.
+Whether a rate may be used on a paid job is not checked here. Neither acceptance nor
 totals.final grants permission to submit.
+
+A line the buyer pays by the quantity actually laid (pay_basis "remeasured") divides
+its target, or its imported amount, by our own measured quantity. Any other line divides by the form's
+quantity. The form always prints and extends its own quantity.
 """
 
 import re
@@ -37,6 +43,11 @@ _PARTS = ("stone", "selection", "grade_premium", "loading", "transport")
 _ZERO = " zero_rate_reason zero_rate_reviewed"
 _TWICE = " same_cost_reason same_cost_reviewed"
 _TONNES = ("t", "tonne", "tonnes", "metric tonne", "metric tonnes")
+_PAY_BASES = ("remeasured", "fixed_quantity")
+# The only units that rules/MEASURING.md writes with a figure in them, as people also type them.
+_SUPERSCRIPT_UNITS = {"m²": "m2", "m³": "m3", "m³ loose": "m3 loose"}
+# Overhead and profit when the client gives no markup of their own.
+_DEFAULT_MARKUP = "0.10"
 # Lists of rows. The order of any other list means low, likely and high.
 _ROWS = frozenset("sources resources supply_options grades targets sensitivity_km".split())
 _DECIMALS = frozenset(
@@ -110,8 +121,16 @@ def _unit(written):
     return written and written.casefold().removesuffix(".")
 
 
+def _spelling(written):
+    """Write a unit as rules/MEASURING.md spells it, so that M2., m2 and m² are the same.
+
+    Only comparisons use this. The issued terms keep _unit, so old jobs keep their digest."""
+    unit = _unit(written)
+    return unit and _SUPERSCRIPT_UNITS.get(unit, unit)
+
+
 def _same_unit(written, *others):
-    return written is not None and _unit(written) in map(_unit, others)
+    return written is not None and _spelling(written) in map(_spelling, others)
 
 
 def _flag(value, field):
@@ -261,7 +280,7 @@ def _read_activity(item, kinds):
     if _blank(work):
         # A stated shift has nothing to round, so it needs an activity as much as a crew does.
         needed = ["missing_activity"] if steps or {"hourly", "material"} & kinds else []
-        return dict(quantity=None, unit=None, hours=None, gaps=needed + late)
+        return dict(quantity=None, unit=None, hours=None, gaps=needed + late, partial=False)
     _fields(work, "quantity unit", "production_per_hour production_unit")
     unit = _words(work["unit"], "activity unit", gaps)
     quantity = _note(gaps, _columns(work["quantity"], positive), "missing_quantity")
@@ -279,7 +298,10 @@ def _read_activity(item, kinds):
         hours = _hours(quantity, output)
         if steps:
             hours = tuple(_whole_shifts(h, steps[0] * steps[1]) for h in hours)
-    return dict(quantity=quantity, unit=unit, hours=hours, gaps=gaps)
+    # Some columns measured and some blank. Nobody can tell yet what the blank ones divide by.
+    columns = work["quantity"] if isinstance(work["quantity"], list) else []
+    partial = any(map(_blank, columns)) and not all(map(_blank, columns))
+    return dict(quantity=quantity, unit=unit, hours=hours, gaps=gaps, partial=partial)
 
 
 def _included(item):
@@ -294,20 +316,23 @@ def _chosen_supply(item):
 
 def _read_item(item, docs):
     _fields(item, "allocation_id words pay_quantity unit included price_basis",
-            "activity shift resources supply_options imported_amount")
+            "activity shift resources supply_options imported_amount pay_basis")
     cost, offer = [], []
     words, unit = (_words(item[field], field, offer) for field in ("words", "unit"))
     given = _note(offer, _one(item["pay_quantity"], nonnegative), "missing_pay_quantity")
     if given == 0:
         offer.append("nonpositive_pay_quantity")
     require(not given or given == 1 or not _same_unit(unit, "lump sum"), "lump_sum_quantity_must_be_one")
+    pay = _one(item.get("pay_basis"), lambda v: v)
+    require(pay is None or (isinstance(pay, str) and pay in _PAY_BASES), "unknown_pay_basis")
+    require(pay != "remeasured" or not _same_unit(unit, "lump sum"), "lump_sum_cannot_be_remeasured")
     included = _note(cost, _included(item), "missing_included")
     basis = _note(cost, _one(item["price_basis"], lambda v: v), "missing_price_basis")
     require(basis in (None, "build_up", "imported_all_in"), "unknown_price_basis")
     # An item that may or may not be in the job is held with it, never dropped.
     result = dict(id=text(item["allocation_id"], "allocation id"), words=words, unit=unit, quantity=given or None,
                   printed_quantity=item["pay_quantity"], included=included is not False, basis=basis,
-                  resources=[], options=[], amount=None)
+                  pay_basis=pay, resources=[], options=[], amount=None)
     if "imported_amount" in item:
         require(basis != "build_up", "mixed_price_basis")
         result["amount"] = _columns(item["imported_amount"], _whole_cents)
@@ -336,7 +361,11 @@ def _read_item(item, docs):
     # Keep the place of each reference. The same two sources swapped is a change.
     sources = {r["id"]: {role: ref and [ref, *docs[ref]] for role, ref in r["refs"].items()}
                for r in result["resources"] if r["refs"]}
-    result["terms"] = digest(dict(words=words, unit=_unit(unit), quantity=str(given), sources=sources))
+    terms = dict(words=words, unit=_unit(unit), quantity=str(given), sources=sources)
+    if pay:
+        # A job written before pay_basis existed keeps the terms it was priced on.
+        terms["pay_basis"] = pay
+    result["terms"] = digest(terms)
     return result
 
 
@@ -370,8 +399,8 @@ def _read_shared(cost, items, docs):
 
 def _read(job):
     canonical(job)
-    _fields(job, "id paid markup_rate sources items optional_items buyer_fixed shared_costs "
-                 "takes_no_shared_cost")
+    _fields(job, "id paid sources items optional_items buyer_fixed shared_costs takes_no_shared_cost",
+            "markup_rate")
     text(job["id"], "id")
     _flag(job["paid"], "paid")
     index = _source_index(job["sources"]) if job["sources"] != [] else {}
@@ -401,7 +430,10 @@ def _read(job):
     exempt = {key for key, reason in exempt.items() if not _blank(reason) and text(reason, "reason")}
     require(not any(exempt & set(cost["targets"]) for cost in shared.values()
                     if cost["covered_by"] is None), "target_takes_no_shared_cost")
-    return items, sums, shared, exempt, _columns(job["markup_rate"], _portion)
+    # A markup left out, null or blank means the client gave none. A partly blank range still holds.
+    client = not _blank(job.get("markup_rate"))
+    markup = _columns(job["markup_rate"] if client else _DEFAULT_MARKUP, _portion)
+    return items, sums, shared, exempt, markup, client
 
 
 # Arithmetic. Exact dollars inside each step, whole cents where the rules round.
@@ -518,6 +550,15 @@ def _form(target, quantity):
     return shown, cents(quantity * Fraction(shown, 100))
 
 
+def _pay_basis_form(target, quantity, divisor):
+    """Return the rate, the form's extension and what we expect to be paid.
+
+    The rate is the target over the quantity we expect to be paid for. Unless the
+    line is remeasured that is the form's own quantity, and the two extensions are one."""
+    shown, paid = _form(target, divisor)
+    return shown, paid if divisor == quantity else cents(quantity * Fraction(shown, 100)), paid
+
+
 def _form_total(forms, fixed):
     return _sum([*forms, *fixed])
 
@@ -632,19 +673,30 @@ def _judge_line(key, item, direct, spread, exempt, markup):
     rows = {name: row["shares"] and row["shares"][key] for name, row in spread.items() if key in row["targets"]}
     line = dict(_HELD, direct=direct, waiting_on=[name for name, share in rows.items() if share is None])
     reasons, quantity, work = list(item["open_offer"]), item["quantity"], item["work"]
-    imported, differs = item["basis"] == "imported_all_in", False
+    imported, differs, divisor = item["basis"] == "imported_all_in", False, None
     if imported and rows:
         reasons.append("imported_price_on_target_list")
     if item["basis"] == "build_up":
         _note(reasons, markup, "missing_markup")
         if not rows and not exempt:
             reasons.append("item_on_no_target_list")
-        # Dividing by either quantity is a policy. Show the cost and leave the choice open.
-        # A stale item has no fresh quantity of ours to compare.
-        differs = (not item["stale"] and _same_unit(work["unit"], item["unit"])
-                   and None not in (quantity, work["quantity"]) and work["quantity"] != (quantity,) * 3)
-        if differs:
-            reasons.append("our_quantity_differs")
+    # The pay basis decides what divides the selling amount, built up or imported.
+    # Our measurement counts only in the form's own unit. A stale item has no fresh one.
+    same = item["basis"] is not None and not item["stale"] and _same_unit(work["unit"], item["unit"])
+    measured = same and None not in (quantity, work["quantity"])
+    if measured and item["pay_basis"] == "remeasured":
+        # The buyer pays for every unit laid, so each column divides by its own measurement.
+        divisor = work["quantity"]
+    # Without the pay basis nobody can tell which quantity divides. Show the cost and hold.
+    differs = measured and item["pay_basis"] is None and work["quantity"] != (quantity,) * 3
+    partial = same and work["partial"]
+    if partial and item["pay_basis"] == "remeasured" and not any(
+            row["reason"] == "missing_quantity" for row in item["open_cost"]):
+        # A built-up line already holds for this, because its cost is unknown too.
+        reasons.append("missing_quantity")
+    differs = differs or (partial and item["pay_basis"] is None)
+    if differs:
+        reasons.append("missing_pay_basis")
     if direct is not None and (rows or exempt) and not line["waiting_on"]:
         share = _sum(rows.values()) or (0, 0, 0)
         loaded = _sum((direct, share))
@@ -655,14 +707,17 @@ def _judge_line(key, item, direct, spread, exempt, markup):
     target = item["amount"] if imported and not item["stale"] else line["target"]
     if None in (target, quantity) or differs:
         return line, reasons
-    shown = [_form(t, quantity) for t in target]
-    if not all(form_rate for form_rate, _ in shown):
+    shown = [_pay_basis_form(t, quantity, d) for t, d in zip(target, divisor or (quantity,) * 3)]
+    if not all(form_rate for form_rate, _, _ in shown):
         reasons.append("form_rate_rounds_to_zero")
     if not reasons and not item["open_cost"]:
-        form = tuple(extension for _, extension in shown)
-        line.update(status="priced", target=target, form=form, variance=_less(form, target),
-                    form_rate=tuple(form_rate for form_rate, _ in shown),
-                    contribution=None if direct is None else _less(form, line["loaded_cost"]))
+        form = tuple(extension for _, extension, _ in shown)
+        # Rounding and margin are judged on what we expect to be paid, which is the form
+        # unless the line is remeasured.
+        paid = tuple(extension for _, _, extension in shown)
+        line.update(status="priced", target=target, form=form, variance=_less(paid, target),
+                    form_rate=tuple(form_rate for form_rate, _, _ in shown),
+                    contribution=None if direct is None else _less(paid, line["loaded_cost"]))
     return line, reasons
 
 
@@ -782,9 +837,10 @@ def _tonnes_differ(items):
     return rows
 
 
-def _warnings(paid, items, shared):
+def _warnings(paid, items, shared, client):
     """Point out what this calculator cannot settle. A warning never changes a price."""
     rows = [dict(reason="rate_rights_not_checked")] if paid else []
+    rows += [] if client else [dict(reason="default_markup_used", rate=_DEFAULT_MARKUP)]
     rows += _tonnes_differ(items)
     for name, cost in shared.items():
         if cost["covered_by"] is not None:
@@ -811,6 +867,12 @@ class BuildUpState:
     accepted: tuple
     lists: tuple
     offer: str | None = None
+    # True when the prices last shown used the 10% default markup. A state saved before
+    # the default existed has never shown such a price.
+    markup_default: bool = False
+    # The offer digest of each price the last call showed. A state saved before this existed
+    # counts only its accepted prices as shown.
+    shown: tuple | None = None
 
 
 def _as_given(value, field=None):
@@ -848,7 +910,9 @@ def _check_state(state):
         return isinstance(value, tuple) and all(map(word, value))
 
     require(isinstance(state, BuildUpState) and word(state.job) and word(state.input_digest)
-            and (state.offer is None or word(state.offer)) and pairs(state.terms, word, term)
+            and (state.offer is None or word(state.offer)) and type(state.markup_default) is bool
+            and (state.shown is None or pairs(state.shown, lambda key: words(key) and len(key) == 2, word))
+            and pairs(state.terms, word, term)
             and pairs(state.accepted, lambda key: words(key) and len(key) == 2, word)
             and pairs(state.lists, word, lambda seen: seen is None or words(seen)), "invalid_state")
 
@@ -895,7 +959,7 @@ def _check_lists(shared, included, lists, recheck, first):
 def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
     """Price every line, then the totals, the buyer's form and what still blocks them."""
     try:
-        items, sums, shared, exempt, markup = _read(job)
+        items, sums, shared, exempt, markup, client = _read(job)
     except Hold as exc:
         # The shared helpers call every bad figure a hold. Here it refuses the job.
         raise ValueError(str(exc)) from None
@@ -945,11 +1009,17 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
     # An item taken out of the job loses its acceptance. Put back, it is accepted again or not at all.
     for name in [name for name in accepted if name not in offers]:
         del accepted[name]
+    # A price made with the default markup must be shown before anyone can accept it. A state
+    # that never showed the default, such as one saved before it existed, accepts none of them.
+    unseen = not client and not (previous and previous.markup_default)
+    # Accept only a price that was shown. Different code can work the same inputs to a new price.
+    seen = dict((previous.accepted if previous.shown is None else previous.shown) if previous else ())
     pending = []
     for name, (key, offer) in offers.items():
+        withheld = (unseen and name[0] == "item" and items[key]["basis"] == "build_up") or seen.get(name) != offer
         if not offer:
             accepted.pop(name, None)
-        elif accept:
+        elif accept and not withheld:
             accepted[name] = offer
         elif accepted.get(name) != offer:
             pending.append(key)
@@ -957,11 +1027,15 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
     # A line can keep its price while the job around it changes. The whole job is one offer.
     twice = _same_cost_twice(shared, items)
     totals = _totals(lines, sums, holds)
+    if not client:
+        # Only the default adds to the whole-job digest, so an unchanged old job stays accepted.
+        totals["markup_source"] = "default"
     costs = {name: _show_shared(row) for name, row in spread.items()}
     whole = digest(dict(job=given, lines=shown, shared_costs=costs, totals=totals))
+    totals["markup_source"] = "client" if client else "default"
     offer = previous.offer if previous else None
     if accept:
-        offer = None if holds or twice else whole
+        offer = None if holds or twice or pending else whole
     reasons = ["held_line"] * bool(holds) + ["same_cost_twice"] * bool(twice)
     if pending:
         reasons.append("new_price_not_accepted")
@@ -969,7 +1043,8 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         reasons.append("whole_job_not_accepted")
     totals.update(final=not reasons, not_final=reasons)
     state = BuildUpState(job["id"], given, tuple(terms.items()), tuple(accepted.items()),
-                         tuple(lists.items()), offer)
+                         tuple(lists.items()), offer, not client,
+                         tuple((name, offer) for name, (_, offer) in offers.items() if offer))
     return dict(
         lines=shown, totals=totals, holds=holds, sensitivity=trials, supply_options=options,
         shared_costs=costs,
@@ -979,4 +1054,4 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         priced_items=[key for key, line in lines.items() if line["status"] == "priced"],
         buyer_form=_buyer_form(items, lines, sums, totals["form_total"]),
         signoffs=_signoffs(lines), pending=pending,
-        warnings=twice + _warnings(job["paid"] is True, items, shared), state=state)
+        warnings=twice + _warnings(job["paid"] is True, items, shared, client), state=state)

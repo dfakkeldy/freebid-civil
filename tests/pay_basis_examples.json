@@ -1,0 +1,3446 @@
+{
+  "about": {
+    "title": "Expected answers for pay-basis unit-rate divisor and 10% default markup",
+    "data": "Synthetic. Every job, item, crew, output, quantity, amount, percentage and note is invented. None of these figures are real rates or real tenders.",
+    "currency": "CAD, before tax",
+    "basis": "Hand-worked from the 15 December 2026 pricing-rule decisions and Engineering.md half-up rounding, before any calculator code changes exist. Cross-checked independently with exact rational arithmetic and high-precision Decimal arithmetic.",
+    "decisions": [
+      "1. Divide target by our measured quantity when the buyer pays for what is actually laid (a remeasured line). When the buyer pays the printed quantity whatever is laid (a fixed quantity), or when we have no measurement, divide by the issued quantity. The form still prints the issued quantity and extends issued quantity x form rate.",
+      "2. Use 10% overhead and profit (0.10) when a job has no client markup. A client's own markup, when given (including 0%), always wins."
+    ]
+  },
+  "conventions": [
+    "There are no JSON numbers anywhere in this file. Money, quantities, percentages and hours are decimal strings.",
+    "An array of three is [low, likely, high] in cost order. One string in an input stands for all three columns.",
+    "Exact fractions such as 43/3 are used only for crew_hours.",
+    "null means blank, unknown or withheld. It never means 0.00.",
+    "Percentages are decimal fractions: 0.10 is 10 percent and 0.15 is 15 percent.",
+    "Money rounds half up to the cent (Engineering.md: floor((2n + d) / (2d)) for exact nonnegative cents n/d) only at: each resource extension, each shared cost share (by largest remainder, ties by ascending UTF-8 byte order of allocation_id), each line markup, each form rate, each form extension, and each pay-basis extension.",
+    "Every example follows the FreeBid 1.5 buildup input and output shape from tests/build_up_examples.json.",
+    "Where the two pricing-rule decisions leave an interface or accounting choice open, open_questions lists the choice and our suggested answer, and every example below is written to that suggestion."
+  ],
+  "input_guide": {
+    "pay_basis": "Optional item field: 'remeasured' (buyer pays for quantity actually laid) or 'fixed_quantity' (buyer pays printed quantity whatever is laid). When omitted or null, pricing divides by pay_quantity if no same-unit activity measurement differs from pay_quantity; if one does differ, the line is held with missing_pay_basis. 'remeasured' is invalid on lump sum items.",
+    "markup_rate": "Client overhead and profit fraction (single decimal string or [low, likely, high]). When null, empty string or omitted, default 0.10 applies in all three columns. An explicit '0' is a client markup and wins over the default. A partially blank 3-column list still holds with missing_markup.",
+    "markup_source": "Field in totals: 'default' when the 10% default was applied, or 'client' when the client supplied markup_rate.",
+    "default_markup_used": "Warning entry {'reason': 'default_markup_used', 'rate': '0.10'} emitted in warnings whenever the 10% default is applied. Never blocks pricing or final acceptance.",
+    "line": "direct + shared = loaded_cost. markup = round_half_up(loaded_cost x markup_rate). target = loaded_cost + markup. divisor = activity.quantity when pay_basis is 'remeasured' and activity is present in the same unit as pay unit, else pay_quantity. form_rate = round_half_up(target / divisor). form = round_half_up(pay_quantity x form_rate). basis_extension = round_half_up(divisor x form_rate). variance = basis_extension - target. contribution = basis_extension - loaded_cost."
+  },
+  "open_questions": [
+    {
+      "id": "OQ1",
+      "question": "How is a line marked as remeasured vs fixed-quantity, and what happens when that mark is missing?",
+      "options": [
+        "Add optional item field pay_basis with values 'remeasured' or 'fixed_quantity'. If omitted or null: divide by pay_quantity when no same-unit measurement differs from pay_quantity (keeping existing 1.5 jobs valid), and hold with missing_pay_basis when a same-unit measurement differs. Refuse 'remeasured' on lump sum items. Include pay_basis in the item terms digest so changing it via addendum triggers stale_basis.",
+        "Make pay_basis required on every item (requires updating every existing 1.5 test fixture).",
+        "Default an omitted pay_basis to 'remeasured' or 'fixed_quantity' even when our measurement differs from the issued quantity."
+      ],
+      "suggested": "Use optional pay_basis ('remeasured' | 'fixed_quantity'), holding with missing_pay_basis only when omitted/null and our same-unit measurement differs from pay_quantity, and refusing 'remeasured' on lump sum items.",
+      "why": "Keeps existing 1.5 jobs working unchanged while following FreeBid's core rule of never guessing an unstated contract term when it moves the offered rate."
+    },
+    {
+      "id": "OQ2",
+      "question": "Where does our measurement live on a built-up item, and what happens on a remeasured line with no measurement?",
+      "options": [
+        "Read our measurement from activity.quantity whenever activity is present and activity.unit matches the item's pay unit (case-insensitive, ignoring a trailing period). When activity is omitted (such as a unit_cost item) or activity.unit differs from the pay unit (such as m3 work for a line paid in m), divide by issued pay_quantity and do not hold. A blank quantity inside a stated activity still holds with missing_quantity because direct cost is unknown.",
+        "Add a separate measured_quantity field on the item alongside activity.quantity.",
+        "Hold any remeasured line that lacks a same-unit measurement."
+      ],
+      "suggested": "Read our measurement from activity.quantity when in the same unit as pay unit; when absent or in another unit, divide by issued pay_quantity and price the line.",
+      "why": "The pay-basis decision explicitly states that 'when we have no measurement, nothing changes: divide by the issued quantity', and tests/build_up_examples.json already stores our takeoff quantity in activity.quantity."
+    },
+    {
+      "id": "OQ3",
+      "question": "How is 'no client markup' supplied, how should the result say the 10% default was used, and can the job still become final?",
+      "options": [
+        "Treat markup_rate of null, empty string or omitted as no client markup and apply '0.10' in all three columns; treat explicit '0' as client markup (0% wins); keep a partially blank 3-column list held with missing_markup. Report totals.markup_source as 'default' or 'client', add {'reason': 'default_markup_used', 'rate': '0.10'} to warnings when default is used, and allow final: true once accepted.",
+        "Report the default only in warnings, or only in a top-level markup_used object, without adding markup_source to totals.",
+        "Block final (adding 'default_markup_used' to not_final) until a client gives their own markup."
+      ],
+      "suggested": "Accept null/empty/omitted markup_rate as 10% default (while '0' wins as client markup), set totals.markup_source to 'default' or 'client', add {'reason': 'default_markup_used', 'rate': '0.10'} to warnings, and allow final: true after acceptance.",
+      "why": "Gives both a structured field on every result and a visible warning for review, while letting a draft be priced and accepted before the client supplies a custom markup."
+    },
+    {
+      "id": "OQ4",
+      "question": "On a remeasured line where measured quantity differs from issued quantity, how should variance, contribution and signoffs be calculated?",
+      "options": [
+        "Compute rounding variance and contribution on the pay-basis divisor quantity: basis_extension = round_half_up(divisor x form_rate), variance = basis_extension - target, contribution = basis_extension - loaded_cost. Keep form = round_half_up(pay_quantity x form_rate) and totals.form_total on the issued quantities.",
+        "Keep variance = form - target and contribution = form - loaded_cost everywhere (preserving totals.contribution == form_total - our_cost, as in pricing.py's form_less_cost / below_cost, even though measured > issued then produces a large negative variance and a loss_acknowledgement signoff)."
+      ],
+      "suggested": "Compute variance and contribution against basis_extension = round_half_up(divisor x form_rate), while keeping form and form_total on issued quantities.",
+      "why": "Under Contract.md section P step 3, variance_signature covers unit-rate rounding drift and loss_acknowledgement covers an actual loss. On a remeasured line where the buyer pays for every unit laid, measuring more than the form prints is not a loss or a rounding error."
+    },
+    {
+      "id": "OQ5",
+      "question": "When a remeasured item has a three-column [low, likely, high] activity.quantity range, which quantity divides each column's target?",
+      "options": [
+        "Divide each column's target[c] by that same column's activity.quantity[c] (matching reading R1 in tests/build_up_examples.json).",
+        "Divide all three columns' targets by the likely measured quantity only."
+      ],
+      "suggested": "Divide each column's target[c] by that column's own activity.quantity[c].",
+      "why": "Each column's cost and target were built for that column's quantity, so dividing by the matching quantity gives the true unit rate for that column."
+    },
+    {
+      "id": "OQ6",
+      "question": "Which modules besides freebid/buildup.py (1.5) should adopt these two rules in the same change?",
+      "options": [
+        "Update freebid/buildup.py, Contract.md section 3 and README.md now; decide separately whether freebid/pricing.py should add a fixed_quantity pay mode and a built-in 10% fallback when settings.default_markup is null, and whether freebid/estimate.py should add pay_basis and default markup.",
+        "Update buildup.py, pricing.py and estimate.py together in one pass."
+      ],
+      "suggested": "Start with freebid/buildup.py, Contract.md section 3 and README.md; align pricing.py and estimate.py once the lead confirms whether estimate.py stays pinned to the original section P contract vectors.",
+      "why": "freebid/pricing.py already prices measured items at the measured unit rate and has settings.default_markup, whereas freebid/buildup.py currently holds both cases (our_quantity_differs and missing_markup)."
+    }
+  ],
+  "examples": [
+    {
+      "id": "remeasured.larger_measurement",
+      "title": "Remeasured line where our measurement is larger than the buyer's form",
+      "note": "The buyer's form prints 200 m2 and we measured 240 m2. Because the buyer pays for what is actually laid (remeasured), we divide target by our 240 m2 to get the unit rate, then multiply the form's 200 m2 by that rate.",
+      "open_questions_used": [
+        "OQ1",
+        "OQ2",
+        "OQ4"
+      ],
+      "inputs": {
+        "id": "job-pay-remeasured-larger",
+        "paid": false,
+        "markup_rate": "0.12",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "p1",
+            "words": "Lay painted footpath tiles",
+            "pay_quantity": "200",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "240",
+              "unit": "m2",
+              "production_per_hour": "12"
+            },
+            "resources": [
+              {
+                "id": "crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "35.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "cutter",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "22.50",
+                "burden_rate": "0"
+              },
+              {
+                "id": "tiles",
+                "kind": "material",
+                "rate": "36.25",
+                "waste_rate": "0.04"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Single-line job with no shared costs."
+        }
+      },
+      "working": [
+        "Crew hours: 240 m2 / 12 m2 per hour = 20 hours.",
+        "Crew cost: 2 workers x 20 hours x $35.00 x 1.25 burden = $1,750.00.",
+        "Cutter cost: 1 machine x 20 hours x $22.50 = $450.00.",
+        "Tiles cost: 240 m2 x 1.04 waste x $36.25 = $9,048.00.",
+        "Direct and loaded cost (for 240 m2): $1,750.00 + $450.00 + $9,048.00 = $11,248.00 (no shared costs).",
+        "Client markup at 12%: $11,248.00 x 0.12 = $1,349.76 (exact). Target = $11,248.00 + $1,349.76 = $12,597.76.",
+        "Form rate (divide target by measured 240 m2): $12,597.76 / 240 = $52.490666... -> rounds half up to $52.49 per m2.",
+        "Form extension (issued 200 m2 x form rate): 200 x $52.49 = $10,498.00. (Form total is $750.00 below our 240 m2 cost because the buyer pays for the extra 40 m2 when laid.)",
+        "Expected revenue at measured 240 m2: 240 x $52.49 = $12,597.60. Rounding variance = $12,597.60 - $12,597.76 = -$0.16. Contribution = $12,597.60 - $11,248.00 = $1,349.60."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "crew": [
+                "1750.00",
+                "1750.00",
+                "1750.00"
+              ],
+              "cutter": [
+                "450.00",
+                "450.00",
+                "450.00"
+              ],
+              "tiles": [
+                "9048.00",
+                "9048.00",
+                "9048.00"
+              ]
+            },
+            "direct": [
+              "11248.00",
+              "11248.00",
+              "11248.00"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "11248.00",
+              "11248.00",
+              "11248.00"
+            ],
+            "markup": [
+              "1349.76",
+              "1349.76",
+              "1349.76"
+            ],
+            "target": [
+              "12597.76",
+              "12597.76",
+              "12597.76"
+            ],
+            "form_rate": [
+              "52.49",
+              "52.49",
+              "52.49"
+            ],
+            "form": [
+              "10498.00",
+              "10498.00",
+              "10498.00"
+            ],
+            "variance": [
+              "-0.16",
+              "-0.16",
+              "-0.16"
+            ],
+            "contribution": [
+              "1349.60",
+              "1349.60",
+              "1349.60"
+            ],
+            "crew_hours": [
+              "20",
+              "20",
+              "20"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "11248.00",
+            "11248.00",
+            "11248.00"
+          ],
+          "known_cost": [
+            "11248.00",
+            "11248.00",
+            "11248.00"
+          ],
+          "form_total": [
+            "10498.00",
+            "10498.00",
+            "10498.00"
+          ],
+          "priced_subtotal": [
+            "10498.00",
+            "10498.00",
+            "10498.00"
+          ],
+          "direct": [
+            "11248.00",
+            "11248.00",
+            "11248.00"
+          ],
+          "shared": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "markup": [
+            "1349.76",
+            "1349.76",
+            "1349.76"
+          ],
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": [
+            "-0.16",
+            "-0.16",
+            "-0.16"
+          ],
+          "contribution": [
+            "1349.60",
+            "1349.60",
+            "1349.60"
+          ],
+          "known_contribution": [
+            "1349.60",
+            "1349.60",
+            "1349.60"
+          ],
+          "margin": "known",
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Lay painted footpath tiles",
+              "quantity": "200",
+              "unit": "m2",
+              "form_rate": "52.49",
+              "form": "10498.00"
+            }
+          ],
+          "total": "10498.00"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1"
+        ],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "1",
+            "amount": "-0.16"
+          }
+        ],
+        "warnings": []
+      },
+      "wrong_answers": [
+        {
+          "mistake": "Divide by issued 200 m2 instead of measured 240 m2",
+          "form_rate": "62.99",
+          "form": "12598.00",
+          "why_wrong": "Packs the extra 40 m2 into the unit rate even though the buyer pays for every m2 actually laid."
+        }
+      ]
+    },
+    {
+      "id": "remeasured.smaller_measurement",
+      "title": "Remeasured line where our measurement is smaller than the buyer's form (with exact half-cent rounding)",
+      "note": "The buyer's form prints 500 m and we measured 400 m. Dividing target by 400 m lands on an exact half-cent ($16.005), which must round half up to $16.01 (not half-to-even $16.00), then extends across the issued 500 m.",
+      "open_questions_used": [
+        "OQ1",
+        "OQ2",
+        "OQ4"
+      ],
+      "inputs": {
+        "id": "job-pay-remeasured-smaller",
+        "paid": false,
+        "markup_rate": "0.10",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "p2",
+            "words": "Paint parkway edge stripes",
+            "pay_quantity": "500",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "400",
+              "unit": "m",
+              "production_per_hour": "25"
+            },
+            "resources": [
+              {
+                "id": "crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "31.50",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "striper",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "48.75",
+                "burden_rate": "0"
+              },
+              {
+                "id": "paint",
+                "kind": "material",
+                "rate": "9.00",
+                "waste_rate": "0.05"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Single-line job with no shared costs."
+        }
+      },
+      "working": [
+        "Crew hours: 400 m / 25 m per hour = 16 hours.",
+        "Crew cost: 2 workers x 16 hours x $31.50 x 1.25 burden = $1,260.00.",
+        "Striper cost: 1 machine x 16 hours x $48.75 = $780.00.",
+        "Paint cost: 400 m x 1.05 waste x $9.00 = $3,780.00.",
+        "Direct and loaded cost (for 400 m): $1,260.00 + $780.00 + $3,780.00 = $5,820.00.",
+        "Client markup at 10%: $5,820.00 x 0.10 = $582.00 (exact). Target = $5,820.00 + $582.00 = $6,402.00.",
+        "Form rate (divide target by measured 400 m): $6,402.00 / 400 = $16.005 exact -> rounds half up to $16.01 per m (half-to-even would wrongly give $16.00).",
+        "Form extension (issued 500 m x form rate): 500 x $16.01 = $8,005.00.",
+        "Expected revenue at measured 400 m: 400 x $16.01 = $6,404.00. Rounding variance = $6,404.00 - $6,402.00 = +$2.00. Contribution = $6,404.00 - $5,820.00 = $584.00."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "crew": [
+                "1260.00",
+                "1260.00",
+                "1260.00"
+              ],
+              "striper": [
+                "780.00",
+                "780.00",
+                "780.00"
+              ],
+              "paint": [
+                "3780.00",
+                "3780.00",
+                "3780.00"
+              ]
+            },
+            "direct": [
+              "5820.00",
+              "5820.00",
+              "5820.00"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "5820.00",
+              "5820.00",
+              "5820.00"
+            ],
+            "markup": [
+              "582.00",
+              "582.00",
+              "582.00"
+            ],
+            "target": [
+              "6402.00",
+              "6402.00",
+              "6402.00"
+            ],
+            "form_rate": [
+              "16.01",
+              "16.01",
+              "16.01"
+            ],
+            "form": [
+              "8005.00",
+              "8005.00",
+              "8005.00"
+            ],
+            "variance": [
+              "2.00",
+              "2.00",
+              "2.00"
+            ],
+            "contribution": [
+              "584.00",
+              "584.00",
+              "584.00"
+            ],
+            "crew_hours": [
+              "16",
+              "16",
+              "16"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "5820.00",
+            "5820.00",
+            "5820.00"
+          ],
+          "known_cost": [
+            "5820.00",
+            "5820.00",
+            "5820.00"
+          ],
+          "form_total": [
+            "8005.00",
+            "8005.00",
+            "8005.00"
+          ],
+          "priced_subtotal": [
+            "8005.00",
+            "8005.00",
+            "8005.00"
+          ],
+          "direct": [
+            "5820.00",
+            "5820.00",
+            "5820.00"
+          ],
+          "shared": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "markup": [
+            "582.00",
+            "582.00",
+            "582.00"
+          ],
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": [
+            "2.00",
+            "2.00",
+            "2.00"
+          ],
+          "contribution": [
+            "584.00",
+            "584.00",
+            "584.00"
+          ],
+          "known_contribution": [
+            "584.00",
+            "584.00",
+            "584.00"
+          ],
+          "margin": "known",
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Paint parkway edge stripes",
+              "quantity": "500",
+              "unit": "m",
+              "form_rate": "16.01",
+              "form": "8005.00"
+            }
+          ],
+          "total": "8005.00"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1"
+        ],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "1",
+            "amount": "2.00"
+          }
+        ],
+        "warnings": []
+      },
+      "wrong_answers": [
+        {
+          "mistake": "Divide by issued 500 m instead of measured 400 m",
+          "form_rate": "12.80",
+          "form": "6400.00",
+          "why_wrong": "Under-prices every metre laid when the buyer pays only for the 400 m actually laid."
+        },
+        {
+          "mistake": "Round $16.005 half-to-even instead of half up",
+          "form_rate": "16.00",
+          "form": "8000.00",
+          "why_wrong": "Engineering.md requires half-up rounding to the cent: floor((2n + d) / (2d))."
+        }
+      ]
+    },
+    {
+      "id": "fixed_quantity.with_measurement",
+      "title": "Fixed-quantity line with our measurement larger than the buyer's form",
+      "note": "The buyer pays the printed 180 m2 whatever is laid (fixed_quantity), while we measured 216 m2 of work. Cost is built for our 216 m2, then target is divided by the issued 180 m2 so the fixed payment recovers our full cost and markup.",
+      "open_questions_used": [
+        "OQ1",
+        "OQ2"
+      ],
+      "inputs": {
+        "id": "job-pay-fixed-measured",
+        "paid": false,
+        "markup_rate": "0.12",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "p3",
+            "words": "Spread brown garden mulch",
+            "pay_quantity": "180",
+            "unit": "m2",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "216",
+              "unit": "m2",
+              "production_per_hour": "18"
+            },
+            "resources": [
+              {
+                "id": "hands",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "30.00",
+                "burden_rate": "0.20"
+              },
+              {
+                "id": "loader",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "72.00",
+                "burden_rate": "0"
+              },
+              {
+                "id": "mulch",
+                "kind": "material",
+                "rate": "14.50",
+                "waste_rate": "0.05"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Single-line job with no shared costs."
+        }
+      },
+      "working": [
+        "Crew hours: 216 m2 / 18 m2 per hour = 12 hours.",
+        "Hands cost: 2 workers x 12 hours x $30.00 x 1.20 burden = $864.00.",
+        "Loader cost: 1 machine x 12 hours x $72.00 = $864.00.",
+        "Mulch cost: 216 m2 x 1.05 waste x $14.50 = $3,288.60.",
+        "Direct and loaded cost (for 216 m2): $864.00 + $864.00 + $3,288.60 = $5,016.60.",
+        "Client markup at 12%: $5,016.60 x 0.12 = $601.992 -> rounds half up to $601.99. Target = $5,016.60 + $601.99 = $5,618.59.",
+        "Form rate (fixed quantity, so divide target by issued 180 m2): $5,618.59 / 180 = $31.214388... -> rounds half up to $31.21 per m2.",
+        "Form extension (issued 180 m2 x form rate): 180 x $31.21 = $5,617.80.",
+        "Rounding variance: $5,617.80 - $5,618.59 = -$0.79. Contribution: $5,617.80 - $5,016.60 = $601.20."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "hands": [
+                "864.00",
+                "864.00",
+                "864.00"
+              ],
+              "loader": [
+                "864.00",
+                "864.00",
+                "864.00"
+              ],
+              "mulch": [
+                "3288.60",
+                "3288.60",
+                "3288.60"
+              ]
+            },
+            "direct": [
+              "5016.60",
+              "5016.60",
+              "5016.60"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "5016.60",
+              "5016.60",
+              "5016.60"
+            ],
+            "markup": [
+              "601.99",
+              "601.99",
+              "601.99"
+            ],
+            "target": [
+              "5618.59",
+              "5618.59",
+              "5618.59"
+            ],
+            "form_rate": [
+              "31.21",
+              "31.21",
+              "31.21"
+            ],
+            "form": [
+              "5617.80",
+              "5617.80",
+              "5617.80"
+            ],
+            "variance": [
+              "-0.79",
+              "-0.79",
+              "-0.79"
+            ],
+            "contribution": [
+              "601.20",
+              "601.20",
+              "601.20"
+            ],
+            "crew_hours": [
+              "12",
+              "12",
+              "12"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "5016.60",
+            "5016.60",
+            "5016.60"
+          ],
+          "known_cost": [
+            "5016.60",
+            "5016.60",
+            "5016.60"
+          ],
+          "form_total": [
+            "5617.80",
+            "5617.80",
+            "5617.80"
+          ],
+          "priced_subtotal": [
+            "5617.80",
+            "5617.80",
+            "5617.80"
+          ],
+          "direct": [
+            "5016.60",
+            "5016.60",
+            "5016.60"
+          ],
+          "shared": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "markup": [
+            "601.99",
+            "601.99",
+            "601.99"
+          ],
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": [
+            "-0.79",
+            "-0.79",
+            "-0.79"
+          ],
+          "contribution": [
+            "601.20",
+            "601.20",
+            "601.20"
+          ],
+          "known_contribution": [
+            "601.20",
+            "601.20",
+            "601.20"
+          ],
+          "margin": "known",
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Spread brown garden mulch",
+              "quantity": "180",
+              "unit": "m2",
+              "form_rate": "31.21",
+              "form": "5617.80"
+            }
+          ],
+          "total": "5617.80"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1"
+        ],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "1",
+            "amount": "-0.79"
+          }
+        ],
+        "warnings": []
+      },
+      "wrong_answers": [
+        {
+          "mistake": "Divide by measured 216 m2 on a fixed-quantity line",
+          "form_rate": "26.01",
+          "form": "4681.80",
+          "why_wrong": "Buyer pays only for the printed 180 m2, so dividing by 216 m2 loses $334.80 below our $5,016.60 cost."
+        }
+      ]
+    },
+    {
+      "id": "remeasured.no_measurement",
+      "title": "Remeasured line with no separate measurement divides by issued quantity",
+      "note": "The pay-basis rule states: 'When the buyer pays the printed quantity whatever is laid (a fixed quantity), or when we have no measurement, nothing changes: divide by the issued quantity.' Because direct cost is known from a unit_cost supply and no separate takeoff measurement exists, the line is priced (not held) and divides by the issued 8.",
+      "open_questions_used": [
+        "OQ1",
+        "OQ2"
+      ],
+      "inputs": {
+        "id": "job-pay-remeasured-no-measurement",
+        "paid": false,
+        "markup_rate": "0.10",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "p4",
+            "words": "Supply cedar parkway bollards",
+            "pay_quantity": "8",
+            "unit": "each",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "bollards",
+                "kind": "unit_cost",
+                "quantity": "8",
+                "rate": "245.50"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Delivered by supplier; no site supervision."
+        }
+      },
+      "working": [
+        "Bollards unit cost: 8 each x $245.50 = $1,964.00. Direct and loaded cost = $1,964.00.",
+        "Client markup at 10%: $1,964.00 x 0.10 = $196.40. Target = $1,964.00 + $196.40 = $2,160.40.",
+        "No separate activity measurement is supplied; under the pay-basis rule, divide by the issued 8 each: $2,160.40 / 8 = $270.05 exact.",
+        "Form extension (issued 8 x form rate): 8 x $270.05 = $2,160.40.",
+        "Rounding variance = $0.00. Contribution = $2,160.40 - $1,964.00 = $196.40."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "bollards": [
+                "1964.00",
+                "1964.00",
+                "1964.00"
+              ]
+            },
+            "direct": [
+              "1964.00",
+              "1964.00",
+              "1964.00"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "1964.00",
+              "1964.00",
+              "1964.00"
+            ],
+            "markup": [
+              "196.40",
+              "196.40",
+              "196.40"
+            ],
+            "target": [
+              "2160.40",
+              "2160.40",
+              "2160.40"
+            ],
+            "form_rate": [
+              "270.05",
+              "270.05",
+              "270.05"
+            ],
+            "form": [
+              "2160.40",
+              "2160.40",
+              "2160.40"
+            ],
+            "variance": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "contribution": [
+              "196.40",
+              "196.40",
+              "196.40"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "1964.00",
+            "1964.00",
+            "1964.00"
+          ],
+          "known_cost": [
+            "1964.00",
+            "1964.00",
+            "1964.00"
+          ],
+          "form_total": [
+            "2160.40",
+            "2160.40",
+            "2160.40"
+          ],
+          "priced_subtotal": [
+            "2160.40",
+            "2160.40",
+            "2160.40"
+          ],
+          "direct": [
+            "1964.00",
+            "1964.00",
+            "1964.00"
+          ],
+          "shared": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "markup": [
+            "196.40",
+            "196.40",
+            "196.40"
+          ],
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "contribution": [
+            "196.40",
+            "196.40",
+            "196.40"
+          ],
+          "known_contribution": [
+            "196.40",
+            "196.40",
+            "196.40"
+          ],
+          "margin": "known",
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Supply cedar parkway bollards",
+              "quantity": "8",
+              "unit": "each",
+              "form_rate": "270.05",
+              "form": "2160.40"
+            }
+          ],
+          "total": "2160.40"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1"
+        ],
+        "signoffs": [],
+        "warnings": []
+      },
+      "wrong_answers": [
+        {
+          "mistake": "Hold the line because it is remeasured with no activity measurement",
+          "form_rate": null,
+          "form": null,
+          "why_wrong": "The pay-basis rule explicitly states that when we have no measurement, nothing changes and we divide by the issued quantity."
+        }
+      ]
+    },
+    {
+      "id": "markup.default_ten_percent",
+      "title": "Job with no client markup uses 10% default and reports it (with exact half-cent markup rounding)",
+      "note": "markup_rate is null (no client markup given). The calculator applies 10% across all three columns, does not hold with missing_markup, sets totals.markup_source to 'default', and emits a default_markup_used warning.",
+      "open_questions_used": [
+        "OQ3"
+      ],
+      "inputs": {
+        "id": "job-markup-default-10",
+        "paid": false,
+        "markup_rate": null,
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "m1",
+            "words": "Set plastic drainage grates",
+            "pay_quantity": "15",
+            "unit": "each",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "grates",
+                "kind": "unit_cost",
+                "quantity": "15",
+                "rate": "183.63"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Single-line job with no shared costs."
+        }
+      },
+      "working": [
+        "Grates unit cost: 15 each x $183.63 = $2,754.45. Direct and loaded cost = $2,754.45.",
+        "No client markup (markup_rate is null), so default 10% applies: $2,754.45 x 0.10 = $275.445 exact -> rounds half up to $275.45 (half-to-even would wrongly give $275.44).",
+        "Target = $2,754.45 + $275.45 = $3,029.90.",
+        "Form rate: $3,029.90 / 15 = $201.993333... -> rounds half up to $201.99 each.",
+        "Form extension: 15 x $201.99 = $3,029.85. Rounding variance = -$0.05. Contribution = $275.40.",
+        "Result reports totals.markup_source = 'default' and warnings = [{'reason': 'default_markup_used', 'rate': '0.10'}]."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "grates": [
+                "2754.45",
+                "2754.45",
+                "2754.45"
+              ]
+            },
+            "direct": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "markup": [
+              "275.45",
+              "275.45",
+              "275.45"
+            ],
+            "target": [
+              "3029.90",
+              "3029.90",
+              "3029.90"
+            ],
+            "form_rate": [
+              "201.99",
+              "201.99",
+              "201.99"
+            ],
+            "form": [
+              "3029.85",
+              "3029.85",
+              "3029.85"
+            ],
+            "variance": [
+              "-0.05",
+              "-0.05",
+              "-0.05"
+            ],
+            "contribution": [
+              "275.40",
+              "275.40",
+              "275.40"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "known_cost": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "form_total": [
+            "3029.85",
+            "3029.85",
+            "3029.85"
+          ],
+          "priced_subtotal": [
+            "3029.85",
+            "3029.85",
+            "3029.85"
+          ],
+          "direct": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "shared": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "markup": [
+            "275.45",
+            "275.45",
+            "275.45"
+          ],
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": [
+            "-0.05",
+            "-0.05",
+            "-0.05"
+          ],
+          "contribution": [
+            "275.40",
+            "275.40",
+            "275.40"
+          ],
+          "known_contribution": [
+            "275.40",
+            "275.40",
+            "275.40"
+          ],
+          "margin": "known",
+          "markup_source": "default",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Set plastic drainage grates",
+              "quantity": "15",
+              "unit": "each",
+              "form_rate": "201.99",
+              "form": "3029.85"
+            }
+          ],
+          "total": "3029.85"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1"
+        ],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "1",
+            "amount": "-0.05"
+          }
+        ],
+        "warnings": [
+          {
+            "reason": "default_markup_used",
+            "rate": "0.10"
+          }
+        ]
+      },
+      "wrong_answers": [
+        {
+          "mistake": "Hold the line with missing_markup instead of applying the 10% default",
+          "form_rate": null,
+          "form": null,
+          "why_wrong": "Under the default-markup rule, a job with no client markup uses 10% until a client gives theirs."
+        },
+        {
+          "mistake": "Round $275.445 half-to-even to $275.44",
+          "markup": "275.44",
+          "target": "3029.89",
+          "why_wrong": "Engineering.md requires half-up rounding on every rounding boundary."
+        }
+      ]
+    },
+    {
+      "id": "markup.client_fifteen_percent",
+      "title": "Job with a client markup of 15% uses 15% and does not trigger default",
+      "note": "Same item as markup.default_ten_percent, with markup_rate set to '0.15'. The client's 15% always wins over the 10% default; totals.markup_source is 'client' and warnings is empty.",
+      "open_questions_used": [
+        "OQ3"
+      ],
+      "inputs": {
+        "id": "job-markup-client-15",
+        "paid": false,
+        "markup_rate": "0.15",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "m1",
+            "words": "Set plastic drainage grates",
+            "pay_quantity": "15",
+            "unit": "each",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "grates",
+                "kind": "unit_cost",
+                "quantity": "15",
+                "rate": "183.63"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Single-line job with no shared costs."
+        }
+      },
+      "working": [
+        "Grates unit cost: 15 each x $183.63 = $2,754.45. Direct and loaded cost = $2,754.45.",
+        "Client markup at 15%: $2,754.45 x 0.15 = $413.1675 -> rounds half up to $413.17.",
+        "Target = $2,754.45 + $413.17 = $3,167.62.",
+        "Form rate: $3,167.62 / 15 = $211.174666... -> rounds half up to $211.17 each.",
+        "Form extension: 15 x $211.17 = $3,167.55 (up $137.70 from the 10% default). Rounding variance = -$0.07. Contribution = $413.10.",
+        "Result reports totals.markup_source = 'client' and no default warning."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "grates": [
+                "2754.45",
+                "2754.45",
+                "2754.45"
+              ]
+            },
+            "direct": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "markup": [
+              "413.17",
+              "413.17",
+              "413.17"
+            ],
+            "target": [
+              "3167.62",
+              "3167.62",
+              "3167.62"
+            ],
+            "form_rate": [
+              "211.17",
+              "211.17",
+              "211.17"
+            ],
+            "form": [
+              "3167.55",
+              "3167.55",
+              "3167.55"
+            ],
+            "variance": [
+              "-0.07",
+              "-0.07",
+              "-0.07"
+            ],
+            "contribution": [
+              "413.10",
+              "413.10",
+              "413.10"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "known_cost": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "form_total": [
+            "3167.55",
+            "3167.55",
+            "3167.55"
+          ],
+          "priced_subtotal": [
+            "3167.55",
+            "3167.55",
+            "3167.55"
+          ],
+          "direct": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "shared": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "markup": [
+            "413.17",
+            "413.17",
+            "413.17"
+          ],
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": [
+            "-0.07",
+            "-0.07",
+            "-0.07"
+          ],
+          "contribution": [
+            "413.10",
+            "413.10",
+            "413.10"
+          ],
+          "known_contribution": [
+            "413.10",
+            "413.10",
+            "413.10"
+          ],
+          "margin": "known",
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Set plastic drainage grates",
+              "quantity": "15",
+              "unit": "each",
+              "form_rate": "211.17",
+              "form": "3167.55"
+            }
+          ],
+          "total": "3167.55"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1"
+        ],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "1",
+            "amount": "-0.07"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "markup.client_zero_wins",
+      "title": "Explicit client markup of 0% wins and is not replaced by the 10% default",
+      "note": "A client who explicitly gives '0' markup gets 0%, not the 10% default. Guards against treating zero as falsy or blank.",
+      "open_questions_used": [
+        "OQ3"
+      ],
+      "inputs": {
+        "id": "job-markup-client-0",
+        "paid": false,
+        "markup_rate": "0",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "m1",
+            "words": "Set plastic drainage grates",
+            "pay_quantity": "15",
+            "unit": "each",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "grates",
+                "kind": "unit_cost",
+                "quantity": "15",
+                "rate": "183.63"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Single-line job with no shared costs."
+        }
+      },
+      "working": [
+        "Grates unit cost: 15 each x $183.63 = $2,754.45. Direct and loaded cost = $2,754.45.",
+        "Client markup at 0%: $2,754.45 x 0 = $0.00. Target = $2,754.45.",
+        "Form rate: $2,754.45 / 15 = $183.63 exact. Form extension: 15 x $183.63 = $2,754.45.",
+        "Rounding variance = $0.00. Contribution = $0.00. totals.markup_source = 'client' and warnings = []."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "grates": [
+                "2754.45",
+                "2754.45",
+                "2754.45"
+              ]
+            },
+            "direct": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "markup": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "target": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "form_rate": [
+              "183.63",
+              "183.63",
+              "183.63"
+            ],
+            "form": [
+              "2754.45",
+              "2754.45",
+              "2754.45"
+            ],
+            "variance": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "contribution": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "known_cost": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "form_total": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "priced_subtotal": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "direct": [
+            "2754.45",
+            "2754.45",
+            "2754.45"
+          ],
+          "shared": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "markup": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "contribution": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "known_contribution": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "margin": "known",
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Set plastic drainage grates",
+              "quantity": "15",
+              "unit": "each",
+              "form_rate": "183.63",
+              "form": "2754.45"
+            }
+          ],
+          "total": "2754.45"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1"
+        ],
+        "signoffs": [],
+        "warnings": []
+      },
+      "wrong_answers": [
+        {
+          "mistake": "Treat '0' markup as missing and apply 10% default",
+          "form_rate": "201.99",
+          "form": "3029.85",
+          "why_wrong": "A client's explicit 0% markup is a given markup and always wins over the default."
+        }
+      ]
+    },
+    {
+      "id": "mixed.default_markup_job",
+      "title": "Mixed five-item job with default 10% markup, shared cost, and buyer fixed sum",
+      "note": "Combines all pay-basis cases in one three-column job with markup_rate null (10% default): item 1 remeasured with a 3-column measurement larger than issued, item 2 remeasured with a smaller measurement, item 3 fixed-quantity with a larger measurement, item 4 remeasured with no measurement (exempt from shared cost), item 5 remeasured with activity in a different unit (m3 vs m), one spread shared cost (site-watch), and one buyer fixed sum (F1).",
+      "open_questions_used": [
+        "OQ1",
+        "OQ2",
+        "OQ3",
+        "OQ4",
+        "OQ5"
+      ],
+      "inputs": {
+        "id": "job-mixed-default-10",
+        "paid": false,
+        "markup_rate": null,
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "x1",
+            "words": "Lay checkered footpath pavers",
+            "pay_quantity": "200",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": [
+                "215",
+                "230",
+                "250"
+              ],
+              "unit": "m2",
+              "production_per_hour": [
+                "15",
+                "12.5",
+                "10"
+              ]
+            },
+            "resources": [
+              {
+                "id": "pavers-crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "34.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "compactor",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "28.00",
+                "burden_rate": "0"
+              },
+              {
+                "id": "paver-blocks",
+                "kind": "material",
+                "rate": [
+                  "32.00",
+                  "35.50",
+                  "40.00"
+                ],
+                "waste_rate": [
+                  "0.02",
+                  "0.04",
+                  "0.06"
+                ]
+              }
+            ]
+          },
+          "2": {
+            "allocation_id": "x2",
+            "words": "Install timber trail edging",
+            "pay_quantity": "160",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "125",
+              "unit": "m",
+              "production_per_hour": [
+                "25",
+                "20",
+                "16"
+              ]
+            },
+            "resources": [
+              {
+                "id": "edging-crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "31.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "edging-timber",
+                "kind": "material",
+                "rate": [
+                  "18.00",
+                  "19.50",
+                  "22.00"
+                ],
+                "waste_rate": "0.05"
+              }
+            ]
+          },
+          "3": {
+            "allocation_id": "x3",
+            "words": "Roll clover parkway sod",
+            "pay_quantity": "80",
+            "unit": "m2",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "96",
+              "unit": "m2",
+              "production_per_hour": [
+                "32",
+                "24",
+                "16"
+              ]
+            },
+            "resources": [
+              {
+                "id": "sod-crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "28.00",
+                "burden_rate": "0.20"
+              },
+              {
+                "id": "sod-rolls",
+                "kind": "material",
+                "rate": [
+                  "12.00",
+                  "13.50",
+                  "15.00"
+                ],
+                "waste_rate": "0.05"
+              }
+            ]
+          },
+          "4": {
+            "allocation_id": "x4",
+            "words": "Supply folding picnic benches",
+            "pay_quantity": "12",
+            "unit": "each",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "benches",
+                "kind": "unit_cost",
+                "quantity": "12",
+                "rate": [
+                  "320.00",
+                  "335.00",
+                  "370.00"
+                ]
+              }
+            ]
+          },
+          "5": {
+            "allocation_id": "x5",
+            "words": "Dig shallow garden trench",
+            "pay_quantity": "50",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": [
+                "65",
+                "75",
+                "90"
+              ],
+              "unit": "m3",
+              "production_per_hour": [
+                "20",
+                "15",
+                "12"
+              ]
+            },
+            "resources": [
+              {
+                "id": "operator",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "38.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "mini-digger",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": [
+                  "85.00",
+                  "92.00",
+                  "105.00"
+                ],
+                "burden_rate": "0"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {
+          "F1": {
+            "words": "Buyer's fixed layout allowance",
+            "amount": "1500.00"
+          }
+        },
+        "shared_costs": {
+          "site-watch": {
+            "words": "Watch over the parkway site",
+            "covered_by": null,
+            "days": [
+              "3",
+              "4",
+              "5"
+            ],
+            "hours_per_day": "8",
+            "targets": [
+              "1",
+              "2",
+              "3",
+              "5"
+            ],
+            "targets_checked": true,
+            "resources": [
+              {
+                "id": "lead-hand",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "44.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "site-van",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "16.00",
+                "burden_rate": "0"
+              }
+            ]
+          }
+        },
+        "takes_no_shared_cost": {
+          "4": "Shipped straight to the yard. No site supervision."
+        }
+      },
+      "working": [
+        "Shared cost site-watch (days [3, 4, 5] x 8 h = [24, 32, 40] h): lead-hand ($44 x 1.25 = $55/h) [$1,320.00, $1,760.00, $2,200.00] + site-van ($16/h) [$384.00, $512.00, $640.00] = [$1,704.00, $2,272.00, $2,840.00], spread over items 1, 2, 3 and 5 by direct cents (largest remainder).",
+        "Item 1 (remeasured, issued 200 m2, measured [215, 230, 250] m2): direct [$8,637.26, $10,570.80, $13,425.00] + share [$1,112.54, $1,506.55, $1,908.55] = loaded [$9,749.80, $12,077.35, $15,333.55]. Default 10% markup [$974.98, $1,207.74, $1,533.36] (likely $1,207.735 and high $1,533.355 round half up) -> target [$10,724.78, $13,285.09, $16,866.91]. Divide each column by measured [215, 230, 250] -> form rate [$49.88, $57.76, $67.47] per m2. Extend by issued 200 m2 -> form [$9,976.00, $11,552.00, $13,494.00].",
+        "Item 2 (remeasured, issued 160 m, measured 125 m): direct [$2,750.00, $3,043.76, $3,492.97] (likely crew $484.375 -> $484.38 and timber $2,559.375 -> $2,559.38 round half up) + share [$354.22, $433.79, $496.58] = loaded [$3,104.22, $3,477.55, $3,989.55]. Default 10% markup [$310.42, $347.76, $398.96] -> target [$3,414.64, $3,825.31, $4,388.51]. Divide by measured 125 m -> form rate [$27.32, $30.60, $35.11] per m. Extend by issued 160 m -> form [$4,371.20, $4,896.00, $5,617.60].",
+        "Item 3 (fixed_quantity, issued 80 m2, measured 96 m2): direct [$1,411.20, $1,629.60, $1,915.20] + share [$181.77, $232.25, $272.27] = loaded [$1,592.97, $1,861.85, $2,187.47]. Default 10% markup [$159.30, $186.19, $218.75] -> target [$1,752.27, $2,048.04, $2,406.22]. Divide by issued 80 m2 -> form rate [$21.90, $25.60, $30.08] per m2. Extend by issued 80 m2 -> form [$1,752.00, $2,048.00, $2,406.40].",
+        "Item 4 (remeasured, issued 12 each, no measurement, exempt from shared cost): direct and loaded [$3,840.00, $4,020.00, $4,440.00]. Default 10% markup [$384.00, $402.00, $444.00] -> target [$4,224.00, $4,422.00, $4,884.00]. Divide by issued 12 -> form rate [$352.00, $368.50, $407.00] each. Extend by issued 12 -> form [$4,224.00, $4,422.00, $4,884.00].",
+        "Item 5 (remeasured, issued 50 m, activity [65, 75, 90] m3 in a different unit, so no measurement in m): direct [$430.63, $697.50, $1,143.75] + share [$55.47, $99.41, $162.60] = loaded [$486.10, $796.91, $1,306.35]. Default 10% markup [$48.61, $79.69, $130.64] -> target [$534.71, $876.60, $1,436.99]. Divide by issued 50 m -> form rate [$10.69, $17.53, $28.74] per m. Extend by issued 50 m -> form [$534.50, $876.50, $1,437.00].",
+        "Buyer fixed sum F1: $1,500.00 (no shared cost, no markup).",
+        "Job totals: our_cost = [$20,273.09, $23,733.66, $28,756.92]; form_total = [$22,357.70, $25,294.50, $29,339.00]. Likely buyer form sum = $11,552.00 + $4,896.00 + $2,048.00 + $4,422.00 + $876.50 + $1,500.00 = $25,294.50. totals.markup_source = 'default' with default_markup_used warning."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "pavers-crew": [
+                "1218.33",
+                "1564.00",
+                "2125.00"
+              ],
+              "compactor": [
+                "401.33",
+                "515.20",
+                "700.00"
+              ],
+              "paver-blocks": [
+                "7017.60",
+                "8491.60",
+                "10600.00"
+              ]
+            },
+            "direct": [
+              "8637.26",
+              "10570.80",
+              "13425.00"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "1112.54",
+                "1506.55",
+                "1908.55"
+              ]
+            },
+            "shared": [
+              "1112.54",
+              "1506.55",
+              "1908.55"
+            ],
+            "loaded_cost": [
+              "9749.80",
+              "12077.35",
+              "15333.55"
+            ],
+            "markup": [
+              "974.98",
+              "1207.74",
+              "1533.36"
+            ],
+            "target": [
+              "10724.78",
+              "13285.09",
+              "16866.91"
+            ],
+            "form_rate": [
+              "49.88",
+              "57.76",
+              "67.47"
+            ],
+            "form": [
+              "9976.00",
+              "11552.00",
+              "13494.00"
+            ],
+            "variance": [
+              "-0.58",
+              "-0.29",
+              "0.59"
+            ],
+            "contribution": [
+              "974.40",
+              "1207.45",
+              "1533.95"
+            ],
+            "crew_hours": [
+              "43/3",
+              "92/5",
+              "25"
+            ]
+          },
+          "2": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "edging-crew": [
+                "387.50",
+                "484.38",
+                "605.47"
+              ],
+              "edging-timber": [
+                "2362.50",
+                "2559.38",
+                "2887.50"
+              ]
+            },
+            "direct": [
+              "2750.00",
+              "3043.76",
+              "3492.97"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "354.22",
+                "433.79",
+                "496.58"
+              ]
+            },
+            "shared": [
+              "354.22",
+              "433.79",
+              "496.58"
+            ],
+            "loaded_cost": [
+              "3104.22",
+              "3477.55",
+              "3989.55"
+            ],
+            "markup": [
+              "310.42",
+              "347.76",
+              "398.96"
+            ],
+            "target": [
+              "3414.64",
+              "3825.31",
+              "4388.51"
+            ],
+            "form_rate": [
+              "27.32",
+              "30.60",
+              "35.11"
+            ],
+            "form": [
+              "4371.20",
+              "4896.00",
+              "5617.60"
+            ],
+            "variance": [
+              "0.36",
+              "-0.31",
+              "0.24"
+            ],
+            "contribution": [
+              "310.78",
+              "347.45",
+              "399.20"
+            ],
+            "crew_hours": [
+              "5",
+              "25/4",
+              "125/16"
+            ]
+          },
+          "3": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "sod-crew": [
+                "201.60",
+                "268.80",
+                "403.20"
+              ],
+              "sod-rolls": [
+                "1209.60",
+                "1360.80",
+                "1512.00"
+              ]
+            },
+            "direct": [
+              "1411.20",
+              "1629.60",
+              "1915.20"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "181.77",
+                "232.25",
+                "272.27"
+              ]
+            },
+            "shared": [
+              "181.77",
+              "232.25",
+              "272.27"
+            ],
+            "loaded_cost": [
+              "1592.97",
+              "1861.85",
+              "2187.47"
+            ],
+            "markup": [
+              "159.30",
+              "186.19",
+              "218.75"
+            ],
+            "target": [
+              "1752.27",
+              "2048.04",
+              "2406.22"
+            ],
+            "form_rate": [
+              "21.90",
+              "25.60",
+              "30.08"
+            ],
+            "form": [
+              "1752.00",
+              "2048.00",
+              "2406.40"
+            ],
+            "variance": [
+              "-0.27",
+              "-0.04",
+              "0.18"
+            ],
+            "contribution": [
+              "159.03",
+              "186.15",
+              "218.93"
+            ],
+            "crew_hours": [
+              "3",
+              "4",
+              "6"
+            ]
+          },
+          "4": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "benches": [
+                "3840.00",
+                "4020.00",
+                "4440.00"
+              ]
+            },
+            "direct": [
+              "3840.00",
+              "4020.00",
+              "4440.00"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "3840.00",
+              "4020.00",
+              "4440.00"
+            ],
+            "markup": [
+              "384.00",
+              "402.00",
+              "444.00"
+            ],
+            "target": [
+              "4224.00",
+              "4422.00",
+              "4884.00"
+            ],
+            "form_rate": [
+              "352.00",
+              "368.50",
+              "407.00"
+            ],
+            "form": [
+              "4224.00",
+              "4422.00",
+              "4884.00"
+            ],
+            "variance": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "contribution": [
+              "384.00",
+              "402.00",
+              "444.00"
+            ]
+          },
+          "5": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "operator": [
+                "154.38",
+                "237.50",
+                "356.25"
+              ],
+              "mini-digger": [
+                "276.25",
+                "460.00",
+                "787.50"
+              ]
+            },
+            "direct": [
+              "430.63",
+              "697.50",
+              "1143.75"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "55.47",
+                "99.41",
+                "162.60"
+              ]
+            },
+            "shared": [
+              "55.47",
+              "99.41",
+              "162.60"
+            ],
+            "loaded_cost": [
+              "486.10",
+              "796.91",
+              "1306.35"
+            ],
+            "markup": [
+              "48.61",
+              "79.69",
+              "130.64"
+            ],
+            "target": [
+              "534.71",
+              "876.60",
+              "1436.99"
+            ],
+            "form_rate": [
+              "10.69",
+              "17.53",
+              "28.74"
+            ],
+            "form": [
+              "534.50",
+              "876.50",
+              "1437.00"
+            ],
+            "variance": [
+              "-0.21",
+              "-0.10",
+              "0.01"
+            ],
+            "contribution": [
+              "48.40",
+              "79.59",
+              "130.65"
+            ],
+            "crew_hours": [
+              "13/4",
+              "5",
+              "15/2"
+            ]
+          }
+        },
+        "shared_costs": {
+          "site-watch": {
+            "amount": [
+              "1704.00",
+              "2272.00",
+              "2840.00"
+            ],
+            "status": "spread",
+            "components": {
+              "lead-hand": [
+                "1320.00",
+                "1760.00",
+                "2200.00"
+              ],
+              "site-van": [
+                "384.00",
+                "512.00",
+                "640.00"
+              ]
+            },
+            "shares": {
+              "1": [
+                "1112.54",
+                "1506.55",
+                "1908.55"
+              ],
+              "2": [
+                "354.22",
+                "433.79",
+                "496.58"
+              ],
+              "3": [
+                "181.77",
+                "232.25",
+                "272.27"
+              ],
+              "5": [
+                "55.47",
+                "99.41",
+                "162.60"
+              ]
+            }
+          }
+        },
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "20273.09",
+            "23733.66",
+            "28756.92"
+          ],
+          "known_cost": [
+            "20273.09",
+            "23733.66",
+            "28756.92"
+          ],
+          "form_total": [
+            "22357.70",
+            "25294.50",
+            "29339.00"
+          ],
+          "priced_subtotal": [
+            "22357.70",
+            "25294.50",
+            "29339.00"
+          ],
+          "direct": [
+            "17069.09",
+            "19961.66",
+            "24416.92"
+          ],
+          "shared": [
+            "1704.00",
+            "2272.00",
+            "2840.00"
+          ],
+          "markup": [
+            "1877.31",
+            "2223.38",
+            "2725.71"
+          ],
+          "buyer_fixed": [
+            "1500.00",
+            "1500.00",
+            "1500.00"
+          ],
+          "variance": [
+            "-0.70",
+            "-0.74",
+            "1.02"
+          ],
+          "contribution": [
+            "1876.61",
+            "2222.64",
+            "2726.73"
+          ],
+          "known_contribution": [
+            "1876.61",
+            "2222.64",
+            "2726.73"
+          ],
+          "margin": "known",
+          "markup_source": "default",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Lay checkered footpath pavers",
+              "quantity": "200",
+              "unit": "m2",
+              "form_rate": "57.76",
+              "form": "11552.00"
+            },
+            {
+              "item": "2",
+              "words": "Install timber trail edging",
+              "quantity": "160",
+              "unit": "m",
+              "form_rate": "30.60",
+              "form": "4896.00"
+            },
+            {
+              "item": "3",
+              "words": "Roll clover parkway sod",
+              "quantity": "80",
+              "unit": "m2",
+              "form_rate": "25.60",
+              "form": "2048.00"
+            },
+            {
+              "item": "4",
+              "words": "Supply folding picnic benches",
+              "quantity": "12",
+              "unit": "each",
+              "form_rate": "368.50",
+              "form": "4422.00"
+            },
+            {
+              "item": "5",
+              "words": "Dig shallow garden trench",
+              "quantity": "50",
+              "unit": "m",
+              "form_rate": "17.53",
+              "form": "876.50"
+            },
+            {
+              "item": "F1",
+              "words": "Buyer's fixed layout allowance",
+              "quantity": "1",
+              "unit": "sum",
+              "form_rate": "1500.00",
+              "form": "1500.00"
+            }
+          ],
+          "total": "25294.50"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "1",
+            "amount": "-0.29"
+          },
+          {
+            "type": "variance_signature",
+            "line": "2",
+            "amount": "-0.31"
+          },
+          {
+            "type": "variance_signature",
+            "line": "3",
+            "amount": "-0.04"
+          },
+          {
+            "type": "variance_signature",
+            "line": "5",
+            "amount": "-0.10"
+          }
+        ],
+        "warnings": [
+          {
+            "reason": "default_markup_used",
+            "rate": "0.10"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mixed.client_fifteen_percent_job",
+      "title": "Same mixed five-item job with a client markup of 15%",
+      "note": "Exact same inputs as mixed.default_markup_job except markup_rate is '0.15'. Client 15% wins on all five built-up items, F1 stays $1,500.00 with no markup, totals.markup_source is 'client', and warnings is empty.",
+      "open_questions_used": [
+        "OQ1",
+        "OQ2",
+        "OQ3",
+        "OQ4",
+        "OQ5"
+      ],
+      "inputs": {
+        "id": "job-mixed-client-15",
+        "paid": false,
+        "markup_rate": "0.15",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "x1",
+            "words": "Lay checkered footpath pavers",
+            "pay_quantity": "200",
+            "unit": "m2",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": [
+                "215",
+                "230",
+                "250"
+              ],
+              "unit": "m2",
+              "production_per_hour": [
+                "15",
+                "12.5",
+                "10"
+              ]
+            },
+            "resources": [
+              {
+                "id": "pavers-crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "34.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "compactor",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "28.00",
+                "burden_rate": "0"
+              },
+              {
+                "id": "paver-blocks",
+                "kind": "material",
+                "rate": [
+                  "32.00",
+                  "35.50",
+                  "40.00"
+                ],
+                "waste_rate": [
+                  "0.02",
+                  "0.04",
+                  "0.06"
+                ]
+              }
+            ]
+          },
+          "2": {
+            "allocation_id": "x2",
+            "words": "Install timber trail edging",
+            "pay_quantity": "160",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "125",
+              "unit": "m",
+              "production_per_hour": [
+                "25",
+                "20",
+                "16"
+              ]
+            },
+            "resources": [
+              {
+                "id": "edging-crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "31.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "edging-timber",
+                "kind": "material",
+                "rate": [
+                  "18.00",
+                  "19.50",
+                  "22.00"
+                ],
+                "waste_rate": "0.05"
+              }
+            ]
+          },
+          "3": {
+            "allocation_id": "x3",
+            "words": "Roll clover parkway sod",
+            "pay_quantity": "80",
+            "unit": "m2",
+            "pay_basis": "fixed_quantity",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "96",
+              "unit": "m2",
+              "production_per_hour": [
+                "32",
+                "24",
+                "16"
+              ]
+            },
+            "resources": [
+              {
+                "id": "sod-crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "28.00",
+                "burden_rate": "0.20"
+              },
+              {
+                "id": "sod-rolls",
+                "kind": "material",
+                "rate": [
+                  "12.00",
+                  "13.50",
+                  "15.00"
+                ],
+                "waste_rate": "0.05"
+              }
+            ]
+          },
+          "4": {
+            "allocation_id": "x4",
+            "words": "Supply folding picnic benches",
+            "pay_quantity": "12",
+            "unit": "each",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "resources": [
+              {
+                "id": "benches",
+                "kind": "unit_cost",
+                "quantity": "12",
+                "rate": [
+                  "320.00",
+                  "335.00",
+                  "370.00"
+                ]
+              }
+            ]
+          },
+          "5": {
+            "allocation_id": "x5",
+            "words": "Dig shallow garden trench",
+            "pay_quantity": "50",
+            "unit": "m",
+            "pay_basis": "remeasured",
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": [
+                "65",
+                "75",
+                "90"
+              ],
+              "unit": "m3",
+              "production_per_hour": [
+                "20",
+                "15",
+                "12"
+              ]
+            },
+            "resources": [
+              {
+                "id": "operator",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "38.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "mini-digger",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": [
+                  "85.00",
+                  "92.00",
+                  "105.00"
+                ],
+                "burden_rate": "0"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {
+          "F1": {
+            "words": "Buyer's fixed layout allowance",
+            "amount": "1500.00"
+          }
+        },
+        "shared_costs": {
+          "site-watch": {
+            "words": "Watch over the parkway site",
+            "covered_by": null,
+            "days": [
+              "3",
+              "4",
+              "5"
+            ],
+            "hours_per_day": "8",
+            "targets": [
+              "1",
+              "2",
+              "3",
+              "5"
+            ],
+            "targets_checked": true,
+            "resources": [
+              {
+                "id": "lead-hand",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "44.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "site-van",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "16.00",
+                "burden_rate": "0"
+              }
+            ]
+          }
+        },
+        "takes_no_shared_cost": {
+          "4": "Shipped straight to the yard. No site supervision."
+        }
+      },
+      "working": [
+        "Direct costs and shared cost site-watch shares are identical to mixed.default_markup_job (our_cost = [$20,273.09, $23,733.66, $28,756.92]).",
+        "Item 1 (remeasured, measured [215, 230, 250] m2): loaded [$9,749.80, $12,077.35, $15,333.55], 15% markup [$1,462.47, $1,811.60, $2,300.03] -> target [$11,212.27, $13,888.95, $17,633.58]. Divide by [215, 230, 250] -> form rate [$52.15, $60.39, $70.53] -> form on issued 200 m2 = [$10,430.00, $12,078.00, $14,106.00].",
+        "Item 2 (remeasured, measured 125 m): loaded [$3,104.22, $3,477.55, $3,989.55], 15% markup [$465.63, $521.63, $598.43] -> target [$3,569.85, $3,999.18, $4,587.98]. Divide by 125 -> form rate [$28.56, $31.99, $36.70] -> form on issued 160 m = [$4,569.60, $5,118.40, $5,872.00].",
+        "Item 3 (fixed_quantity, issued 80 m2): loaded [$1,592.97, $1,861.85, $2,187.47], 15% markup [$238.95, $279.28, $328.12] -> target [$1,831.92, $2,141.13, $2,515.59]. Divide by issued 80 -> form rate [$22.90, $26.76, $31.44] -> form = [$1,832.00, $2,140.80, $2,515.20].",
+        "Item 4 (remeasured, no measurement, issued 12 each): loaded [$3,840.00, $4,020.00, $4,440.00], 15% markup [$576.00, $603.00, $666.00] -> target [$4,416.00, $4,623.00, $5,106.00]. Divide by issued 12 -> form rate [$368.00, $385.25, $425.50] -> form = [$4,416.00, $4,623.00, $5,106.00].",
+        "Item 5 (remeasured, activity in m3, issued 50 m): loaded [$486.10, $796.91, $1,306.35], 15% markup [$72.92, $119.54, $195.95] -> target [$559.02, $916.45, $1,502.30]. Divide by issued 50 -> form rate [$11.18, $18.33, $30.05] -> form = [$559.00, $916.50, $1,502.50].",
+        "Buyer fixed sum F1 stays $1,500.00 with no markup.",
+        "Job totals: form_total = [$23,306.60, $26,376.70, $30,601.70]. Likely buyer form sum = $12,078.00 + $5,118.40 + $2,140.80 + $4,623.00 + $916.50 + $1,500.00 = $26,376.70 (up $1,082.20 from the 10% default job). totals.markup_source = 'client' and warnings = []."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "pavers-crew": [
+                "1218.33",
+                "1564.00",
+                "2125.00"
+              ],
+              "compactor": [
+                "401.33",
+                "515.20",
+                "700.00"
+              ],
+              "paver-blocks": [
+                "7017.60",
+                "8491.60",
+                "10600.00"
+              ]
+            },
+            "direct": [
+              "8637.26",
+              "10570.80",
+              "13425.00"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "1112.54",
+                "1506.55",
+                "1908.55"
+              ]
+            },
+            "shared": [
+              "1112.54",
+              "1506.55",
+              "1908.55"
+            ],
+            "loaded_cost": [
+              "9749.80",
+              "12077.35",
+              "15333.55"
+            ],
+            "markup": [
+              "1462.47",
+              "1811.60",
+              "2300.03"
+            ],
+            "target": [
+              "11212.27",
+              "13888.95",
+              "17633.58"
+            ],
+            "form_rate": [
+              "52.15",
+              "60.39",
+              "70.53"
+            ],
+            "form": [
+              "10430.00",
+              "12078.00",
+              "14106.00"
+            ],
+            "variance": [
+              "-0.02",
+              "0.75",
+              "-1.08"
+            ],
+            "contribution": [
+              "1462.45",
+              "1812.35",
+              "2298.95"
+            ],
+            "crew_hours": [
+              "43/3",
+              "92/5",
+              "25"
+            ]
+          },
+          "2": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "edging-crew": [
+                "387.50",
+                "484.38",
+                "605.47"
+              ],
+              "edging-timber": [
+                "2362.50",
+                "2559.38",
+                "2887.50"
+              ]
+            },
+            "direct": [
+              "2750.00",
+              "3043.76",
+              "3492.97"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "354.22",
+                "433.79",
+                "496.58"
+              ]
+            },
+            "shared": [
+              "354.22",
+              "433.79",
+              "496.58"
+            ],
+            "loaded_cost": [
+              "3104.22",
+              "3477.55",
+              "3989.55"
+            ],
+            "markup": [
+              "465.63",
+              "521.63",
+              "598.43"
+            ],
+            "target": [
+              "3569.85",
+              "3999.18",
+              "4587.98"
+            ],
+            "form_rate": [
+              "28.56",
+              "31.99",
+              "36.70"
+            ],
+            "form": [
+              "4569.60",
+              "5118.40",
+              "5872.00"
+            ],
+            "variance": [
+              "0.15",
+              "-0.43",
+              "-0.48"
+            ],
+            "contribution": [
+              "465.78",
+              "521.20",
+              "597.95"
+            ],
+            "crew_hours": [
+              "5",
+              "25/4",
+              "125/16"
+            ]
+          },
+          "3": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "sod-crew": [
+                "201.60",
+                "268.80",
+                "403.20"
+              ],
+              "sod-rolls": [
+                "1209.60",
+                "1360.80",
+                "1512.00"
+              ]
+            },
+            "direct": [
+              "1411.20",
+              "1629.60",
+              "1915.20"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "181.77",
+                "232.25",
+                "272.27"
+              ]
+            },
+            "shared": [
+              "181.77",
+              "232.25",
+              "272.27"
+            ],
+            "loaded_cost": [
+              "1592.97",
+              "1861.85",
+              "2187.47"
+            ],
+            "markup": [
+              "238.95",
+              "279.28",
+              "328.12"
+            ],
+            "target": [
+              "1831.92",
+              "2141.13",
+              "2515.59"
+            ],
+            "form_rate": [
+              "22.90",
+              "26.76",
+              "31.44"
+            ],
+            "form": [
+              "1832.00",
+              "2140.80",
+              "2515.20"
+            ],
+            "variance": [
+              "0.08",
+              "-0.33",
+              "-0.39"
+            ],
+            "contribution": [
+              "239.03",
+              "278.95",
+              "327.73"
+            ],
+            "crew_hours": [
+              "3",
+              "4",
+              "6"
+            ]
+          },
+          "4": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "benches": [
+                "3840.00",
+                "4020.00",
+                "4440.00"
+              ]
+            },
+            "direct": [
+              "3840.00",
+              "4020.00",
+              "4440.00"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "3840.00",
+              "4020.00",
+              "4440.00"
+            ],
+            "markup": [
+              "576.00",
+              "603.00",
+              "666.00"
+            ],
+            "target": [
+              "4416.00",
+              "4623.00",
+              "5106.00"
+            ],
+            "form_rate": [
+              "368.00",
+              "385.25",
+              "425.50"
+            ],
+            "form": [
+              "4416.00",
+              "4623.00",
+              "5106.00"
+            ],
+            "variance": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "contribution": [
+              "576.00",
+              "603.00",
+              "666.00"
+            ]
+          },
+          "5": {
+            "status": "priced",
+            "waiting_on": [],
+            "components": {
+              "operator": [
+                "154.38",
+                "237.50",
+                "356.25"
+              ],
+              "mini-digger": [
+                "276.25",
+                "460.00",
+                "787.50"
+              ]
+            },
+            "direct": [
+              "430.63",
+              "697.50",
+              "1143.75"
+            ],
+            "shared_by_row": {
+              "site-watch": [
+                "55.47",
+                "99.41",
+                "162.60"
+              ]
+            },
+            "shared": [
+              "55.47",
+              "99.41",
+              "162.60"
+            ],
+            "loaded_cost": [
+              "486.10",
+              "796.91",
+              "1306.35"
+            ],
+            "markup": [
+              "72.92",
+              "119.54",
+              "195.95"
+            ],
+            "target": [
+              "559.02",
+              "916.45",
+              "1502.30"
+            ],
+            "form_rate": [
+              "11.18",
+              "18.33",
+              "30.05"
+            ],
+            "form": [
+              "559.00",
+              "916.50",
+              "1502.50"
+            ],
+            "variance": [
+              "-0.02",
+              "0.05",
+              "0.20"
+            ],
+            "contribution": [
+              "72.90",
+              "119.59",
+              "196.15"
+            ],
+            "crew_hours": [
+              "13/4",
+              "5",
+              "15/2"
+            ]
+          }
+        },
+        "shared_costs": {
+          "site-watch": {
+            "amount": [
+              "1704.00",
+              "2272.00",
+              "2840.00"
+            ],
+            "status": "spread",
+            "components": {
+              "lead-hand": [
+                "1320.00",
+                "1760.00",
+                "2200.00"
+              ],
+              "site-van": [
+                "384.00",
+                "512.00",
+                "640.00"
+              ]
+            },
+            "shares": {
+              "1": [
+                "1112.54",
+                "1506.55",
+                "1908.55"
+              ],
+              "2": [
+                "354.22",
+                "433.79",
+                "496.58"
+              ],
+              "3": [
+                "181.77",
+                "232.25",
+                "272.27"
+              ],
+              "5": [
+                "55.47",
+                "99.41",
+                "162.60"
+              ]
+            }
+          }
+        },
+        "excluded": {},
+        "totals": {
+          "our_cost": [
+            "20273.09",
+            "23733.66",
+            "28756.92"
+          ],
+          "known_cost": [
+            "20273.09",
+            "23733.66",
+            "28756.92"
+          ],
+          "form_total": [
+            "23306.60",
+            "26376.70",
+            "30601.70"
+          ],
+          "priced_subtotal": [
+            "23306.60",
+            "26376.70",
+            "30601.70"
+          ],
+          "direct": [
+            "17069.09",
+            "19961.66",
+            "24416.92"
+          ],
+          "shared": [
+            "1704.00",
+            "2272.00",
+            "2840.00"
+          ],
+          "markup": [
+            "2815.97",
+            "3335.05",
+            "4088.53"
+          ],
+          "buyer_fixed": [
+            "1500.00",
+            "1500.00",
+            "1500.00"
+          ],
+          "variance": [
+            "0.19",
+            "0.04",
+            "-1.75"
+          ],
+          "contribution": [
+            "2816.16",
+            "3335.09",
+            "4086.78"
+          ],
+          "known_contribution": [
+            "2816.16",
+            "3335.09",
+            "4086.78"
+          ],
+          "margin": "known",
+          "markup_source": "client",
+          "final": true,
+          "not_final": []
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Lay checkered footpath pavers",
+              "quantity": "200",
+              "unit": "m2",
+              "form_rate": "60.39",
+              "form": "12078.00"
+            },
+            {
+              "item": "2",
+              "words": "Install timber trail edging",
+              "quantity": "160",
+              "unit": "m",
+              "form_rate": "31.99",
+              "form": "5118.40"
+            },
+            {
+              "item": "3",
+              "words": "Roll clover parkway sod",
+              "quantity": "80",
+              "unit": "m2",
+              "form_rate": "26.76",
+              "form": "2140.80"
+            },
+            {
+              "item": "4",
+              "words": "Supply folding picnic benches",
+              "quantity": "12",
+              "unit": "each",
+              "form_rate": "385.25",
+              "form": "4623.00"
+            },
+            {
+              "item": "5",
+              "words": "Dig shallow garden trench",
+              "quantity": "50",
+              "unit": "m",
+              "form_rate": "18.33",
+              "form": "916.50"
+            },
+            {
+              "item": "F1",
+              "words": "Buyer's fixed layout allowance",
+              "quantity": "1",
+              "unit": "sum",
+              "form_rate": "1500.00",
+              "form": "1500.00"
+            }
+          ],
+          "total": "26376.70"
+        },
+        "holds": [],
+        "held_items": [],
+        "priced_items": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "signoffs": [
+          {
+            "type": "variance_signature",
+            "line": "1",
+            "amount": "0.75"
+          },
+          {
+            "type": "variance_signature",
+            "line": "2",
+            "amount": "-0.43"
+          },
+          {
+            "type": "variance_signature",
+            "line": "3",
+            "amount": "-0.33"
+          },
+          {
+            "type": "variance_signature",
+            "line": "5",
+            "amount": "0.05"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "hold.missing_pay_basis",
+      "title": "Missing pay_basis holds a line when our same-unit measurement differs from issued quantity",
+      "note": "Same inputs as remeasured.larger_measurement, except pay_basis is null. Direct cost, loaded cost, markup and target are all known and shown, but the calculator must not silently guess whether the line is remeasured or fixed-quantity, so it holds the line with missing_pay_basis.",
+      "open_questions_used": [
+        "OQ1"
+      ],
+      "inputs": {
+        "id": "job-hold-missing-pay-basis",
+        "paid": false,
+        "markup_rate": "0.12",
+        "sources": [],
+        "items": {
+          "1": {
+            "allocation_id": "p1",
+            "words": "Lay painted footpath tiles",
+            "pay_quantity": "200",
+            "unit": "m2",
+            "pay_basis": null,
+            "included": true,
+            "price_basis": "build_up",
+            "activity": {
+              "quantity": "240",
+              "unit": "m2",
+              "production_per_hour": "12"
+            },
+            "resources": [
+              {
+                "id": "crew",
+                "kind": "hourly",
+                "count": "2",
+                "rate_per_hour": "35.00",
+                "burden_rate": "0.25"
+              },
+              {
+                "id": "cutter",
+                "kind": "hourly",
+                "count": "1",
+                "rate_per_hour": "22.50",
+                "burden_rate": "0"
+              },
+              {
+                "id": "tiles",
+                "kind": "material",
+                "rate": "36.25",
+                "waste_rate": "0.04"
+              }
+            ]
+          }
+        },
+        "optional_items": {},
+        "buyer_fixed": {},
+        "shared_costs": {},
+        "takes_no_shared_cost": {
+          "1": "Single-line job with no shared costs."
+        }
+      },
+      "working": [
+        "Direct and loaded cost (for 240 m2): $11,248.00; client 12% markup = $1,349.76; target = $12,597.76 (all shown on the held line).",
+        "Issued quantity is 200 m2 and our measured activity quantity is 240 m2 in the same unit, but pay_basis is null.",
+        "Dividing by 240 m2 would give $52.49 ($10,498.00 on form); dividing by 200 m2 would give $62.99 ($12,598.00 on form). Without pay_basis the calculator holds the line (missing_pay_basis), withholds form_rate, form, variance, contribution, our_cost and form_total, and sets final to false."
+      ],
+      "expected": {
+        "lines": {
+          "1": {
+            "status": "held",
+            "waiting_on": [],
+            "components": {
+              "crew": [
+                "1750.00",
+                "1750.00",
+                "1750.00"
+              ],
+              "cutter": [
+                "450.00",
+                "450.00",
+                "450.00"
+              ],
+              "tiles": [
+                "9048.00",
+                "9048.00",
+                "9048.00"
+              ]
+            },
+            "direct": [
+              "11248.00",
+              "11248.00",
+              "11248.00"
+            ],
+            "shared_by_row": {},
+            "shared": [
+              "0.00",
+              "0.00",
+              "0.00"
+            ],
+            "loaded_cost": [
+              "11248.00",
+              "11248.00",
+              "11248.00"
+            ],
+            "markup": [
+              "1349.76",
+              "1349.76",
+              "1349.76"
+            ],
+            "target": [
+              "12597.76",
+              "12597.76",
+              "12597.76"
+            ],
+            "form_rate": null,
+            "form": null,
+            "variance": null,
+            "contribution": null,
+            "crew_hours": [
+              "20",
+              "20",
+              "20"
+            ]
+          }
+        },
+        "shared_costs": {},
+        "excluded": {},
+        "totals": {
+          "our_cost": null,
+          "known_cost": null,
+          "form_total": null,
+          "priced_subtotal": null,
+          "direct": null,
+          "shared": null,
+          "markup": null,
+          "buyer_fixed": [
+            "0.00",
+            "0.00",
+            "0.00"
+          ],
+          "variance": null,
+          "contribution": null,
+          "known_contribution": null,
+          "margin": "unknown",
+          "markup_source": "client",
+          "final": false,
+          "not_final": [
+            "held_line"
+          ]
+        },
+        "buyer_form": {
+          "rows": [
+            {
+              "item": "1",
+              "words": "Lay painted footpath tiles",
+              "quantity": "200",
+              "unit": "m2",
+              "form_rate": null,
+              "form": null
+            }
+          ],
+          "total": null
+        },
+        "holds": [
+          {
+            "item": "1",
+            "reason": "missing_pay_basis"
+          }
+        ],
+        "held_items": [
+          "1"
+        ],
+        "priced_items": [],
+        "signoffs": [],
+        "warnings": []
+      }
+    }
+  ]
+}

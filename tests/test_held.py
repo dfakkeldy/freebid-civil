@@ -81,6 +81,10 @@ class HeldExamples(unittest.TestCase):
         places = {plain({key: value for key, value in row.items() if key not in ("resource", "shared_resource")})
                   for row in result["warnings"] if row["reason"] not in other_warnings}
         result = dict(result, warnings=list(map(json.loads, places)))
+        if "markup_source" not in expected["totals"]:
+            # Most cases were written before totals said whose markup was used. Each gives its own.
+            self.assertEqual(result["totals"]["markup_source"], "client")
+            result["totals"] = {key: value for key, value in result["totals"].items() if key != "markup_source"}
         self.assertEqual(sorted(differences(result, expected)), [])
 
     def refuse(self, job):
@@ -89,7 +93,7 @@ class HeldExamples(unittest.TestCase):
         self.assertIs(type(refusal.exception), ValueError)
 
     def test_fixture_is_untouched(self):
-        self.assertEqual(sha256(RAW).hexdigest(), "2df8551f589c27e41bc810d501e34f6d9973898e30e35e52f70cb8593be78c8c")
+        self.assertEqual(sha256(RAW).hexdigest(), "5eef59dbed9bbe4d0038e857fd74aa58be283f673bc664fda8733d7660beb860")
         self.assertEqual((len(DATA["cases"]), len(DATA["refused"])), (65, 22))
         self.assertEqual([len(row["steps"]) for row in DATA["sequences"]], [4, 4, 4, 5, 4, 4, 6, 5])
 
