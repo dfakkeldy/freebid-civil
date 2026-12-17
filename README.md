@@ -182,3 +182,26 @@ part name with a nonblank `zero_rate_reason` and `zero_rate_reviewed: true`.
 A provisional amount still needs confirmation. An unknown trade affiliation
 uses the nonunion set with a warning. The caller supplies all rate data and
 evidence of affiliation.
+
+## Score measuring runs
+
+Two or more people measure the same job on their own, following
+[the measuring rules](rules/MEASURING.md). `freebid.score` compares their runs
+item by item and never averages them.
+
+```sh
+python3 -m freebid.score RUN1.json RUN2.json --omit OMIT.json
+```
+
+It prints the result as JSON and exits 0 if the job passes, 1 if not and 2 on a
+bad input. An item agrees when every run used the same unit and the quantities
+are within 2 percent, or the `--tolerance` given. A part whose key ends in `/open` is never compared by
+number: a person reads each run's words, so it keeps the job from passing.
+
+The omit file maps an item to the reason it was left out, for example
+`{"item_5/open": "Read both runs; same gate"}`. An omitted item makes no row.
+An omitted `/open` part must still be in every run. If one run lacks it, that
+run lists it in `missing_by_run` and the job fails. If every run has it,
+`omitted_open` shows each run's words, so a reviewer can see what was settled.
+If no run has it, `omitted_absent` lists it. Other omitted items are simply
+dropped. `omitted` keeps every reason as given.
