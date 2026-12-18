@@ -1,0 +1,580 @@
+{
+  "about": "Made-up expected answers for the FreeBid 1.9 spot-level ruling on rules/MEASURING.md rule 2 (Where to read the ground level), written before the rule text is changed. All coordinates, stations, offsets and levels are made-up decimal strings in metres.",
+  "cases": [
+    {
+      "id": "gap_own_station_mid_offset",
+      "why": "An own-station spot level between 1 m and 5 m off the centre line is used as printed under source 5, not skipped for interpolation.",
+      "spot": {
+        "kind": "run",
+        "station_m": "20.0"
+      },
+      "levels": [
+        {
+          "level": "14.80",
+          "station_m": "20.0",
+          "offset_m": "3.0"
+        },
+        {
+          "level": "12.00",
+          "station_m": "10.0",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "12.60",
+          "station_m": "30.0",
+          "offset_m": "0.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "14.80",
+        "working": "14.80 at 0+020, 3.0 m off centre line is within 5 m and at station 20.0, used as printed"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "12.30",
+        "mistake": "skipped the own-station level past 1 m and interpolated between 12.00 at 0+010 and 12.60 at 0+030"
+      }
+    },
+    {
+      "id": "exact_1m_offset_source2",
+      "why": "A spot level exactly 1 m off the centre line at the spot's station counts as source 2 and beats a profile.",
+      "spot": {
+        "kind": "run",
+        "station_m": "25.0"
+      },
+      "levels": [
+        {
+          "level": "11.80",
+          "station_m": "25.0",
+          "offset_m": "-1.0"
+        }
+      ],
+      "profile": "10.50",
+      "expected": {
+        "source": "ground: spot level",
+        "level": "11.80",
+        "working": "11.80 at 0+025, -1.0 m off centre line is within 1 m (inclusive) and at station 25.0, so source 2 beats profile 10.50"
+      },
+      "wrong": {
+        "source": "ground: profile",
+        "level": "10.50",
+        "mistake": "treated exactly 1 m off centre line as outside source 2, letting the profile win"
+      }
+    },
+    {
+      "id": "past_1m_offset_section_wins",
+      "why": "A spot level just past 1 m off the centre line fails source 2, so a cross-section (source 4) beats it.",
+      "spot": {
+        "kind": "run",
+        "station_m": "25.0"
+      },
+      "levels": [
+        {
+          "level": "11.80",
+          "station_m": "25.0",
+          "offset_m": "1.05"
+        }
+      ],
+      "section": "10.60",
+      "expected": {
+        "source": "ground: section",
+        "level": "10.60",
+        "working": "11.80 at 1.05 m off centre line is past 1 m so not source 2; section 10.60 (source 4) beats source 5"
+      },
+      "wrong": {
+        "source": "ground: spot level",
+        "level": "11.80",
+        "mistake": "treated a level at 1.05 m off centre line as source 2"
+      }
+    },
+    {
+      "id": "exact_1m_station_source2",
+      "why": "A spot level on the centre line exactly 1 m along the run counts as at the spot's station and wins as source 2.",
+      "spot": {
+        "kind": "run",
+        "station_m": "30.0"
+      },
+      "levels": [
+        {
+          "level": "13.60",
+          "station_m": "31.0",
+          "offset_m": "0.0"
+        }
+      ],
+      "profile": "12.10",
+      "expected": {
+        "source": "ground: spot level",
+        "level": "13.60",
+        "working": "13.60 at 0+031, 0.0 m off centre line is 1.0 m along the run (inclusive), so source 2 beats profile 12.10"
+      },
+      "wrong": {
+        "source": "ground: profile",
+        "level": "12.10",
+        "mistake": "treated exactly 1 m along the run as not at the spot's station, letting the profile win"
+      }
+    },
+    {
+      "id": "past_1m_station_interpolates",
+      "why": "Levels just past 1 m along the run on each side are not at the spot's station, so source 5 interpolates between them.",
+      "spot": {
+        "kind": "run",
+        "station_m": "30.0"
+      },
+      "levels": [
+        {
+          "level": "12.00",
+          "station_m": "28.95",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "14.40",
+          "station_m": "31.05",
+          "offset_m": "0.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "13.20",
+        "working": "neither 28.95 nor 31.05 is within 1 m of 30.0; 12.00 + (14.40 - 12.00) x 1.05 / 2.10 = 13.20"
+      },
+      "wrong": {
+        "source": "ground: spot level",
+        "level": "14.40",
+        "mistake": "treated 1.05 m along the run as at the spot's station and took the higher of the two equally near levels"
+      }
+    },
+    {
+      "id": "exact_5m_offset_counts",
+      "why": "An own-station spot level exactly 5 m off the centre line counts under source 5 and is used as printed.",
+      "spot": {
+        "kind": "run",
+        "station_m": "40.0"
+      },
+      "levels": [
+        {
+          "level": "15.40",
+          "station_m": "40.0",
+          "offset_m": "-5.0"
+        },
+        {
+          "level": "13.00",
+          "station_m": "30.0",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "13.80",
+          "station_m": "50.0",
+          "offset_m": "0.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "15.40",
+        "working": "15.40 at 0+040, -5.0 m off centre line is within 5 m (inclusive) and at station 40.0, used as printed"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "13.40",
+        "mistake": "excluded the level at exactly 5.0 m and interpolated between 13.00 at 0+030 and 13.80 at 0+050"
+      }
+    },
+    {
+      "id": "past_5m_offset_ignored",
+      "why": "An own-station spot level just past 5 m off the centre line does not count, so source 5 interpolates between the counting side levels.",
+      "spot": {
+        "kind": "run",
+        "station_m": "45.0"
+      },
+      "levels": [
+        {
+          "level": "17.90",
+          "station_m": "45.0",
+          "offset_m": "5.05"
+        },
+        {
+          "level": "12.20",
+          "station_m": "35.0",
+          "offset_m": "1.5"
+        },
+        {
+          "level": "13.00",
+          "station_m": "55.0",
+          "offset_m": "-1.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "12.60",
+        "working": "17.90 at 5.05 m is past 5 m and ignored; 12.20 + (13.00 - 12.20) x 10 / 20 = 12.60"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "17.90",
+        "mistake": "counted the own-station level at 5.05 m off the centre line"
+      }
+    },
+    {
+      "id": "bank_past_5m_at_station_ignored",
+      "why": "A bank level at the spot's station more than 5 m off the centre line is ignored even when it is nearer than the side levels.",
+      "spot": {
+        "kind": "run",
+        "station_m": "50.0"
+      },
+      "levels": [
+        {
+          "level": "19.20",
+          "station_m": "50.4",
+          "offset_m": "6.5"
+        },
+        {
+          "level": "14.10",
+          "station_m": "42.0",
+          "offset_m": "1.0"
+        },
+        {
+          "level": "14.90",
+          "station_m": "58.0",
+          "offset_m": "-2.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "14.50",
+        "working": "19.20 on bank at 6.5 m off (plan dist 6.5123 m) is past 5 m and ignored; 14.10 + (14.90 - 14.10) x 8 / 16 = 14.50"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "19.20",
+        "mistake": "used the nearer bank level at the spot's station without enforcing the 5 m centre-line limit"
+      }
+    },
+    {
+      "id": "own_station_beats_nearer_sides",
+      "why": "A counting own-station level is used as printed even when levels on both sides are closer to the spot.",
+      "spot": {
+        "kind": "run",
+        "station_m": "60.0"
+      },
+      "levels": [
+        {
+          "level": "16.30",
+          "station_m": "60.8",
+          "offset_m": "4.5"
+        },
+        {
+          "level": "13.50",
+          "station_m": "58.5",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "14.10",
+          "station_m": "61.5",
+          "offset_m": "0.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "16.30",
+        "working": "16.30 at 0+060.8, 4.5 m off (dist 4.5706 m) is at station 60.0 within 5 m, beating side levels at 1.5000 m"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "13.80",
+        "mistake": "picked the closer side levels (1.5 m away) and interpolated between 13.50 and 14.10"
+      }
+    },
+    {
+      "id": "two_own_station_nearer_wins",
+      "why": "Between two qualifying own-station levels at different straight-line distances, the nearer wins even if the farther is higher.",
+      "spot": {
+        "kind": "run",
+        "station_m": "70.0"
+      },
+      "levels": [
+        {
+          "level": "11.40",
+          "station_m": "71.0",
+          "offset_m": "2.0"
+        },
+        {
+          "level": "13.90",
+          "station_m": "70.0",
+          "offset_m": "-3.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "11.40",
+        "working": "both qualify at station 70.0; 11.40 at dist 2.2361 m beats 13.90 at dist 3.0000 m"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "13.90",
+        "mistake": "chose the higher level or exact-station match instead of the nearer level by straight-line plan distance"
+      }
+    },
+    {
+      "id": "tie_opposite_sides_own_station",
+      "why": "When two own-station levels on opposite sides of the centre line are equally near, the higher wins with no averaging.",
+      "spot": {
+        "kind": "run",
+        "station_m": "80.0"
+      },
+      "levels": [
+        {
+          "level": "10.80",
+          "station_m": "80.0",
+          "offset_m": "-2.5"
+        },
+        {
+          "level": "12.10",
+          "station_m": "80.0",
+          "offset_m": "2.5"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "12.10",
+        "working": "10.80 (-2.5 m) and 12.10 (+2.5 m) are both 2.5000 m away at station 80.0; higher level 12.10 wins"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "11.45",
+        "mistake": "averaged the two equally near levels on opposite sides of the centre line instead of taking the higher"
+      }
+    },
+    {
+      "id": "tie_one_side_before_interpolation",
+      "why": "An equal-distance tie on one side is broken by taking the higher level before interpolating by station.",
+      "spot": {
+        "kind": "run",
+        "station_m": "90.0"
+      },
+      "levels": [
+        {
+          "level": "10.70",
+          "station_m": "86.0",
+          "offset_m": "-3.0"
+        },
+        {
+          "level": "11.60",
+          "station_m": "85.0",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "13.40",
+          "station_m": "95.0",
+          "offset_m": "0.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "12.50",
+        "working": "low side ties at 5.0000 m (86.0/-3.0 at 10.70 vs 85.0/0.0 at 11.60), higher 11.60 wins; 11.60 + (13.40 - 11.60) x 5 / 10 = 12.50"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "11.90",
+        "mistake": "picked 10.70 at 0+086 by smaller station gap or lower level on the tie and interpolated 10.70 to 13.40"
+      }
+    },
+    {
+      "id": "profile_beats_own_station_source5",
+      "why": "Source order is unchanged, so a profile (source 3) beats an own-station source 5 spot level.",
+      "spot": {
+        "kind": "run",
+        "station_m": "100.0"
+      },
+      "levels": [
+        {
+          "level": "16.70",
+          "station_m": "100.0",
+          "offset_m": "2.5"
+        },
+        {
+          "level": "14.00",
+          "station_m": "90.0",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "14.60",
+          "station_m": "110.0",
+          "offset_m": "0.0"
+        }
+      ],
+      "profile": "15.20",
+      "expected": {
+        "source": "ground: profile",
+        "level": "15.20",
+        "working": "16.70 at 2.5 m off centre line is source 5, not source 2; profile 15.20 (source 3) wins"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "16.70",
+        "mistake": "let the own-station source 5 spot level beat the profile"
+      }
+    },
+    {
+      "id": "pit_on_run_own_station_outside_outline",
+      "why": "For a pit on a run with no spot level inside its outline, a counting own-station level outside the outline is used as printed under source 5.",
+      "spot": {
+        "kind": "pit_on_run",
+        "station_m": "110.0",
+        "radius_m": "1.0"
+      },
+      "levels": [
+        {
+          "level": "14.60",
+          "station_m": "110.4",
+          "offset_m": "2.5"
+        },
+        {
+          "level": "12.00",
+          "station_m": "100.0",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "12.80",
+          "station_m": "120.0",
+          "offset_m": "0.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "14.60",
+        "working": "14.60 at dist 2.5318 m is outside radius 1.0 m (not source 2), within 5 m of centre line and 0.4 m from station 110.0, used as printed"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "12.40",
+        "mistake": "skipped the own-station level outside the pit outline and interpolated between 12.00 and 12.80"
+      }
+    },
+    {
+      "id": "pit_on_run_outline_rules_source2",
+      "why": "For a pit on a run, a level within 1 m of the centre line but outside the pit's plan outline is not source 2, so a profile beats it.",
+      "spot": {
+        "kind": "pit_on_run",
+        "station_m": "115.0",
+        "half_station_m": "0.75",
+        "half_offset_m": "0.75"
+      },
+      "levels": [
+        {
+          "level": "14.50",
+          "station_m": "115.0",
+          "offset_m": "0.9"
+        }
+      ],
+      "profile": "13.10",
+      "expected": {
+        "source": "ground: profile",
+        "level": "13.10",
+        "working": "14.50 at offset 0.9 m lies outside the pit half-offset 0.75 m so not source 2; profile 13.10 (source 3) beats source 5"
+      },
+      "wrong": {
+        "source": "ground: spot level",
+        "level": "14.50",
+        "mistake": "applied the run's 1 m source 2 band to a pit instead of checking whether the level is inside the pit outline"
+      }
+    },
+    {
+      "id": "one_side_only_no_extrapolation",
+      "why": "When counting levels lie on one side of the spot's station only, the nearer one is used as printed with no extrapolation.",
+      "spot": {
+        "kind": "run",
+        "station_m": "125.0"
+      },
+      "levels": [
+        {
+          "level": "10.20",
+          "station_m": "110.0",
+          "offset_m": "0.0"
+        },
+        {
+          "level": "11.20",
+          "station_m": "120.0",
+          "offset_m": "0.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "11.20",
+        "working": "only the low side has counting levels; nearer level 11.20 at 0+120 (5.0000 m) is used as printed, never extrapolated"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "11.70",
+        "mistake": "carried the 0.10 m/m slope past 0+120 to 0+125 instead of using 11.20 as printed"
+      }
+    },
+    {
+      "id": "no_level_counting",
+      "why": "When every spot level is more than 5 m off the centre line and no other source is given, no level counts.",
+      "spot": {
+        "kind": "run",
+        "station_m": "140.0"
+      },
+      "levels": [
+        {
+          "level": "16.00",
+          "station_m": "140.0",
+          "offset_m": "5.5"
+        },
+        {
+          "level": "15.20",
+          "station_m": "135.0",
+          "offset_m": "-6.0"
+        }
+      ],
+      "expected": {
+        "source": null,
+        "level": null,
+        "working": "offsets 5.5 m and -6.0 m are both past 5 m, and no profile or section is given, so no ground source qualifies"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "16.00",
+        "mistake": "used the nearest spot level even though it is more than 5 m off the centre line"
+      }
+    },
+    {
+      "id": "off_run_tie_higher_wins",
+      "why": "Off any run with no level inside the pit outline, the nearest level wins and an equal-distance tie goes to the higher.",
+      "spot": {
+        "kind": "off_run",
+        "x_m": "10.0",
+        "y_m": "20.0",
+        "radius_m": "1.0"
+      },
+      "levels": [
+        {
+          "level": "9.40",
+          "x_m": "16.0",
+          "y_m": "28.0"
+        },
+        {
+          "level": "10.10",
+          "x_m": "10.0",
+          "y_m": "10.0"
+        },
+        {
+          "level": "12.50",
+          "x_m": "22.0",
+          "y_m": "20.0"
+        }
+      ],
+      "expected": {
+        "source": "ground: spot levels between",
+        "level": "10.10",
+        "working": "all levels lie outside radius 1.0 m; 9.40 and 10.10 tie as nearest at 10.0000 m (beating 12.50 at 12.0000 m), so higher 10.10 wins"
+      },
+      "wrong": {
+        "source": "ground: spot levels between",
+        "level": "9.75",
+        "mistake": "averaged the two equally near levels off the run instead of taking the higher"
+      }
+    }
+  ]
+}

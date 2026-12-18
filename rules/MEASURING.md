@@ -73,22 +73,49 @@ D = invert depth + bedding below.
   1. `ground: surface file`: an existing-ground surface supplied as a file
      (rule 12), read at the spot;
   2. `ground: spot level`: an existing spot level printed at the spot.
-     **At the spot** means inside the plan outline of the part being
-     measured (a pit, a slab); for a run, within 1 m of its centre line at
-     that station. If two spot levels qualify, use the nearer one by
-     straight-line plan distance; if they are equally near, use the higher;
+     **At the spot** means inside the plan outline of the bottom of the part
+     being measured (a pit, a slab), its edge included, never the wider top
+     of a sloped dig; for a run, within 1 m of its centre line and at the
+     spot's station. A spot level is **at the spot's station** when it is
+     within 1 m of it, measured along the run. This 1 m is only for spot
+     levels: sources 3 and 4 are read at the exact station. Along and off the
+     run are measured separately, so a level 1 m along and 1 m off counts. If
+     two spot levels qualify, use the nearer one by straight-line plan
+     distance; if they are equally near, use the higher;
   3. `ground: profile`: the existing ground line of the run's profile at
      the spot's station, as printed there, else scaled;
   4. `ground: section`: the existing ground line of a cross-section drawn
      through the spot, as printed there, else scaled;
   5. `ground: spot levels between`: existing spot levels printed elsewhere
      on the plan sheet that shows the spot. On a run, only spot levels
-     within 5 m of the run's centre line count. Take the nearest one on
-     each side of the spot's station, nearest by straight-line plan
-     distance, and interpolate in a straight line between them by their
-     stations. Where there is one on one side only, use it. Off any run
-     (a pit on its own), use the nearest spot level by straight-line plan
-     distance. Never carry a slope past the last level printed. Worked line
+     within 5 m of the run's centre line count. Take the first of these steps
+     that fits:
+     - **One or more that count are at the spot's station:** use the nearest
+       of them as printed; if equally near, the higher. Never skip it because
+       a level further along the run is nearer, and never interpolate.
+     - **There are levels on both sides of the spot's station:** pick one on
+       each side, the nearest to the spot on that side. If two on the same
+       side are equally near, pick the higher; if they are also equally high,
+       the one nearer along the run. Then interpolate in a straight line
+       between the two picked, by their stations. The two sides are never
+       compared with each other.
+     - **There are levels on one side only:** pick one the same way and use it
+       as printed.
+
+     Off any run (a pit on its own), use the nearest spot level; if equally
+     near, the higher. Nearest always means by straight-line plan distance.
+     Never average levels, and never carry a slope past the last level
+     printed. For a pit, the spot is its centre: its station, and every
+     straight-line distance, are taken from there. The 5 m limit is always
+     measured from the run's centre line. In sources 3 to 5, a pit where runs
+     meet belongs to the run with the largest pipe. If those are equal, take
+     the first source that any of them gives; if more than one gives it, the
+     higher level.
+
+     Worked line (made up): a run spot at 0+060; spot levels 12.60 at 0+060,
+     3 m off the centre line, 11.00 at 0+050 and 11.40 at 0+070, both on it.
+     The 12.60 is at the spot's station and within 5 m, so the level is 12.60,
+     not 11.20 between the other two. Worked line
      (made up): a run spot at 0+020; spot levels 10.00 at 0+010, 1 m off
      the centre line, 10.00 at 0+030, 2 m off, and 13.00 on a bank at
      0+021, 6 m off. The 13.00 is the nearest, but it is more than 5 m off,
@@ -111,8 +138,8 @@ D = invert depth + bedding below.
   When two sources of the same kind give different levels at the spot and
   nearness does not decide between them (two profiles, two sections, or the
   same point read on different sheets), use the higher level and write both
-  in the sum. Two spot levels at different distances are settled by
-  nearness alone (sources 2 and 5), never by this paragraph. FreeBid
+  in the sum. Two spot levels at different places are settled inside sources
+  2 and 5, never by this paragraph. FreeBid
   choice: printed points come before drawn lines, lines before
   interpolation, and existing ground before finished levels, so the most
   direct reading wins; the higher of two levels nothing else separates
