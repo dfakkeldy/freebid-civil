@@ -70,8 +70,9 @@ class RuleQuestionExamples(unittest.TestCase):
 
     def test_codes_units_and_kinds_are_real(self):
         for case in CASES:
-            for key, row in {**case["wrong"], **case["expect"]}.items():
-                with self.subTest(case=case["id"], row=key):
+            for side, key, row in ((side, key, row) for side in ("expect", "wrong")
+                                   for key, row in case[side].items()):
+                with self.subTest(case=case["id"], row=key, side=side):
                     self.assertIn(row["kind"], {"drawing", "measured", "unresolved"})
                     line, _, part = key.partition("/")
                     if part and part != "open":

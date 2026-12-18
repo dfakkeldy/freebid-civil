@@ -9,7 +9,7 @@ import json
 import re
 import unittest
 from decimal import Decimal as D
-from math import floor
+from math import ceil, floor
 
 from freebid.measure import agree, trench
 from freebid.score import score
@@ -329,7 +329,8 @@ class Support(unittest.TestCase):
     def test_a_price_line_for_support(self):
         line, some, none = find(
             self, r"For a line for support, such as \"Shoring, ([^\"]+)\", rule 4 decides which of the digs shown need "
-            r"support, and the line's own words count there as a note\. (\w+) those digs on the line; if none needs "
+            r"support, and the line's own words count there as a note, so they settle the walls as well as "
+            r"the support\. (\w+) those digs on the line; if none needs "
             r"support, the line is (\w+)\.", LINES)
         self.assertEqual((some, none), ("Measure", "zero"))
         self.assertIn('"%s"' % line, find(self, r"Some lines are there only in case: ([^.]+)\.", LINES))
@@ -352,7 +353,7 @@ class Support(unittest.TestCase):
         self.assertIn("a run that rule 4 gives support has it even where `needs_support` is false", flat(OVERLAPS))
         self.assertIn("and rule 4 alone decides `excavation_support`", flat(LINES))
         self.assertIn("Rule 4 says which digs have support (`excavation_support`): a trench counts its trench "
-                      "length, a pit its bottom perimeter.", flat(PARTS))
+                      "length, a pit its bottom perimeter, a bulk dig the length of edge supported.", flat(PARTS))
         # The depth itself is written once for measurers, in rule 4.
         for text in (PARTS, LINES, *HOW.values(), *items.values()):
             self.assertNotRegex(flat(text), r"(?<!\d)1\.2 m\b")
@@ -470,7 +471,7 @@ class BackfillAndHaul(unittest.TestCase):
         """Rule 3's backfill and rule 7's haul, each as signed things read from the text."""
         backfill = find(self, r"\*\*Backfill\*\* = (hole − .+?)\. It is never below zero", ZONE)
         signs = {"hole": 1, "pipe zone": 0, "new surface layers": 0, "bedding or base layers": 0,
-                 "every other solid thing": 0}
+                 "every other solid thing": 0, "any space the documents leave unfilled": 0}
         for name in signs:
             before = re.search(r"([−+]?) ?" + re.escape(name), backfill)
             self.assertIsNotNone(before, name)
@@ -480,7 +481,7 @@ class BackfillAndHaul(unittest.TestCase):
         haul = {}
         for word, rest in steps:
             for name in ("pipe zone", "structures", "new surface layers", "unfilled", "buried things",
-                         "old pavement surface"):
+                         "old pavement surface", "left in place inside those"):
                 if name in rest:
                     haul[name] = -1 if word == "less" else 1
         return signs, haul
@@ -489,18 +490,111 @@ class BackfillAndHaul(unittest.TestCase):
         """Soil dug less soil put back is the haul, for any mix of things in the hole."""
         signs, haul = self.terms()
         self.assertEqual(set(haul), {"pipe zone", "structures", "new surface layers", "unfilled",
-                                     "buried things", "old pavement surface"})
-        for hole, zone, layers, base, new, stays, out, old, left in (
-                (60, 15, 10, 0, 0, 0, 0, 3, 0), (40, 8, 0, 2, 5, 1, 4, 0, 0),
-                (90, 12, 6, 1, 3, 2, 7, 2, 10), (20, 0, 0, 0, 0, 0, 6, 0, 0)):
+                                     "buried things", "old pavement surface", "left in place inside those"})
+        self.assertIn("Take each space off once: a thing inside the pipe zone or a layer goes with that zone or "
+                      "layer.", flat(ZONE))
+        for hole, zone, layers, base, new, stays, inside, out, old, left in (
+                (60, 15, 10, 0, 0, 0, 0, 0, 3, 0), (40, 8, 0, 2, 5, 1, 0, 4, 0, 0),
+                (90, 12, 6, 1, 3, 2, 0, 7, 2, 10), (20, 0, 0, 0, 0, 0, 0, 6, 0, 0),
+                (50, 15, 0, 0, 0, 0, 4, 0, 0, 0), (70, 12, 6, 2, 3, 2, 5, 7, 2, 9)):
             put_back = (signs["hole"] * hole + signs["pipe zone"] * zone
                         + signs["new surface layers"] * layers
                         + signs["bedding or base layers"] * base
-                        + signs["every other solid thing"] * (new + stays)) - left
+                        + signs["every other solid thing"] * (new + stays)
+                        + signs["any space the documents leave unfilled"] * left)
             worked = (haul["pipe zone"] * zone + haul["structures"] * (new + base)
                       + haul["new surface layers"] * layers + haul["unfilled"] * left
+                      + haul["left in place inside those"] * inside
                       + haul["buried things"] * out + haul["old pavement surface"] * old)
-            self.assertEqual(hole - stays - out - old - put_back, worked)
+            self.assertEqual(hole - stays - inside - out - old - put_back, worked)
+
+    def test_two_lines_net_before_hauling(self):
+        steps = numbered(HAUL, "- **Net before you haul or import.**")
+        self.assertEqual([place(self, steps, words) for words in (
+            "Add up the figures of all the digs on one line", "Then net two lines whose digs share ground")], [0, 1])
+        new1, out1, a, b, short, new2, over, c, d, bank, e, factor, loose = find(
+            self, r"line 1 puts in " + NUM + r" m3 and takes out an old tank of " + NUM + r" m3, so it is " + NUM +
+            r" − " + NUM + r" = " + NUM + r" m3 short\. Line 2 puts in " + NUM + r" m3, so it has " + NUM +
+            r" m3 over\. Line 1 imports nothing and hauls nothing\. Line 2 hauls " + NUM + r" − " + NUM + r" = " +
+            NUM + r" m3 bank, or " + NUM + r" × " + NUM + r" = " + NUM + r" m3 loose", HAUL)
+        signs = self.terms()[1]
+        figures = [signs["structures"] * D(new1) + signs["buried things"] * D(out1), signs["structures"] * D(new2)]
+        self.assertEqual((figures[0], figures[1]), (-D(short), D(over)))
+        self.assertEqual((a, b, c, d, e), (out1, new1, over, short, bank))
+        self.assertEqual(sum(figures), D(bank))
+        self.assertEqual(D(factor), 1 + D(PARAMS["swell"]))
+        self.assertEqual(four(D(bank) * D(factor)), loose)
+        hole = D(40)  # any size: what is dug is put back or hauled
+        self.assertEqual(hole - D(out1), hole - D(new1) - D(new2) + D(bank))
+
+    def test_a_pit_across_the_edge_of_a_bulk_dig(self):
+        """The bulk dig hauls all it digs, so the pit hauls only for what lies outside it."""
+        self.assertIn("That already covers everything put into the ground it shares with a pit or trench, so there the "
+                      "pit or trench hauls only for what lies outside the bulk dig.", flat(HAUL))
+        signs, _ = self.terms()
+        bulk, hole, shared, in_shared, outside = map(D, ("100", "30", "12", "4", "6"))  # invented
+        dug = bulk + hole - shared
+        put_back = signs["hole"] * (hole - shared) + signs["every other solid thing"] * outside
+        self.assertEqual(dug - put_back, bulk + outside)
+        self.assertNotEqual(dug - put_back, bulk + outside + in_shared)
+
+    def test_old_pavement_is_not_hauled_as_soil_from_a_bulk_dig(self):
+        sign = find(self, r"A bulk dig's haul is the bank volume dug and not put back, (\w+) the old pavement surface in "
+                    r"its ground, by the same rule as for a pit or trench \(above\)\.", HAUL)
+        self.assertIn("less the old pavement surface in that ground: the asphalt or concrete, not the base under it. Use "
+                      "its printed thickness,", flat(HAUL))
+        self.assertEqual({"less": -1, "plus": 1}[sign], self.terms()[1]["old pavement surface"])
+        self.assertIn("for a bulk dig, the volume dug and not put back, less the old pavement surface.",
+                      HOW["surplus_haul"])
+
+    def test_narrow_edge_strip(self):
+        strip = self.strip()
+        triangle = find(self, r"narrower than t × slope is a triangle: (w² ÷ \(2 × slope\)) × L;", ZONE)
+        wide, deep, slope, a, b, s, length, edge, near, far, half, less, rest = find(
+            self, r"A strip only " + NUM + r" m wide along that side is narrower than " + NUM + r" × " + NUM +
+            r", so it takes " + NUM + r" × " + NUM + r" ÷ \(2 × " + NUM + r"\) × " + NUM + r" = " + NUM +
+            r" m3\. The rest of that half, from " + NUM + r" to " + NUM + r" m, takes " + NUM + r" − " + NUM + r" = " +
+            NUM + r" m3\.", ZONE)
+        self.assertEqual((a, b, s, near, less), (wide, wide, slope, wide, edge))
+        self.assertLess(D(wide), D(deep) * D(slope))
+
+        def area(w):
+            return formula(triangle, w=D(w), slope=D(slope))
+
+        self.assertEqual(four(area(wide) * D(length)), edge)
+        self.assertEqual(area(D(deep) * D(slope)), strip(deep, D(deep) * D(slope), 1, slope))  # they meet there
+        self.assertEqual(four(strip(deep, far, 1, slope) * D(length)), half)
+        self.assertEqual(D(half) - D(less), D(rest))
+
+        def thin(low, high):
+            step = (D(high) - D(low)) / 2000
+            return sum(min(D(deep), (D(low) + (k + D("0.5")) * step) / D(slope)) for k in range(2000)) * step
+
+        self.assertLess(abs(thin(0, wide) * D(length) - D(edge)), D("0.001"))
+        self.assertLess(abs(thin(near, far) * D(length) - D(rest)), D("0.001"))
+
+    def test_layer_over_part_of_a_pit(self):
+        shape = find(self, r"\*Pit\.\* The layers take (t ÷ 6 × \([^)]+\)), where a1, am and a2 are the plan areas they "
+                     r"cover inside the hole at their bottom, middle and top\.", ZONE)
+        top, slope, deep, wide, mid, at, low, down, w1, w2, total = find(
+            self, r"a square pit " + NUM + r" m across at the top, slope " + NUM + r", with a layer " + NUM +
+            r" m deep on a strip " + NUM + r" m wide along one side\. The pit is " + NUM + r" m across at " + NUM +
+            r" m down and " + NUM + r" m at " + NUM + r" m, so the strip is " + NUM + r" m and then " + NUM +
+            r" m wide\. The layer takes [^=]+ = " + NUM + r" m3", ZONE)
+
+        def across(z):
+            return D(top) - 2 * z * D(slope)
+
+        def plan(z):
+            return across(z) * (D(wide) - z * D(slope))
+
+        self.assertEqual((D(at), D(down)), (D(deep) / 2, D(deep)))
+        self.assertEqual((across(D(at)), across(D(down))), (D(mid), D(low)))
+        self.assertEqual((D(wide) - D(at) * D(slope), D(wide) - D(down) * D(slope)), (D(w1), D(w2)))
+        worked = formula(shape, t=D(deep), a1=plan(D(deep)), am=plan(D(deep) / 2), a2=plan(D(0)))
+        self.assertEqual(four(worked), total)
+        step = D(deep) / 1000
+        self.assertLess(abs(sum(plan((k + D("0.5")) * step) for k in range(1000)) * step - D(total)), D("0.001"))
 
     def test_subtotal_with_an_unknown_layer(self):
         """The same unknown layer is taken off the fill and added to the haul (rule 13.7)."""
@@ -593,6 +687,32 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertEqual(int(face) * 2, int(total))
         self.assertEqual(self.count(length, spacing, [edges["half"]] * 2), int(wrong))
         self.assertNotEqual(face, wrong)
+
+    def test_a_maximum_spacing_rounds_up(self):
+        turn, times, plus = find(
+            self, r"\(\"max\", \"at most\", \"not more than\"\), round up: count = (\w+)\(\(length − (\d+) × edge "
+            r"distance\) ÷ spacing\) \+ (\d+)\.", PARTS)
+        spacing, length, cover, step, each = find(
+            self, r"At \"" + NUM + r" m max\" it is ceil\(\(" + NUM + r" − 2 × " + NUM + r"\) ÷ " + NUM +
+            r"\) \+ 1 = (\d+) a face", PARTS)
+        self.assertEqual((turn, times, step), ("ceil", "2", spacing))
+        self.assertEqual(ceil((D(length) - 2 * D(cover)) / D(spacing)) + int(plus), int(each))
+        self.assertEqual(self.count(length, spacing, [D(cover)] * 2) + 1, int(each))
+        # The gaps are then never wider than the maximum; one bar fewer would break it.
+        self.assertLessEqual((D(length) - 2 * D(cover)) / (int(each) - 1), D(spacing))
+        self.assertGreater((D(length) - 2 * D(cover)) / (int(each) - 2), D(spacing))
+        self.assertIn("ceil in place of floor where the spacing is a maximum", HOW["anchors_dowels"])
+        self.assertIn("rounded up for a maximum spacing", HOW["reinforcing"])
+
+    def test_bar_table(self):
+        """Each mass is the bar's area, to the nearest 100 mm2, at the steel density."""
+        density = D(find(self, r"steel plates at " + NUM + r" kg/m3", PARTS))
+        rows = re.findall(r"\| (\d+)M \| ([\d.]+) \| ([\d.]+) \|", PARTS)
+        self.assertEqual([size for size, _, _ in rows], ["10", "15", "20", "25", "30", "35"])
+        for size, across, mass in rows:
+            with self.subTest(bar=size):
+                area = round(float(across) ** 2 * 3.14159265 / 4 / 100) * 100
+                self.assertEqual(D(area) * density / 10 ** 6, D(mass))
 
     def test_slab_runs_across_the_wall(self):
         steps = numbered(PARTS, "- **Concrete that meets concrete**")
@@ -723,6 +843,36 @@ class WhichLine(unittest.TestCase):
         optional = find(self, r"or instead of other work: ([^.]+)\. A line that is there only in case", LINES)
         self.assertFalse(set(re.findall(r'"([^"]+)"', words)) & set(re.findall(r'"([^"]+)"', optional)))
 
+    def test_the_code_lists_agree_with_the_rules(self):
+        items = {item["code"]: item["how"] for item in ITEMS}
+        for how, words in (
+                (HOW["sheet_piling"], "Length along the wall centre line x height from top to toe as drawn"),
+                (HOW["excavation_support"], "For a bulk dig, the length of edge supported, only where the documents "
+                                            "draw or plainly require it."),
+                (HOW["excavation_structure"], "plus the bedding below, if any (rule 2A)"),
+                (HOW["excavation_structure"], "(wholly inside a bulk dig, the bottom of that dig)"),
+                (HOW["fill"], "Less any space left unfilled."),
+                (HOW["fill"], "where native still runs short after netting (rule 7)"),
+                (HOW["surplus_haul"], "less the old things left inside them"),
+                (HOW["surplus_haul"], "Net the digs first (rule 7)."),
+                (HOW["concrete_footing"], "Where two footings cross, the space they share is counted once, on the "
+                                          "earlier line."),
+                (HOW["granular"], "Includes the pipe zone less its pipe (rule 3)"),
+                (HOW["removal_other"], "matched one to one, the nearest pair first"),
+                (HOW["removal_other"], "measure it again in installed_unit, or in pipe for pipe"),
+                (HOW["pipe"], "Pipe taken up and laid again is here too, as reinstalled, not supplied."),
+                (HOW["installed_unit"], "A thing taken off and put back, other than pipe, is counted here"),
+                (items["pavement_removal"], "Pits under pavement are added the same way."),
+                (items["trench_support"], "other than required sheet piling"),
+                (items["trench_surplus_haul"], "haul all the ground dug less the old pavement surface"),
+                (items["trench_surplus_haul"], "with all the trenches netted together"),
+                (items["imported_fill"], "the amount still short after netting the trenches")):
+            with self.subTest(words=words):
+                self.assertIn(words, how)
+        self.assertNotIn("add the backfill volume", items["trench_surplus_haul"])
+        about = json.loads((ROOT / "rules" / "lump_sum_parts.json").read_text(encoding="utf-8"))["about"]
+        self.assertIn("if it still fits two, the first code in this list wins", about)
+
     def test_a_clause_must_pass_both_points(self):
         steps = numbered(LINES, "- **Work that no drawing shows.**")
         self.assertEqual(len(steps), 2)
@@ -742,9 +892,10 @@ class SettledChoices(unittest.TestCase):
         "With neither, the stretch between the two places is unresolved",
         "Where a printed size does not match the line as drawn, use the printed size.",
         # Digs
-        "a centre on the edge is inside", "The order of the work makes no difference",
+        "only if the whole pit, sloped sides included, then lies inside that bottom",
+        "is worked from the existing ground, and the bulk dig keeps the ground they share (rule 5)", "The order of the work makes no difference",
         "there is no pit or trench dig and no pipe zone",
-        "take the same share of that slice as the share of the pit's top area they cover",
+        "Split t wherever different edges start to bound that area.",
         "Topsoil the documents say to save and put back is native material. It is part of the backfill",
         "Without those words, topsoil is imported.",
         "If a new layer is required and its thickness is not given, the backfill and the haul are unresolved.",
@@ -775,7 +926,7 @@ class SettledChoices(unittest.TestCase):
         "a bar with an end in existing concrete is drilled in, and a bar with both ends in new concrete is cast in",
         "neither give nor draw how many hold it, they go with that thing and are not counted",
         "Anywhere else it is `excavation_bulk`, by the depth the documents give.",
-        "whatever it is made of, precast concrete included", "It is the same count in `installed_unit`",
+        "whatever it is made of, precast concrete included", "Pipe laid again is `pipe`, by length, concrete pipe included.",
         "There is no smallest size or length.", "couplings and caps belong to `pipe`",
         "the bar stops at each edge of it, less the cover, and each solid stretch is its own bar",
         "The area beside the dig is not added.", "Never use a density from anywhere else.",
@@ -783,7 +934,7 @@ class SettledChoices(unittest.TestCase):
         "but leave open which wall, or whether support is needed",
         "or a slope allowed in its place)", "The word \"support\" with no kind counts as a supported kind.",
         "This holds even where the kind of support is left open",
-        "and the line's own words count there as a note",
+        "so they settle the walls as well as the support.",
         "This holds even where sheet piling is the only vertical choice.",
         "The line of a wall's face running through the junction is not a joint",
         "forming inside it are `repair_concrete`, never", "names only that digging",
@@ -804,6 +955,58 @@ class SettledChoices(unittest.TestCase):
         "all forming inside the outline stays in `repair_concrete`, the forming for this new concrete included",
         "A pipe, duct or cable is one thing for its whole run inside that dig or material",
         "Work it for each dig, run or member on its own, then add those up, leaving out any that is `null`.",
+        # Digs: which line, which dig, what comes off
+        "Between two of the same kind, it stays with the one on the earlier line.",
+        "Each dig still hauls for its own new things, and rule 7 nets the digs.",
+        "The excavation quantity is the ground dug: the hole less each existing pipe, structure or other buried thing "
+        "over 0.05 m3 in it, whether it stays or is taken out.",
+        "A vertical drop or riser drawn on a section adds its drawn height. Used by `pipe`",
+        "If that comes to zero or less, there is no trench there: no `trench()` call, pipe zone, support or paving. "
+        "The pits share ground where they overlap, and the pipe keeps its length.",
+        "It is for trenches and pits: a bulk dig has support only where the documents draw or plainly require it, by "
+        "the length of edge supported.",
+        "a pit its bottom perimeter, a bulk dig the length of edge supported.",
+        "any other solid thing in the zone over 0.05 m3, new or left in place.",
+        "is the difference of two strips that start at an edge.",
+        "are unresolved, each `null`.", "bedding below, if any (rule 2A), and its walls",
+        "its quantity is the ground dug, its sum",
+        "What is left over is hauled, and what is still short is imported, each on the line that has it.",
+        "On the standard list all the trenches count as one line.",
+        "Never net with an optional line, or with soil that cannot go back (below).",
+        "Where there is a choice, the earlier line comes first.",
+        "the haul is all the ground dug (rule 5), less the old pavement surface",
+        "FreeBid choice: the wedge left where sloped walls and pavement cuts overlap is counted twice, which errs on "
+        "the safe side. The same",
+        "Only the 2 percent test between two measurements uses the recorded 4-decimal figures (rule 9).",
+        "A dig counts on the line that holds its digging.",
+        "Measure t down from the level the dig starts from. A layer above that level, or in the cutback beyond the "
+        "hole, takes nothing off.",
+        "rounded **up** to a whole load", "Loose volume = bank × (1 + swell).",
+        "The dig that keeps the shared ground also has the backfill in it.",
+        "all the backfill becomes imported fill",
+        "On the standard list it moves from `backfill` to `imported_fill`.",
+        "Inside it, where the bulk dig's bottom is at or below",
+        "or for a run the drawn side slope where the spot is on the slope.",
+        # Walls
+        "A wall or support drawn only as an option, or as one choice beside a slope, belongs to step 2, even if a "
+        "detail draws it.",
+        "\"As required to meet the safety regulations\" does: \"as required\" wins.",
+        # Lines, codes and counts
+        "For two printed levels, any difference is a finding: the 2 percent is only for sizes.",
+        "the code that comes **first** in the list wins", "the code that comes first in the list keeps the space.",
+        "If two lines fit at the same step, the earlier by position takes the work.",
+        "If no line takes it, the key `unlisted/<part code>`",
+        "A form with a whole-job line has `unlisted` keys only for work that line's own clause leaves out.",
+        "Where two things of the same code cross, such as two footings, the space they share is counted once, on the "
+        "earlier line.",
+        "Match them one to one, the nearest pair first: a symbol matches at most one on another sheet.",
+        "Anything else is the same count in `installed_unit`, and never also in `steel` or another code.",
+        "and the sum says `reinstalled, not supplied`.",
+        "rule 13.5 says how to count pieces at a maximum spacing;",
+        "half the spacing, which makes a plain count floor(length ÷ spacing).", "existing pipe that stays where it is",
+        "the count is the larger of the marked count and the specification's number",
+        "A part is **unresolved** when any of its work cannot be measured",
+        "If the documents give no density, or only a range, the line is unresolved",
         "The sum says `support required` for step 1's support.",
         "Support by any of the steps above, other than required sheet piling, is `trench_support`",
         "The tool refuses such a run, so work its digging by the formulas.",
@@ -826,7 +1029,7 @@ class TheFileItself(unittest.TestCase):
         body = flat(re.sub(r"```.*?```", " ", TEXT, flags=re.DOTALL))
         worked = 0
         for result in re.finditer(r" = " + NUM, body):
-            tail = re.search(r"(?:floor|[\d. ×÷+−()])*$", body[:result.start()]).group(0)
+            tail = re.search(r"(?:floor|ceil|[\d. ×÷+−()])*$", body[:result.start()]).group(0)
             left = re.sub(r"^[. ]+", "", tail)
             before = body[:result.start() - len(left)].rstrip(" ")[-1:]
             # Skip a tail of something longer, such as `π × 2.0 ÷ 3`, or a bare number.
@@ -837,7 +1040,7 @@ class TheFileItself(unittest.TestCase):
                 text = re.sub(r"\d+(?:\.\d+)?", lambda m: "D('%s')" % m.group(0), left)
                 for sign, plain in (("×", "*"), ("÷", "/"), ("−", "-")):
                     text = text.replace(sign, plain)
-                value = D(eval(text, {"D": D, "floor": floor}))  # noqa: S307 - text from this repo
+                value = D(eval(text, {"D": D, "floor": floor, "ceil": ceil}))  # noqa: S307 - text from this repo
                 places = len(result.group(1).partition(".")[2])
                 self.assertLessEqual(abs(value - D(result.group(1))), D(1).scaleb(-places) / 2)
                 worked += 1

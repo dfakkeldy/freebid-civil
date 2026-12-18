@@ -180,7 +180,8 @@ class GroundAndWalls(unittest.TestCase):
 
     def test_walls_when_silent_slope_and_need_no_support(self):
         rule = flat(section("## 4. Sloped walls"))
-        self.assertIn("walls are `sloped` at `slope_h_per_v` 1.0 from the bottom", rule)
+        self.assertIn("walls are `sloped` from the bottom, at the slope found below (1.0 if none is printed)",
+                      rule)
         self.assertIn("split the run where the crossing starts and stops", rule)
         self.assertIn("A pit is one piece: any crossing makes its walls vertical.", rule)
         params = {name: row["value"] for name, row in DEFAULTS["params"].items()}

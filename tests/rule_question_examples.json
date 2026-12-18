@@ -336,6 +336,30 @@
       "wrong_why": "Added support for a steep 0.5:1 slope even though the trench depth (1.10 m) is not over 1.2 m."
     },
     {
+      "id": "q1-p",
+      "question": "1",
+      "rulings": ["1a", "1f"],
+      "facts": "Printed form has one lump-sum line item_1 ('Site bulk excavation'). Drawing C-9 shows a 25.0 m by 15.0 m rectangular bulk excavation cut 2.50 m deep with vertical sides. A note plainly requires shoring along the 15.0 m north edge adjacent to an existing building, and says nothing about support along the other three edges.",
+      "ask": "Give the excavation_bulk and excavation_support part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_bulk": {"quantity": "937.5000", "unit": "m3", "kind": "drawing"},
+        "item_1/excavation_support": {"quantity": "15.0000", "unit": "m", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_bulk": "25.0 * 15.0 * 2.5",
+        "item_1/excavation_support": "15.0"
+      },
+      "wrong": {
+        "item_1/excavation_bulk": {"quantity": "937.5000", "unit": "m3", "kind": "drawing"},
+        "item_1/excavation_support": {"quantity": "80.0000", "unit": "m", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_bulk": "25.0 * 15.0 * 2.5",
+        "item_1/excavation_support": "2 * (25.0 + 15.0)"
+      },
+      "wrong_why": "Applied the 1.2 m depth test to the whole perimeter of a bulk dig instead of counting only the 15 m edge where shoring is required."
+    },
+    {
       "id": "q2-a",
       "question": "2",
       "rulings": ["2c", "2d"],
@@ -770,6 +794,26 @@
       "wrong_why": "Let the contract's general 'Specifications govern over Drawings' clause move a general specification thickness above a member-specific drawing size."
     },
     {
+      "id": "q5-f",
+      "question": "5",
+      "rulings": ["5b.1", "5b.2", "5c.2", "5d", "5f"],
+      "facts": "Printed form has one lump-sum line item_1 ('Retaining wall'). Wall W-5 is 10.0 m long and 0.40 m thick with printed top level el. 12.00 m on all sheets. Sheet S-1 (plan at 1:100) prints bottom of wall at el. 10.00 m. Sheet S-2 (section at 1:20) prints bottom of wall at el. 9.85 m. Both sheets are current issue and no order of precedence is printed.",
+      "ask": "Give the concrete_wall part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {"quantity": "8.6000", "unit": "m3", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/concrete_wall": "10.0 * 0.4 * (12.0 - 9.85)"
+      },
+      "wrong": {
+        "item_1/concrete_wall": {"quantity": "8.0000", "unit": "m3", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/concrete_wall": "10.0 * 0.4 * (12.0 - 10.0)"
+      },
+      "wrong_why": "Used the printed bottom level from the smaller-scale plan S-1 instead of the larger-scale 1:20 section S-2."
+    },
+    {
       "id": "q6-a",
       "question": "6",
       "rulings": ["13.7"],
@@ -955,6 +999,44 @@
       "wrong_why": "Marked excavation_trench unresolved too when a pipe rises above formation, instead of still measuring the digging."
     },
     {
+      "id": "q7-f",
+      "question": "7",
+      "rulings": ["7a", "7e", "U3c", "U3d", "U3h", "13e", "13f"],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Site bulk cut') and item_2 ('Valve chamber'). Existing unpaved ground is flat at el. 10.00 m (native soil suitable; no clearance or swell printed). Item_1 cuts a 12.0 m by 10.0 m bulk excavation (x from 0.0 to 12.0 m, y from 0.0 to 10.0 m) with vertical sides down to flat formation at el. 8.50 m, left open at el. 8.50 m. Item_2 builds a square concrete valve chamber (outside base 2.0 m by 2.0 m, extending from el. 7.50 m up to el. 10.00 m, section showing native soil directly below the base) centred at (0.0, 5.0) with vertical pit walls required (no shoring note), backfilled to existing ground (el. 10.00 m) outside the bulk dig and to the bulk-dig formation (el. 8.50 m) inside it.",
+      "ask": "Give the excavation_bulk, excavation_structure, excavation_support, fill and surplus_haul part rows for item_1 and item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_bulk": {"quantity": "180.0000", "unit": "m3", "kind": "drawing"},
+        "item_2/excavation_structure": {"quantity": "11.8300", "unit": "m3", "kind": "drawing"},
+        "item_2/excavation_support": {"quantity": "10.4000", "unit": "m", "kind": "drawing"},
+        "item_2/fill": {"quantity": "4.8300", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "225.0000", "unit": "m3 loose", "kind": "drawing"},
+        "item_2/surplus_haul": {"quantity": "8.7500", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_bulk": "12.0 * 10.0 * (10.0 - 8.5)",
+        "item_2/excavation_structure": "(2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * (10.0 - 7.5) - ((2.0 + 2 * 0.3) / 2) * (2.0 + 2 * 0.3) * (10.0 - 8.5)",
+        "item_2/excavation_support": "4 * (2.0 + 2 * 0.3)",
+        "item_2/fill": "((2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * (10.0 - 7.5) - ((2.0 + 2 * 0.3) / 2) * (2.0 + 2 * 0.3) * (10.0 - 8.5)) - (2.0 * 2.0 * (8.5 - 7.5) + 1.0 * 2.0 * (10.0 - 8.5))",
+        "item_1/surplus_haul": "12.0 * 10.0 * (10.0 - 8.5) * 1.25",
+        "item_2/surplus_haul": "(2.0 * 2.0 * (8.5 - 7.5) + 1.0 * 2.0 * (10.0 - 8.5)) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_bulk": {"quantity": "180.0000", "unit": "m3", "kind": "drawing"},
+        "item_2/excavation_structure": {"quantity": "6.7600", "unit": "m3", "kind": "drawing"},
+        "item_2/fill": {"quantity": "2.7600", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "225.0000", "unit": "m3 loose", "kind": "drawing"},
+        "item_2/surplus_haul": {"quantity": "5.0000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_bulk": "12.0 * 10.0 * (10.0 - 8.5)",
+        "item_2/excavation_structure": "(2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * (8.5 - 7.5)",
+        "item_2/fill": "(2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * (8.5 - 7.5) - 2.0 * 2.0 * (8.5 - 7.5)",
+        "item_1/surplus_haul": "12.0 * 10.0 * (10.0 - 8.5) * 1.25",
+        "item_2/surplus_haul": "2.0 * 2.0 * (8.5 - 7.5) * 1.25"
+      },
+      "wrong_why": "Started the pit at bulk-dig formation because its centre lay on the edge, instead of from existing ground less shared ground."
+    },
+    {
       "id": "q8-a",
       "question": "8",
       "rulings": ["8a.2"],
@@ -1115,6 +1197,30 @@
       "wrong_why": "Treated an unlabelled continuous vertical wall face line as a joint instead of letting the slab keep the shared strip."
     },
     {
+      "id": "q8-h",
+      "question": "8",
+      "rulings": ["8a.4"],
+      "facts": "Printed form has two lump-sum lines: item_1 ('North-south foundation') and item_2 ('East-west foundation'). Drawing S-5 shows two cast-in-place strip footings crossing at right angles at the same level, both 0.60 m deep: item_1's footing is 8.0 m long by 1.20 m wide, and item_2's footing is 6.0 m long by 1.00 m wide.",
+      "ask": "Give the concrete_footing part rows for item_1 and item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_footing": {"quantity": "5.7600", "unit": "m3", "kind": "drawing"},
+        "item_2/concrete_footing": {"quantity": "2.8800", "unit": "m3", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/concrete_footing": "8.0 * 1.2 * 0.6",
+        "item_2/concrete_footing": "6.0 * 1.0 * 0.6 - 1.2 * 1.0 * 0.6"
+      },
+      "wrong": {
+        "item_1/concrete_footing": {"quantity": "5.7600", "unit": "m3", "kind": "drawing"},
+        "item_2/concrete_footing": {"quantity": "3.6000", "unit": "m3", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/concrete_footing": "8.0 * 1.2 * 0.6",
+        "item_2/concrete_footing": "6.0 * 1.0 * 0.6"
+      },
+      "wrong_why": "Counted the crossing block of the two footings in both lines instead of once on earlier line item_1."
+    },
+    {
       "id": "q9-a",
       "question": "9",
       "rulings": ["9b", "9e"],
@@ -1269,6 +1375,26 @@
         "item_1/excavation_trench": "((0.3 + 2 * 0.3) + (0.3 + 2 * 0.3 + 2 * (2.25 + 0.15) * 1.0)) / 2 * (2.25 + 0.15) * 20.0"
       },
       "wrong_why": "Dropped excavation_support under the 'where required' specification test instead of letting rule 4 decide support."
+    },
+    {
+      "id": "q10-g",
+      "question": "10",
+      "rulings": ["10g"],
+      "facts": "Printed form has one lump-sum line item_1 ('Sign removals'). Two separate demolition drawings show existing signs marked for removal along the same alignment: Sheet C-1 shows two signs on the centre line at stations 0+010.0 and 0+010.5 (0.50 m apart); Sheet C-2 shows one sign on the centre line at station 0+010.2.",
+      "ask": "Give the removal_other part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {"quantity": "2.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/removal_other": "2"
+      },
+      "wrong": {
+        "item_1/removal_other": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/removal_other": "1"
+      },
+      "wrong_why": "Matched the single sign on C-2 to both signs on C-1 instead of matching one to one, nearest pair first."
     },
     {
       "id": "q11-a",
@@ -1465,6 +1591,32 @@
       "wrong_why": "Added a granular pipe zone and default cover round a concrete-encased duct bank instead of fill."
     },
     {
+      "id": "q11-h",
+      "question": "11",
+      "rulings": ["11f.1", "11g", "U3b", "U3d"],
+      "facts": "Printed form has one lump-sum line item_1 ('Chambers and connector'). Drawing C-5 shows two new square concrete chambers (each 2.00 m by 2.00 m base, vertical pit walls required, bottom 2.00 m below flat unpaved existing ground, section showing native soil directly below each base, no clearance printed) with centres 2.20 m apart, connected by a 300 mm OD pipe at 1.50 m invert depth.",
+      "ask": "Give the pipe, excavation_structure, excavation_trench and granular part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {"quantity": "2.2000", "unit": "m", "kind": "drawing"},
+        "item_1/excavation_structure": {"quantity": "24.9600", "unit": "m3", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/pipe": "2.2",
+        "item_1/excavation_structure": "2 * ((2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0) - ((2.0 + 2 * 0.3) - 2.2) * (2.0 + 2 * 0.3) * 2.0"
+      },
+      "wrong": {
+        "item_1/pipe": {"quantity": "2.2000", "unit": "m", "kind": "drawing"},
+        "item_1/excavation_structure": {"quantity": "27.0400", "unit": "m3", "kind": "drawing"},
+        "item_1/excavation_trench": {"quantity": "3.9600", "unit": "m3", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/pipe": "2.2",
+        "item_1/excavation_structure": "2 * ((2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0)",
+        "item_1/excavation_trench": "(0.3 + 2 * 0.3) * 2.0 * 2.2"
+      },
+      "wrong_why": "Added a trench row and double-counted overlapping pits even though no trench length remains between the pits."
+    },
+    {
       "id": "q12-a",
       "question": "12",
       "rulings": ["12a", "12b"],
@@ -1547,6 +1699,26 @@
         "item_1/installed_unit": "2"
       },
       "wrong_why": "Treated the cast-in anchor bolts as accessories of the poles and omitted anchors_dowels."
+    },
+    {
+      "id": "q12-e",
+      "question": "12",
+      "rulings": ["12a", "12b", "U8a", "U8b", "U8d"],
+      "facts": "Printed form has one lump-sum line item_1 ('Slab reinforcing'). Drawing S-6 shows a 3.50 m wide by 4.00 m long concrete slab with one layer of straight 15M reinforcing bars (1.570 kg/m) running along the 4.00 m length, noted '15M at 0.35 m max' across the 3.50 m width. Printed concrete cover is 0.05 m at all edges. No hooks or laps are drawn.",
+      "ask": "Give the reinforcing part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/reinforcing": {"quantity": "67.3530", "unit": "kg", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/reinforcing": "(math.ceil((3.5 - 2 * 0.05) / 0.35) + 1) * (4.0 - 2 * 0.05) * 1.57"
+      },
+      "wrong": {
+        "item_1/reinforcing": {"quantity": "61.2300", "unit": "kg", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/reinforcing": "(math.floor((3.5 - 2 * 0.05) / 0.35) + 1) * (4.0 - 2 * 0.05) * 1.57"
+      },
+      "wrong_why": "Rounded down with floor instead of rounding up with ceil for a spacing given as a maximum."
     },
     {
       "id": "q13-a",
@@ -1758,6 +1930,186 @@
         "item_1/topsoil_seeding": "(0.4 + 2 * 0.3) * 10.0 - 0.8 * 0.8"
       },
       "wrong_why": "Deducted 0.64 m2 covers from paving and topsoil even though neither exceeds the 1 m2 surface limit."
+    },
+    {
+      "id": "q13-i",
+      "question": "13",
+      "rulings": ["13e", "13f", "U2a", "U3c", "U3h"],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Remove existing vault') and item_2 ('New concrete chamber'). Both are vertical-wall pits dug 2.00 m deep in flat unpaved native ground (native soil suitable; no swell printed; the new chamber sits straight on native soil with no bedding). Item_1's pit is 4.5 m by 3.0 m (printed dig limits) and removes an existing buried concrete vault (2.5 m by 2.0 m by 1.4 m) wholly outside the overlap with item_2, placing nothing new inside. Item_2's pit is 4.5 m by 4.0 m (printed dig limits), sharing a 2.0 m by 1.5 m by 2.0 m ground overlap with item_1, and sets a new hollow concrete chamber (3.0 m by 2.2 m by 2.0 m outside) wholly outside the overlap. Both pits are backfilled to existing ground.",
+      "ask": "Give the excavation_structure, fill and surplus_haul part rows for item_1 and item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {"quantity": "14.0000", "unit": "m3", "kind": "drawing"},
+        "item_2/excavation_structure": {"quantity": "36.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "21.0000", "unit": "m3", "kind": "drawing"},
+        "item_2/fill": {"quantity": "22.8000", "unit": "m3", "kind": "drawing"},
+        "item_2/surplus_haul": {"quantity": "7.7500", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_structure": "4.5 * 3.0 * 2.0 - 2.5 * 2.0 * 1.4 - 2.0 * 1.5 * 2.0",
+        "item_2/excavation_structure": "4.5 * 4.0 * 2.0",
+        "item_1/fill": "4.5 * 3.0 * 2.0 - 2.0 * 1.5 * 2.0",
+        "item_2/fill": "4.5 * 4.0 * 2.0 - 3.0 * 2.2 * 2.0",
+        "item_2/surplus_haul": "(3.0 * 2.2 * 2.0 - 2.5 * 2.0 * 1.4) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {"quantity": "14.0000", "unit": "m3", "kind": "drawing"},
+        "item_2/excavation_structure": {"quantity": "36.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "21.0000", "unit": "m3", "kind": "drawing"},
+        "item_2/fill": {"quantity": "22.8000", "unit": "m3", "kind": "drawing"},
+        "item_2/surplus_haul": {"quantity": "16.5000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "4.5 * 3.0 * 2.0 - 2.5 * 2.0 * 1.4 - 2.0 * 1.5 * 2.0",
+        "item_2/excavation_structure": "4.5 * 4.0 * 2.0",
+        "item_1/fill": "4.5 * 3.0 * 2.0 - 2.0 * 1.5 * 2.0",
+        "item_2/fill": "4.5 * 4.0 * 2.0 - 3.0 * 2.2 * 2.0",
+        "item_2/surplus_haul": "3.0 * 2.2 * 2.0 * 1.25"
+      },
+      "wrong_why": "Hauled all 13.2 m3 of item_2's surplus instead of netting it against item_1's 7.0 m3 shortage first."
+    },
+    {
+      "id": "q13-j",
+      "question": "13",
+      "rulings": ["13d", "13e", "13f"],
+      "facts": "Printed form has one lump-sum line item_1 ('Sloped edge restoration'). Drawing C-9 shows a 10.0 m unpaved 1H:1V sloped trench between open ends for a 200 mm OD pipe at 1.45 m invert depth (native soil suitable; no width, clearance, bedding, cover or swell printed). Across the west half of the trench top, the outer 0.20 m wide strip along the west edge receives 0.60 m thick imported topsoil, and the adjacent 1.80 m wide strip (from 0.20 m to 2.00 m in from the west edge) receives 0.80 m thick new gravel base. The east half is backfilled to existing ground with native soil only (no new surface layer).",
+      "ask": "Give the excavation_trench, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {"quantity": "38.4000", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "20.4000", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "22.5000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_trench": "((0.2 + 2 * 0.3) + (0.2 + 2 * 0.3 + 2 * (1.45 + 0.15) * 1.0)) / 2 * (1.45 + 0.15) * 10.0",
+        "item_1/fill": "((0.2 + 2 * 0.3) + (0.2 + 2 * 0.3 + 2 * (1.45 + 0.15) * 1.0)) / 2 * (1.45 + 0.15) * 10.0 - (0.2 + 2 * 0.3) * (0.15 + 0.2 + 0.3) * 10.0 - (0.2 ** 2 / (2 * 1.0) * 10.0 + (0.8 * (2.0 - 1 * 0.8 * 1.0 / 2) * 10.0 - 0.2 ** 2 / (2 * 1.0) * 10.0))",
+        "item_1/surplus_haul": "((0.2 + 2 * 0.3) * (0.15 + 0.2 + 0.3) * 10.0 + (0.2 ** 2 / (2 * 1.0) * 10.0 + (0.8 * (2.0 - 1 * 0.8 * 1.0 / 2) * 10.0 - 0.2 ** 2 / (2 * 1.0) * 10.0))) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {"quantity": "38.4000", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "18.8000", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "24.5000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "((0.2 + 2 * 0.3) + (0.2 + 2 * 0.3 + 2 * (1.45 + 0.15) * 1.0)) / 2 * (1.45 + 0.15) * 10.0",
+        "item_1/fill": "((0.2 + 2 * 0.3) + (0.2 + 2 * 0.3 + 2 * (1.45 + 0.15) * 1.0)) / 2 * (1.45 + 0.15) * 10.0 - (0.2 + 2 * 0.3) * (0.15 + 0.2 + 0.3) * 10.0 - 0.8 * 1.8 * 10.0",
+        "item_1/surplus_haul": "((0.2 + 2 * 0.3) * (0.15 + 0.2 + 0.3) * 10.0 + 0.8 * 1.8 * 10.0) * 1.25"
+      },
+      "wrong_why": "Treated the adjacent strip over the slope as a full rectangle instead of the difference of two edge strips."
+    },
+    {
+      "id": "q13-k",
+      "question": "13",
+      "rulings": ["13e", "13f", "U2a", "8c"],
+      "facts": "Printed form has one lump-sum line item_1 ('Pipe trench'). Drawing C-10 shows a 10.0 m unpaved vertical-wall trench between open ends for a new 400 mm OD pipe at 1.85 m invert depth (native soil suitable; no width, clearance, bedding, cover or swell printed). An existing buried concrete duct 0.40 m wide by 0.40 m high runs 5.0 m wholly inside the new pipe zone (clear of the new pipe) and stays in place.",
+      "ask": "Give the excavation_trench, granular, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {"quantity": "19.2000", "unit": "m3", "kind": "drawing"},
+        "item_1/granular": {"quantity": "6.4434", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "11.5000", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "9.6250", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_trench": "(0.4 + 2 * 0.3) * (1.85 + 0.15) * 10.0 - 0.4 * 0.4 * 5.0",
+        "item_1/granular": "(0.4 + 2 * 0.3) * (0.15 + 0.4 + 0.3) * 10.0 - math.pi * (0.4 / 2) ** 2 * 10.0 - 0.4 * 0.4 * 5.0",
+        "item_1/fill": "(0.4 + 2 * 0.3) * (1.85 + 0.15) * 10.0 - (0.4 + 2 * 0.3) * (0.15 + 0.4 + 0.3) * 10.0",
+        "item_1/surplus_haul": "((0.4 + 2 * 0.3) * (0.15 + 0.4 + 0.3) * 10.0 - 0.4 * 0.4 * 5.0) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {"quantity": "19.2000", "unit": "m3", "kind": "drawing"},
+        "item_1/granular": {"quantity": "7.2434", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "10.7000", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "10.6250", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "(0.4 + 2 * 0.3) * (1.85 + 0.15) * 10.0 - 0.4 * 0.4 * 5.0",
+        "item_1/granular": "(0.4 + 2 * 0.3) * (0.15 + 0.4 + 0.3) * 10.0 - math.pi * (0.4 / 2) ** 2 * 10.0",
+        "item_1/fill": "(0.4 + 2 * 0.3) * (1.85 + 0.15) * 10.0 - (0.4 + 2 * 0.3) * (0.15 + 0.4 + 0.3) * 10.0 - 0.4 * 0.4 * 5.0",
+        "item_1/surplus_haul": "(0.4 + 2 * 0.3) * (0.15 + 0.4 + 0.3) * 10.0 * 1.25"
+      },
+      "wrong_why": "Deducted the staying duct from fill instead of from granular bedding and surplus_haul."
+    },
+    {
+      "id": "q13-l",
+      "question": "13",
+      "rulings": ["13d", "13e", "13f"],
+      "facts": "Printed form has one lump-sum line item_1 ('Pit and gravel apron'). Drawing C-11 shows a square 1H:1V sloped pit 1.20 m deep in flat unpaved native ground with printed bottom dimensions 1.80 m by 1.80 m (native soil suitable; no swell printed; no structure placed inside). A new 0.60 m thick gravel apron covers a 0.90 m wide strip along one full side of the pit's top; the rest of the pit is backfilled with native soil to ground level.",
+      "ask": "Give the excavation_structure, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {"quantity": "11.3760", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "10.0440", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "1.6650", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_structure": "1.2 / 6 * (1.8 * 1.8 + 4 * (3.0 * 3.0) + 4.2 * 4.2)",
+        "item_1/fill": "1.2 / 6 * (1.8 * 1.8 + 4 * (3.0 * 3.0) + 4.2 * 4.2) - 0.6 / 6 * (0.3 * 3.0 + 4 * (0.6 * 3.6) + 0.9 * 4.2)",
+        "item_1/surplus_haul": "0.6 / 6 * (0.3 * 3.0 + 4 * (0.6 * 3.6) + 0.9 * 4.2) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {"quantity": "11.3760", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "9.6943", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "2.1021", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "1.2 / 6 * (1.8 * 1.8 + 4 * (3.0 * 3.0) + 4.2 * 4.2)",
+        "item_1/fill": "1.2 / 6 * (1.8 * 1.8 + 4 * (3.0 * 3.0) + 4.2 * 4.2) - (0.9 * 4.2 / (4.2 * 4.2)) * (0.6 / 6 * (3.0 * 3.0 + 4 * (3.6 * 3.6) + 4.2 * 4.2))",
+        "item_1/surplus_haul": "(0.9 * 4.2 / (4.2 * 4.2)) * (0.6 / 6 * (3.0 * 3.0 + 4 * (3.6 * 3.6) + 4.2 * 4.2)) * 1.25"
+      },
+      "wrong_why": "Took a proportional share of the whole pit top slice instead of prismoidal volume of the strip's own areas inside the sloped pit."
+    },
+    {
+      "id": "q13-m",
+      "question": "13",
+      "rulings": ["4g", "13e", "13f", "U2a"],
+      "facts": "Printed form has one lump-sum line item_1 ('Vault removal and basin'). Drawing C-12 shows a vertical-wall pit with printed dig limits 4.0 m by 4.0 m and 2.00 m deep in flat unpaved ground (native soil suitable; no swell printed). Inside the pit sits an existing buried concrete vault 2.0 m by 2.0 m by 1.50 m high that is wholly removed. The drawings show the bottom 0.50 m of the pit backfilled with native soil and the upper 1.50 m left open as a recessed drainage basin.",
+      "ask": "Give the excavation_structure, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {"quantity": "26.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "8.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "22.5000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_structure": "4.0 * 4.0 * 2.0 - 2.0 * 2.0 * 1.5",
+        "item_1/fill": "4.0 * 4.0 * 2.0 - 4.0 * 4.0 * 1.5",
+        "item_1/surplus_haul": "(4.0 * 4.0 * 1.5 - 2.0 * 2.0 * 1.5) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {"quantity": "26.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/fill": {"quantity": "32.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "22.5000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "4.0 * 4.0 * 2.0 - 2.0 * 2.0 * 1.5",
+        "item_1/fill": "4.0 * 4.0 * 2.0",
+        "item_1/surplus_haul": "(4.0 * 4.0 * 1.5 - 2.0 * 2.0 * 1.5) * 1.25"
+      },
+      "wrong_why": "Did not deduct the 1.50 m upper space left unfilled from fill."
+    },
+    {
+      "id": "q13-n",
+      "question": "13",
+      "rulings": ["13f", "7b", "U2b"],
+      "facts": "Printed form has one lump-sum line item_1 ('Paved lot bulk cut'). Drawing C-13 shows a 20.0 m by 10.0 m bulk excavation with vertical sides cut 1.50 m deep across an existing asphalt parking lot (no swell printed; none of the dug material is put back). The existing pavement section prints 0.15 m existing asphalt over 0.35 m existing gravel base across the full 20.0 m by 10.0 m area.",
+      "ask": "Give the excavation_bulk, removal_pavement and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_bulk": {"quantity": "300.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/removal_pavement": {"quantity": "200.0000", "unit": "m2", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "337.5000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/excavation_bulk": "20.0 * 10.0 * 1.5",
+        "item_1/removal_pavement": "20.0 * 10.0",
+        "item_1/surplus_haul": "(20.0 * 10.0 * 1.5 - 20.0 * 10.0 * 0.15) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_bulk": {"quantity": "300.0000", "unit": "m3", "kind": "drawing"},
+        "item_1/removal_pavement": {"quantity": "200.0000", "unit": "m2", "kind": "drawing"},
+        "item_1/surplus_haul": {"quantity": "375.0000", "unit": "m3 loose", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/excavation_bulk": "20.0 * 10.0 * 1.5",
+        "item_1/removal_pavement": "20.0 * 10.0",
+        "item_1/surplus_haul": "20.0 * 10.0 * 1.5 * 1.25"
+      },
+      "wrong_why": "Hauled the existing 0.15 m asphalt surface as soil instead of deducting it from the bulk dig's haul."
     },
     {
       "id": "q14-a",
@@ -2566,6 +2918,30 @@
       "wrong_why": "Measured whole precast barriers lifted out and kept as removal_concrete by volume instead of removal_other by count."
     },
     {
+      "id": "u6-e",
+      "question": "U6",
+      "rulings": ["U6a", "U6b", "11a"],
+      "facts": "Printed form has one lump-sum line item_1 ('Culvert relocation'). Drawing C-4 requires lifting out one existing 14.0 m run of 600 mm precast concrete culvert pipe whole, storing it on site, and relaying the same 14.0 m pipe in a new alignment.",
+      "ask": "Give the removal and reinstallation part rows for the culvert pipe on item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {"quantity": "1.0000", "unit": "each", "kind": "drawing"},
+        "item_1/pipe": {"quantity": "14.0000", "unit": "m", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/removal_other": "1",
+        "item_1/pipe": "14.0"
+      },
+      "wrong": {
+        "item_1/removal_other": {"quantity": "1.0000", "unit": "each", "kind": "drawing"},
+        "item_1/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/removal_other": "1",
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Counted a relaid concrete culvert pipe as installed_unit by count instead of pipe by length."
+    },
+    {
       "id": "u7-a",
       "question": "U7",
       "rulings": ["U7a", "U7d", "U7e"],
@@ -2742,6 +3118,26 @@
         "item_1/steel": "30.0 * 50.0 / 1000"
       },
       "wrong_why": "Treated a mention in a technical concrete section as a line clause putting the guardrail on item_1 instead of item_2."
+    },
+    {
+      "id": "u9-d",
+      "question": "U9",
+      "rulings": ["U9a.2", "U9b.1", "U9b.4", "U9c"],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Concrete work') and item_2 ('All other work'). Drawing L-2 shows 150.0 m2 of topsoil and seeding. Specification Section 01 22 00 ('Measurement and Payment') states: 'Item 2 excludes topsoil and seeding.'",
+      "ask": "Give the topsoil_seeding part row across all lines and unlisted (row key, quantity, unit, kind).",
+      "expect": {
+        "unlisted/topsoil_seeding": {"quantity": "150.0000", "unit": "m2", "kind": "drawing"}
+      },
+      "working": {
+        "unlisted/topsoil_seeding": "150.0"
+      },
+      "wrong": {
+        "item_2/topsoil_seeding": {"quantity": "150.0000", "unit": "m2", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_2/topsoil_seeding": "150.0"
+      },
+      "wrong_why": "Assigned topsoil and seeding to the whole-job line item_2 despite its clause excluding it."
     }
   ]
 }
