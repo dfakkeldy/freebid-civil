@@ -69,6 +69,8 @@ def _check_run(run):
         _require(entry["item"] == entry["item"].strip(), "bad_choice")
         for name in ("words", "sheet", "sum"):
             _text(entry[name])
+        # A person reads the words of an open or omitted row, so they can't be blank.
+        _require(_filled(entry["words"]), "bad_choice")
         _require(entry["kind"] in KINDS, "bad_choice")
         _optional_quantity(entry["quantity"])
         _optional_quantity(entry.get("printed_quantity"))

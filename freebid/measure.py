@@ -19,7 +19,10 @@ NUMBER = re.compile(r"-?[0-9]{1,15}(?:\.[0-9]{1,12})?")
 # instead of giving a slightly wrong ceiling or comparison.
 EXACT = Context(prec=400, traps=[InvalidOperation, DivisionByZero, Overflow, Inexact])
 ROUNDING = Context(prec=400, rounding=ROUND_HALF_UP, traps=[InvalidOperation, Overflow])
-INVISIBLE = {"Cc", "Cf", "Zs", "Zl", "Zp"}
+# Control, format and space characters, and marks that only change the letter before them.
+INVISIBLE = {"Cc", "Cf", "Zs", "Zl", "Zp", "Mn", "Me"}
+# Letters and a symbol by category, but they print as nothing on their own.
+BLANK_LETTERS = "\u115f\u1160\u2800\u3164\uffa0"
 
 INPUTS = ("od_mm", "invert_depth_m", "length_m", "walls", "surface")
 PARAMS = ("min_width_m", "side_clearance_m", "bedding_below_m", "cover_above_m",
@@ -59,7 +62,8 @@ def _out(value):
 def _filled(value):
     """Text with at least one visible character."""
     return isinstance(value, str) and any(
-        not char.isspace() and unicodedata.category(char) not in INVISIBLE for char in value)
+        not char.isspace() and unicodedata.category(char) not in INVISIBLE
+        and char not in BLANK_LETTERS for char in value)
 
 
 def _ceiling(amount, size):
