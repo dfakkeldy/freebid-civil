@@ -151,7 +151,7 @@ class GroundAndWalls(unittest.TestCase):
                              r"the spot and nearness does not decide between them \(([^)]*)\), "
                              r"use the (\w+) level", self.RULE)[::-1]
         self.assertNotIn("spot level", kinds)
-        self.assertIn("Two spot levels at different distances are settled by nearness alone",
+        self.assertIn("Two spot levels at different places are settled inside sources 2 and 5",
                       rule)
         nearness = {"nearer": lambda d: d, "farther": lambda d: -d}
         level = {"higher": lambda v: -v, "lower": lambda v: v}
@@ -192,44 +192,69 @@ class GroundAndWalls(unittest.TestCase):
 
 
 class SpotLevels(unittest.TestCase):
-    """Neon's made-up cases, read with the limits and choices the rule text states."""
+    """Made-up cases, read with the limits, choices and step order the rule text states."""
 
     RULE = flat(section("## 2. Trench depth"))
     CASES = json.loads((ROOT / "tests" / "spot_level_examples.json").read_text("utf-8"))["cases"]
+    NEAR = {"nearest": 1, "nearer": 1, "farthest": -1, "farther": -1}
+    HIGH = {"higher": -1, "lower": 1}
+    STEPS = ["One or more that count are at the spot's station:",
+             "There are levels on both sides of the spot's station:",
+             "There are levels on one side only:"]
 
     def setUp(self):
-        self.source2 = find(self, r"2\. `ground: spot level`: (.*?) 3\. `ground: profile`", self.RULE)
-        self.source5 = find(self, r"5\. `ground: spot levels between`: (.*?) 6\. `ground: contours`",
-                            self.RULE)
-        self.at_line = Decimal(find(self, r"for a run, within (\d+) m of its centre line and at the "
-                                    r"spot's station", self.source2))
-        self.at_station = Decimal(find(self, r"\*\*At the spot's station\*\* means within (\d+) m of "
-                                       r"it, measured along the run", self.source2))
+        source2 = find(self, r"2\. `ground: spot level`: (.*?) 3\. `ground: profile`", self.RULE)
+        source5 = find(self, r"5\. `ground: spot levels between`: (.*?) 6\. `ground: contours`",
+                       self.RULE)
+        self.source2, self.source5 = source2, source5
+        self.at_line = Decimal(find(self, r"for a run, within (\d+) m of its centre line and at "
+                                    r"the spot's station\.", source2))
+        self.at_station = Decimal(find(
+            self, r"\*\*at the spot's station\*\* when it is within (\d+) m of it, measured along "
+            r"the run\.", source2))
         self.band = Decimal(find(self, r"only spot levels within (\d+) m of the run's centre line "
-                                 r"count", self.source5))
+                                 r"count\. Take the first of these steps that fits:", source5))
         self.tags = re.findall(r"\d\. `(ground: [^`]+)`", self.RULE)
-        self.better = {}
-        for source in (self.source2, self.source5):
-            tie = find(self, r"equally near, use the (\w+);", source)
-            self.better[source] = {"higher": max, "lower": min}[tie]
-        self.first = find(self, r"First, where one that counts is at the spot's station, use it "
-                          r"(as printed), even if a level further along the run is nearer", self.source5)
+        self.steps = re.findall(r"- \*\*([^*]+)\*\*", source5)
+        # For each pick: nearness first, then height, then (on a side) nearness along the run.
+        self.at_spot = find(self, r"use the (\w+) one by straight-line plan distance; if they are "
+                            r"equally near, use the (\w+);", source2)
+        self.own = find(self, r"use the (\w+) of them as printed; if equally near, the (\w+)\.",
+                        source5)
+        self.side = find(
+            self, r"pick one on each side, the (\w+) to the spot on that side\. If two on the same "
+            r"side are equally near, pick the (\w+); if they are also equally high, the one (\w+) "
+            r"along the run\.", source5)
+        self.off_run = find(self, r"Off any run \(a pit on its own\), use the (\w+) spot level; if "
+                            r"equally near, the (\w+)\. Nearest always means by straight-line plan "
+                            r"distance\.", source5)
 
-    @staticmethod
-    def offsets(case):
-        """Each level with its along and across distance from the spot."""
-        spot = {k: Decimal(v) for k, v in case["spot"].items() if k != "kind"}
-        along, across = ("x_m", "y_m") if "x_m" in spot else ("station_m", "offset_m")
-        return spot, [(Decimal(row["level"]), Decimal(row[along]) - spot[along],
-                       Decimal(row[across]) - spot.get(across, 0)) for row in case["levels"]]
+    def pick(self, levels, words):
+        near, high, along = (*words, "nearer")[:3]
+        return min(levels, key=lambda v: (
+            self.NEAR[near] * (v[1] ** 2 + v[2] ** 2), self.HIGH[high] * v[0],
+            self.NEAR[along] * abs(v[1])))
 
-    def nearest(self, levels, source):
-        near = min(a * a + b * b for _, a, b in levels)
-        return self.better[source](level for level in levels if level[1] ** 2 + level[2] ** 2 == near)
+    def own_station(self, levels):
+        here = [v for v in levels if abs(v[1]) <= self.at_station]
+        return self.pick(here, self.own)[0] if here else None
+
+    def both_sides(self, levels):
+        sides = [v for v in levels if v[1] < 0], [v for v in levels if v[1] > 0]
+        if not all(sides):
+            return None
+        (a, s1, _), (b, s2, _) = (self.pick(side, self.side) for side in sides)
+        return a + (b - a) * -s1 / (s2 - s1)
+
+    def one_side(self, levels):
+        return self.pick(levels, self.side)[0]
 
     def read(self, case):
-        spot, levels = self.offsets(case)
+        spot = {k: Decimal(v) for k, v in case["spot"].items() if k != "kind"}
         kind = case["spot"]["kind"]
+        along, off = ("x_m", "y_m") if kind == "off_run" else ("station_m", "offset_m")
+        levels = [(Decimal(row["level"]), Decimal(row[along]) - spot[along],
+                   Decimal(row[off]) - spot.get(off, 0)) for row in case["levels"]]
         if kind == "run":
             at = [v for v in levels if abs(v[1]) <= self.at_station and abs(v[2]) <= self.at_line]
         elif "radius_m" in spot:
@@ -237,29 +262,22 @@ class SpotLevels(unittest.TestCase):
         else:
             at = [v for v in levels
                   if abs(v[1]) <= spot["half_station_m"] and abs(v[2]) <= spot["half_offset_m"]]
-        found = {}
+        found = {"ground: " + name: Decimal(case[name]) for name in ("profile", "section")
+                 if name in case}
         if at:
-            found["ground: spot level"] = self.nearest(at, self.source2)[0]
-        for source in ("profile", "section"):
-            if source in case:
-                found["ground: " + source] = Decimal(case[source])
+            found["ground: spot level"] = self.pick(at, self.at_spot)[0]
         counted = levels if kind == "off_run" else [v for v in levels if abs(v[2]) <= self.band]
-        here = [v for v in counted if abs(v[1]) <= self.at_station]
-        if counted:
-            if kind == "off_run" or here:
-                value = self.nearest(here if kind != "off_run" else counted, self.source5)[0]
-            else:
-                sides = [[v for v in counted if v[1] < 0], [v for v in counted if v[1] > 0]]
-                ends = [self.nearest(side, self.source5) for side in sides if side]
-                value = ends[0][0]
-                if len(ends) == 2:
-                    (a, s1, _), (b, s2, _) = ends
-                    value = a + (b - a) * -s1 / (s2 - s1)
-            found["ground: spot levels between"] = value
+        if counted and kind == "off_run":
+            found["ground: spot levels between"] = self.pick(counted, self.off_run)[0]
+        elif counted:
+            steps = dict(zip(self.STEPS, (self.own_station, self.both_sides, self.one_side)))
+            values = (steps[step](counted) for step in self.steps)
+            found["ground: spot levels between"] = next(v for v in values if v is not None)
         return next(((tag, found[tag]) for tag in self.tags if tag in found), (None, None))
 
     def test_every_case_has_the_expected_answer(self):
         self.assertEqual(len(self.CASES), 18)
+        self.assertEqual(self.steps, self.STEPS)
         for case in self.CASES:
             with self.subTest(case["id"]):
                 want = case["expected"]
@@ -268,23 +286,42 @@ class SpotLevels(unittest.TestCase):
                 self.assertNotEqual((want["source"], want["level"]),
                                     (case["wrong"]["source"], case["wrong"]["level"]))
 
-    def test_edges_and_pits_are_stated(self):
-        self.assertIn("(a pit, a slab), its edge included;", self.source2)
-        self.assertIn("The two are measured separately, so a level 1 m along and 1 m off counts.",
-                      self.source2)
-        self.assertIn("never skip it, and never interpolate.", self.source5)
-        self.assertIn("never average them.", self.source5)
-        self.assertIn("For a pit, the spot is its centre: its station, and every distance here, are "
-                      "taken from there.", self.source5)
+    def test_same_side_tie_in_height_takes_the_nearer_station(self):
+        """The fault hunt's case: 10.00 twice, 5 m from the spot, at stations 96 and 95."""
+        case = {"spot": {"kind": "run", "station_m": "100"}, "levels": [
+            {"level": "10.00", "station_m": "95", "offset_m": "0"},
+            {"level": "10.00", "station_m": "96", "offset_m": "3"},
+            {"level": "19.00", "station_m": "105", "offset_m": "0"}]}
+        self.assertEqual(self.read(case), ("ground: spot levels between", Decimal("14.00")))
+
+    def test_what_the_steps_must_not_do(self):
+        for words in (
+            "Along and off the run are measured separately, so a level 1 m along and 1 m off counts.",
+            "(a pit, a slab), its edge included, never the wider top of a sloped dig;",
+            "This 1 m is only for spot levels: sources 3 and 4 are read at the exact station.",
+        ):
+            self.assertIn(words, self.source2)
+        for words in (
+            "Never skip it because a level further along the run is nearer, and never interpolate.",
+            "The two sides are never compared with each other.",
+            "pick one the same way and use it as printed.",
+            "Never average levels, and never carry a slope past the last level printed.",
+            "For a pit, the spot is its centre: its station, and every distance here, are taken "
+            "from there.",
+            "In sources 3 to 5, a pit where runs meet belongs to the run with the largest pipe; if "
+            "those are equal, to the run that gives the higher level.",
+        ):
+            self.assertIn(words, self.source5)
 
     def test_own_station_worked_line(self):
         spot, *near, off, a, s1, b, s2, level, wrong = find(
             self, r"a run spot at 0\+(\d+); spot levels " + NUM + r" at 0\+(\d+), (\d+) m off the "
-            r"centre line, " + NUM + r" at 0\+(\d+) and " + NUM + r" at 0\+(\d+), both on it\..*? so "
-            r"the level is " + NUM + r", not " + NUM + r" between the other two", self.source5)
+            r"centre line, " + NUM + r" at 0\+(\d+) and " + NUM + r" at 0\+(\d+), both on it\..*? "
+            r"so the level is " + NUM + r", not " + NUM + r" between the other two", self.source5)
         case = {"spot": {"kind": "run", "station_m": spot}, "levels": [
             {"level": near[0], "station_m": near[1], "offset_m": off},
-            {"level": a, "station_m": s1, "offset_m": "0"}, {"level": b, "station_m": s2, "offset_m": "0"}]}
+            {"level": a, "station_m": s1, "offset_m": "0"},
+            {"level": b, "station_m": s2, "offset_m": "0"}]}
         self.assertEqual(self.read(case), ("ground: spot levels between", Decimal(level)))
         case["levels"].pop(0)
         self.assertEqual(self.read(case)[1], Decimal(wrong))
