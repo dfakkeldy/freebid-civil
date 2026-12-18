@@ -266,7 +266,9 @@ class SpotLevels(unittest.TestCase):
                  if name in case}
         if at:
             found["ground: spot level"] = self.pick(at, self.at_spot)[0]
-        counted = levels if kind == "off_run" else [v for v in levels if abs(v[2]) <= self.band]
+        # The band is measured from the centre line, not from a pit's centre.
+        counted = levels if kind == "off_run" else [
+            v for v in levels if abs(v[2] + spot.get(off, 0)) <= self.band]
         if counted and kind == "off_run":
             found["ground: spot levels between"] = self.pick(counted, self.off_run)[0]
         elif counted:
@@ -294,6 +296,14 @@ class SpotLevels(unittest.TestCase):
             {"level": "19.00", "station_m": "105", "offset_m": "0"}]}
         self.assertEqual(self.read(case), ("ground: spot levels between", Decimal("14.00")))
 
+    def test_the_band_is_from_the_centre_line_for_a_pit_off_it(self):
+        """The re-check's case: 5.5 m off the line, but 4.5 m from a pit centred 1 m off it."""
+        case = {"spot": {"kind": "pit_on_run", "station_m": "100", "offset_m": "1", "radius_m": "1.5"},
+                "levels": [{"level": "16.00", "station_m": "100", "offset_m": "5.5"},
+                           {"level": "12.00", "station_m": "96", "offset_m": "0"},
+                           {"level": "14.00", "station_m": "104", "offset_m": "0"}]}
+        self.assertEqual(self.read(case), ("ground: spot levels between", Decimal("13.00")))
+
     def test_what_the_steps_must_not_do(self):
         for words in (
             "Along and off the run are measured separately, so a level 1 m along and 1 m off counts.",
@@ -306,10 +316,11 @@ class SpotLevels(unittest.TestCase):
             "The two sides are never compared with each other.",
             "pick one the same way and use it as printed.",
             "Never average levels, and never carry a slope past the last level printed.",
-            "For a pit, the spot is its centre: its station, and every distance here, are taken "
-            "from there.",
-            "In sources 3 to 5, a pit where runs meet belongs to the run with the largest pipe; if "
-            "those are equal, to the run that gives the higher level.",
+            "For a pit, the spot is its centre: its station, and every straight-line distance, are "
+            "taken from there. The 5 m limit is always measured from the run's centre line.",
+            "In sources 3 to 5, a pit where runs meet belongs to the run with the largest pipe. If "
+            "those are equal, take the first source that any of them gives; if more than one gives "
+            "it, the higher level.",
         ):
             self.assertIn(words, self.source5)
 

@@ -106,9 +106,11 @@ D = invert depth + bedding below.
      near, the higher. Nearest always means by straight-line plan distance.
      Never average levels, and never carry a slope past the last level
      printed. For a pit, the spot is its centre: its station, and every
-     distance here, are taken from there. In sources 3 to 5,
-     a pit where runs meet belongs to the run with the largest pipe; if those
-     are equal, to the run that gives the higher level.
+     straight-line distance, are taken from there. The 5 m limit is always
+     measured from the run's centre line. In sources 3 to 5, a pit where runs
+     meet belongs to the run with the largest pipe. If those are equal, take
+     the first source that any of them gives; if more than one gives it, the
+     higher level.
 
      Worked line (made up): a run spot at 0+060; spot levels 12.60 at 0+060,
      3 m off the centre line, 11.00 at 0+050 and 11.40 at 0+070, both on it.
