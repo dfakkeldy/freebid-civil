@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Default value of every trench() param. A job never gets these silently: it must list which defaults it took, and a person can change any of them. Values are decimal text, as trench() takes them. Rules and reasons are in rules/MEASURING.md.",
+  "about": "Default value of every trench() param. A default is used only where the job's documents give nothing for that one param (rules/MEASURING.md rule 2A). A job never gets these silently: it must list which defaults it took, and a person can change any of them. Values are decimal text, as trench() takes them. Rules and reasons are in rules/MEASURING.md.",
   "params": {
     "min_width_m": {
       "value": "0.6",

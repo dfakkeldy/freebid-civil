@@ -32,9 +32,44 @@ before it prices anything.
 
 Z = bedding below + OD + cover above: the pipe zone.
 
-Words used below: **OD** is the pipe's outside diameter. **L** is the run's
-length. **W** is the trench width at the bottom. **D** is the trench depth.
-**Z** is the height of the pipe zone.
+Words used below:
+
+- **OD** is the pipe's outside diameter. **L** is the run's length. **W** is
+  the trench width at the bottom. **D** is the trench depth. **Z** is the
+  height of the pipe zone.
+- **Documents**: the job's drawings, schedules, specification, price form,
+  supplied files and addenda.
+- **Printed**: a figure written in the documents. **Scaled**: read off a view
+  that states its scale or has a scale bar. Never scale a view marked "not to
+  scale", or one that gives no scale.
+- **Hole**: the full shape of a dig by rules 1 to 5, with nothing taken off.
+  **Ground dug**: the hole less the buried things in it (rule 5).
+- **Over 0.05 m3**: the limit for taking a thing's space off something else.
+  Test each thing on its own, unrounded, by its outside volume with any hollow
+  inside it included. Count only the part that lies inside the dig or the
+  material. A pipe, duct or cable is one thing for its whole run inside that
+  dig or material, however many lengths it is made of or pieces it is measured
+  in. Exactly 0.05 is not over.
+- **The run's `open` list**: short notes for a person, in the run file (rule
+  13.6). Where a rule says something is a finding for a person, write it here
+  in one line. Rule 13.3 also writes here. It is not a `<line key>/open` row.
+
+## Order of use
+
+Later steps need earlier ones, so work a job in this order:
+
+1. Key the lines, and set the optional ones apart (rules 13.2 and 13.3).
+2. Settle which work is in the job, its line and its code (rules 13.3 and
+   13.5).
+3. Find the sizes (rule 2A).
+4. Work each hole on its own (rules 1 to 5).
+5. Take off ground that two digs share, then things already in the ground (rule
+   5).
+6. Measure the finished work, the space things share, and the surfaces (rules
+   3, 5 and 13.5).
+7. Work the backfill (rule 3) and the haul (rule 7).
+8. Do the counts and weights, and mark what is unresolved (rules 13.5, 14 and
+   13.7).
 
 ## 1. Trench width
 
@@ -54,6 +89,8 @@ W = the larger of the minimum width and OD + 2 × side clearance.
 - Minimum width: 0.6 m. FreeBid choice: room for a person and a plate
   compactor. **Waiting for the Blue Book.**
 - W is measured at the bottom. Sloped walls add width above it (rule 4).
+- These figures, and those in rules 3 and 4, are defaults. What the documents
+  give comes first (rule 2A).
 
 ## 2. Trench depth
 
@@ -63,11 +100,33 @@ D = invert depth + bedding below.
   underside of the pipe barrel. If a drawing gives the inside invert, add the
   wall thickness first. FreeBid choice: it keeps the pipe zone sitting on the
   trench bottom.
-- The ground the trench is dug from is the existing ground on the drawings.
-  Only when the job's drawings or sequence put site grading before the pipe
-  is it the graded surface instead. The measurement writes down which one it
-  used. FreeBid choice: site cut and fill are their own items (rule 12), so
-  the trench must not quietly absorb or repeat them.
+- The ground the trench is dug from is the existing ground on the drawings,
+  with two exceptions. Inside a bulk dig it is the bottom of that dig (next
+  point). Where the site is filled, it is the graded surface, but only when the
+  job's drawings or sequence put the fill before the pipe. The measurement
+  writes down which one it used. FreeBid choice: site cut and fill are their
+  own items (rule 12), so the trench must not quietly absorb or repeat them.
+- **Inside a bulk dig.** A bulk dig is anything measured as `excavation_bulk`
+  or `site_cut`, on any line: the documents give the bottom of a dig over an
+  area, by a formation or design level or a supplied design surface. A dig that
+  only follows one structure's own base is a pit.
+  - Inside the bulk dig's plan outline, a pit or trench starts at the bottom of
+    the bulk dig at that spot. That is the lowest dug surface, under any base
+    layers, or the drawn side slope where the spot is on the slope. Depth,
+    walls, top width and rule 4's depth test all start there. The order of the
+    work makes no difference, even where the pipe goes in first.
+  - Read that level from the supplied design surface where rule 12 says so,
+    else by rule 2A, and start the sum with `ground: formation`. The list of
+    sources below is not used there. If the level is not given, the dig is
+    unresolved.
+  - Split a run where it crosses the edge of the bulk dig. A pit is one piece:
+    its centre decides, and a centre on the edge is inside.
+  - Where the bulk dig's bottom is at or below the bottom of the pit or trench,
+    there is no pit or trench dig and no pipe zone. A pipe there lies in the
+    layers drawn, which give up its space (rule 13.5).
+  - Worked line (made up): existing ground 10.00, formation 8.80, pit bottom
+    7.90. D = 8.80 − 7.90 = 0.90 m, so the pit needs no support. From existing
+    ground D would be 2.10 m, and the bulk dig would be paid twice.
 - **Where to read the ground level.** Take the first source in this list
   that the job gives at the spot, and start the sum with its tag:
   1. `ground: surface file`: an existing-ground surface supplied as a file
@@ -150,9 +209,108 @@ D = invert depth + bedding below.
   and measure each piece. Do not average the two ends of a long run that
   crosses a hill.
 
+## 2A. Where a size comes from
+
+Use one order for every size, so that two people pick the same figure. A few
+things have their own order and keep it: ground levels (rule 2), pipe run
+lengths (rule 5), supplied surfaces (rule 12), and counts, edge distances and
+reinforcing bars (rule 13.5).
+
+**The order.** First drop every sheet or page that a later addendum or revision
+replaces. Then use the first of these that gives the size:
+
+1. printed for that member or that place;
+2. worked only from printed figures, such as a string of dimensions added up,
+   or one level taken from another;
+3. printed as a general figure: a general note, a "typical" detail, or a
+   standard the specification names;
+4. read from a supplied drawing file that is drawn to scale;
+5. scaled from a sheet;
+6. a default, only for the items in `rules/measuring_defaults.json`;
+7. none of these: the size is not given, and the work that needs it is
+   unresolved (rule 13.7).
+
+Where a printed size does not match the line as drawn, use the printed size.
+
+**Two figures of the same kind.** If the documents print their own order of
+precedence, use it. Where they do not, or it does not separate the two, go down
+this list until one is left:
+
+1. specification, then schedule, then drawing;
+2. between drawings, the view at the larger scale; a view with no scale, or
+   marked "not to scale", comes last;
+3. the sheet that comes first in the drawing list;
+4. the larger figure.
+
+Nothing in this list moves a figure past a higher kind, not even the documents'
+own order. Worked line (made up): the contract says the specification governs
+over the drawings. The specification says slabs are 0.20 m thick (kind 3), and
+a drawing prints 0.25 m for one named slab (kind 1). That slab is 0.25 m thick.
+
+**A difference is a finding.** Compare the figure used only with printed
+figures that should be the same: kinds 1 and 2 for the same member or place,
+or, where a general figure is used, another general figure. If one differs by
+more than 2 percent (rule 9's test), that is a finding for a person: write both
+in one line of the run's `open` list. The figure used stays. A member's own
+size that differs from the typical one is not a finding.
+
+**A size shown once holds for the whole member.** A member is the length with
+one name or mark, between its drawn ends. A size printed at one place on it
+holds from end to end, up to any drawn change. It also holds for other members
+with the same mark, or that the documents call "typical" or "similar", and for
+no others. A level of a member, such as the underside of a footing, works the
+same way.
+
+- **Two places, two sizes.** With a drawn step, each size runs to the step.
+  With a drawn taper, go in a straight line between them. With neither, the
+  stretch between the two places is unresolved, and beyond it each size runs to
+  its own end of the member.
+- **A drawn change with no figure.** Past the change, use the order above from
+  kind 2 on. But use a general figure only if it changes the size the same way
+  the drawing does. Worked line (made up): a wall is printed 0.40 m thick, then
+  drawn thicker past a step, where it scales to 0.55 m. The general notes say
+  walls are typically 0.30 m. Past the step it is 0.55 m: the drawing gets
+  thicker, so the thinner typical figure does not apply.
+
+**At least, at most, and ranges.** For any size or spacing:
+
+- "at least" a figure: use that figure;
+- "at most" a figure: use that figure, or the default if there is one and it is
+  smaller;
+- a range: use its smaller end. For a spacing, use the larger end. For a wall
+  slope, use rule 4.
+
+**A default only fills a gap.** Each default gives way on its own, to any
+figure of kinds 1 to 5. A printed bedding changes the bedding and nothing else.
+
+- **Width.** A printed trench or pit width is W, in place of both the minimum
+  width and OD + 2 × side clearance. A printed clearance goes into that sum,
+  and the minimum width still applies unless the documents give one. Worked
+  line (made up): OD 0.40 m and a printed clearance of 0.05 m a side give
+  0.40 + 2 × 0.05 = 0.50 m, under the minimum, so W = 0.60 m.
+- **Working room** is measured from the face the documents name. If they name
+  none, measure it from the pipe's outside or the base outline (rule 5).
+- **Under a pipe or a structure.** Where a section or detail labels or hatches
+  what is below, use it. The layers shown replace the default bedding, and the
+  dig goes to the bottom of the lowest one. If soil, rock or existing concrete
+  is shown straight below, the bedding is 0. If the section stops at the
+  underside and shows nothing below, the documents are silent, and the default
+  applies.
+- **Over a pipe.** If native soil or other fill is shown straight on the pipe,
+  the cover is 0. If nothing is shown, the default applies.
+- **A limit for the dig.** A side or bottom of the dig that the documents draw
+  or print is used in place of rules 1 to 5 for that side or bottom. If they
+  give one limit for payment and another for the work, use the one for payment.
+
+FreeBid choice: the job's own figures come before ours, and the least work that
+meets the documents is what they ask for. Printed over scaled, larger scale
+over smaller, and later over earlier is the usual order in Canadian building
+contracts ([CCDC 2][ccdc], cited by title only).
+
 ## 3. The pipe zone
 
-Z = bedding below + OD + cover above, over the full width W.
+Z = bedding below + OD + cover above, over the full width W. The zone is W wide
+all the way up, with sloped walls too.
 
 - Bedding below: 150 mm. FreeBid choice: the upper end of the 4 to 6 in
   bedding layer in [PPI ch. 7][ppi], used for every pipe material although
@@ -161,12 +319,51 @@ Z = bedding below + OD + cover above, over the full width W.
   6 inches over the pipe" and its "at least one foot of cover over the pipe
   before compaction of the final backfill" by machine ([PPI ch. 7][ppi]).
   **Waiting for the Blue Book.**
-- Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L).
-- Backfill = excavation − pipe zone. It is native material put back above the
-  pipe zone.
+- Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L) −
+  any other solid thing in the zone over 0.05 m3.
 - The pipe zone must fit under the ground: OD + cover above may not be more
   than the invert depth. Equal is allowed. Otherwise the tool refuses the run
   (`cover_above_ground`).
+- **Cover that is cut down to fit.** In two places the cover stops lower, so
+  the run is not refused: inside a bulk dig (rule 2), at the level the trench
+  starts from; and under new surface layers, at the underside of the layers
+  over the pipe's centre line. The cover used, and given to `trench()` as
+  `cover_above_m`, is the smaller of the cover given (printed or default) and
+  the room left above the pipe. A layer with no thickness given changes nothing
+  here. If any part of the pipe stands above that level, its digging is still
+  measured, and its bedding, backfill and haul are unresolved. The tool refuses
+  such a run, so work its digging by the formulas. Worked line (made up): a
+  pipe of OD 0.30 m with its underside 0.50 m below the formation has 0.50 −
+  0.30 = 0.20 m above it, so the cover is 0.20 m, not 0.30 m.
+- **New surface layers.** The dig starts at the ground, so old pavement and
+  topsoil are in the excavation. The new pavement, its base and imported
+  topsoil come off the backfill, each by the volume of it that lies inside the
+  hole:
+  - *Trench.* Split the top of the hole into strips wherever the layers change
+    across the width, with an upright line between strips. A strip w wide at
+    the top, with layers t deep in all, takes t × (w − n × t × slope ÷ 2) × L.
+    Here L is the trench length, and n is how many sloped walls the strip
+    touches: 2 for the full width of the hole, 1 for a strip along one side,
+    and 0 in the middle or with vertical walls.
+  - *Pit.* Take rule 5's volume for the top slice of depth t. Where the layers
+    cover only part of the pit, take the same share of that slice as the share
+    of the pit's top area they cover.
+  - Measure t down from the level the dig starts from. A layer above that
+    level, or in the cutback beyond the hole, takes nothing off.
+  - Topsoil the documents say to save and put back is native material. It is
+    part of the backfill, takes nothing off it, and needs no thickness. Without
+    those words, topsoil is imported.
+
+  Worked line (made up): W 0.9 m, D 2.0 m, slope 1.0, 10 m long, so the top
+  width is 4.9 m. Layers 0.45 m deep over the full width take 0.45 × (4.9 − 2 ×
+  0.45 × 1.0 ÷ 2) × 10 = 20.0250 m3. Over half the width, 2.45 m along one
+  side, they take 0.45 × (2.45 − 1 × 0.45 × 1.0 ÷ 2) × 10 = 10.0125 m3.
+- **Backfill** = hole − pipe zone − new surface layers − bedding or base layers
+  under a structure − every other solid thing over 0.05 m3 in the hole when it
+  is filled, new or left in place. It is never below zero. For a plain trench
+  with no new surface layers this is excavation − pipe zone. If a new layer is
+  required and its thickness is not given, the backfill and the haul are
+  unresolved. FreeBid choice: native soil cannot be where something else is.
 
 ## 4. Sloped walls, a trench box, and when support is required
 
@@ -181,32 +378,84 @@ Z = bedding below + OD + cover above, over the full width W.
   trench bottom, although the regulation lets the lowest 1.2 m stand
   vertical. FreeBid choice: it never under-measures, and a box in the bottom
   is a method the estimator can choose later.
-- `needs_support` is true when D is over the support depth (1.2 m, from
-  s. 166(1)) and the walls do not count as a safe slope: they are vertical,
-  or they are sloped steeper than 1 m rise to 1 m run (`slope_h_per_v` under
-  1). A steeper slope is allowed only when an engineer certifies in writing
-  that it is stable ([s. 166(5)][ns]). FreeBid never assumes that
-  certificate, so a steep slope still needs support. A trench box or shoring
-  is then priced by the metre of trench (`trench_support`).
-- **Which walls when the drawings are silent.** Where the drawings and
-  specification give no wall slope and no support for a trench or pit, the
-  walls are `sloped` at `slope_h_per_v` 1.0 from the bottom, so a deep dig
-  needs no support. The one exception: if the top edge of that slope would
-  cross something drawn to stay (a building, structure, pipe, pole or other
-  utility shown to remain, a property line, a work-limit line, or open
-  water), the walls are `vertical`, and support follows the test above.
-  The top edge is drawn on the plan at the top width from the centre line,
-  top width ÷ 2 each side (for a pit, the bottom outline moved out by D ×
-  slope); it crosses a thing when any part of that thing lies inside it.
-  Where it crosses for only part of a run, split the run where the crossing
-  starts and stops, as in rule 2, and give each piece its own walls. A pit
-  is one piece: any crossing makes its walls vertical.
+- **The depth test.** `needs_support` is true when D is over the support depth
+  (1.2 m, from s. 166(1)) and the walls do not count as a safe slope: they are
+  vertical, or they are sloped steeper than 1 m rise to 1 m run
+  (`slope_h_per_v` under 1). A steeper slope is allowed only when an engineer
+  certifies in writing that it is stable ([s. 166(5)][ns]). FreeBid never
+  assumes that certificate, so a steep slope over that depth still needs
+  support. A trench box or shoring is then priced by the metre of trench
+  (`trench_support`). This test is only for a dig where the documents do not
+  draw or plainly require support.
+- **What the documents say about a dig** settles its walls and its support. Use
+  the first of these that fits:
+  1. **Required.** They draw or plainly require support, or one kind of wall,
+     for that dig: use it. Support they draw or plainly require is counted
+     whatever the depth, and the walls are `vertical` unless a slope is given
+     with it. This holds even where the kind of support is left open, as in
+     "shore this trench with a box or timber shoring". Where they give only the
+     walls, support follows the depth test. "The contractor must design the
+     shoring" plainly requires shoring.
+  2. **Named, but left open.** They name a kind of wall or support, or more
+     than one, but leave open which wall, or whether support is needed ("as
+     required", "if necessary", "where needed", "as directed", "may", or a
+     slope allowed in its place). The word "support" with no kind counts as a
+     supported kind. Support follows the depth test. The kinds they name settle
+     the walls:
+     - every kind is sloped: the walls are `sloped`, with no crossing test;
+     - every kind is vertical or supported: the walls are `vertical`;
+     - some are sloped and some are not: use the crossing test. No crossing
+       gives `sloped`. A crossing gives `vertical`.
+  3. **Silent.** They say nothing about it, leave the method to the contractor
+     and name neither a kind of wall nor support, or only point to the safety
+     regulations. Use the crossing test. Support follows the depth test.
+
+  Words on how to build the support, such as "to meet the safety regulations",
+  do not leave open whether it is needed. A note speaks only for the digs it
+  covers: one that says to shore digs over 1.5 m deep is silent about a 1.4 m
+  dig.
+
+  The sum says `support required` for step 1's support. For step 2 it says
+  `walls sloped, choice given` or `walls vertical, choice given`, and adds
+  `slope would cross <what>` where that decided it. Worked lines (made up), for
+  a trench 1.0 m deep and one 2.0 m deep: "shore this trench" gives vertical
+  walls and support for both, and so does "shore this trench with a box or
+  timber shoring". "Shoring as required" gives vertical walls for both, and
+  support only for the 2.0 m one. With no note and nothing in the way, both are
+  sloped and neither has support. FreeBid choice: support the job asks for has
+  to be priced, a note that names only shoring gives no leave to slope, and a
+  slope allowed in place of support leaves the need open.
+- **The crossing test.** The walls are `sloped` at `slope_h_per_v` 1.0 from the
+  bottom, so a deep dig needs no support. The one exception: if the top edge of
+  that slope would cross something drawn to stay (a building, structure, pipe,
+  pole or other utility shown to remain, a property line, a work-limit line, or
+  open water), the walls are `vertical`. The top edge is drawn on the plan at
+  the top width from the centre line, top width ÷ 2 each side (for a pit, the
+  bottom outline moved out by D × slope); it crosses a thing when any part of
+  that thing lies inside it. Where it crosses for only part of a run, split the
+  run where the crossing starts and stops, as in rule 2, and give each piece
+  its own walls. A pit is one piece: any crossing makes its walls vertical.
   Pavement does not count as something to stay: its removal follows the top
-  width (rule 5). The sum says `walls sloped, drawings silent` or `walls
-  vertical, slope would cross <what>`. Where the drawings show a slope or
-  support, use what they show. FreeBid choice: both ways are lawful under
-  [s. 166(1)][ns]; sloping is the one that needs nothing drawn to choose it,
-  and the exception hangs only on what is drawn.
+  width (rule 5). Where the documents are silent, the sum says
+  `walls sloped, drawings silent` or
+  `walls vertical, slope would cross <what>`. FreeBid choice: both ways are
+  lawful under [s. 166(1)][ns]; sloping is the one that needs nothing drawn to
+  choose it, and the exception hangs only on what is drawn.
+- **Which slope.** Where the documents give a slope, or allow several, use the
+  steepest one they allow for that dig that is no steeper than 1 to 1. If every
+  slope they allow is steeper than 1 to 1, use the flattest, and support
+  follows the depth test. If none is printed, use 1.0. Use the same slope for
+  the crossing test and the volume. Worked line (made up): slopes from 1.0 to
+  1.5 across for each 1 up are allowed, or a trench box. W is 0.90 m and D is
+  2.40 m, and a pipe to stay runs 3.40 m from the centre line. At 1.0 the top
+  edge is 0.90 ÷ 2 + 2.40 × 1.0 = 2.85 m out, so it does not cross, and the
+  walls are sloped at 1.0.
+- **Which support.** Support by any of the steps above, other than required
+  sheet piling, is `trench_support`, or `excavation_support` in a lump-sum
+  line. This holds even where sheet piling is the only vertical choice.
+  `sheet_piling` is only for sheet piling the documents require. Sheet piling
+  named "as required", or as one of two or more kinds, does not count as
+  required.
 - Spoil is kept at least 1 m from the trench edge ([s. 168][ns]). Allow for
   this in the working width when clearing.
 
@@ -214,34 +463,168 @@ Z = bedding below + OD + cover above, over the full width W.
 
 - **Pavement cutback.** Pavement is cut back beyond each trench edge so the
   patch sits on undisturbed base: paving = (top width + 2 × cutback) × L, on
-  paved runs only. Cutback 0.3 m a side. FreeBid choice; **waiting for the
-  Blue Book**.
+  existing pavement only, where L is the trench length. Cutback 0.3 m a side.
+  FreeBid choice; **waiting for the Blue Book**.
+  - Split a run where the pavement starts and stops along it. Where the
+    pavement covers only part of the width, count only the part of that strip
+    that lies on it, and stop at the pavement's edge.
+  - A pit uses its top outline moved out by the cutback, on the pavement only.
+  - Covers and other things standing in the pavement come off only where their
+    plan area is over 1 m2 each.
+  - Removal and new paving use the same area, unless the documents give
+    another.
 - **Rock.** Trench excavation counts all material, rock included. Rock found
   in the trench is measured as extra over trench excavation
   (`rock_excavation`): it pays only the extra cost of breaking and removing
   rock, and nothing is taken off `trench_excavation`. FreeBid choice: no
   cubic metre is counted twice, and the trench figure stays the same whether
   rock turns up or not.
-- **Two runs that meet.** Measure the main run through the junction. Measure
-  the branch from the main trench's centre line, less half the main trench's
-  bottom width W. FreeBid choice: the small wedge left where sloped walls and
-  pavement cuts overlap is counted twice, which errs on the safe side and is
-  small.
+- **Two runs that meet.** The main run is the one that carries straight on.
+  Where none does, it is the one with the largest pipe, and if those are equal,
+  the one with the deepest trench at the junction. The others are branches.
+  Measure the main run through the junction. Measure the branch from the main
+  trench's centre line, less half the main trench's bottom width W. FreeBid
+  choice: the small wedge left where sloped walls and pavement cuts overlap is
+  counted twice, which errs on the safe side and is small. The same wedge is
+  counted twice where a run ends at a pit.
+- **Other digs that overlap.** Everywhere else, ground that two digs share is
+  dug once: runs side by side, runs that cross, pits beside pits, and a pit
+  beside a run that does not end at it.
+  - Work each dig on its own first. Its width, walls, support and length stay
+    as if the other were not there. Ground that neither dig covers is not dug,
+    however thin the strip between them.
+  - Then take the shared volume off one of them. The ground stays with the
+    first of these: a bulk dig, a pit for new work, a trench for new work, a
+    dig to take something out. Between two of the same kind, it stays with the
+    one on the earlier line.
+  - Shared volume = h ÷ 6 × (a1 + 4 × am + a2). The height h runs from the
+    lowest level where they share any ground up to the lower of the two levels
+    they start from. a1, am and a2 are the plan areas both digs cover at the
+    bottom, middle and top of h. Split h wherever different edges start to
+    bound the shared area. Split a run wherever its depth, ground or walls
+    change.
+  - Overlapping pavement areas, restored areas and pipe zones count once too,
+    and stay with the same dig. Each pipe comes out of the zone it lies in.
+  - The dig that keeps the shared ground also has the backfill in it.
+    Everything put in that ground comes off that backfill, whichever line put
+    it there. The other dig's backfill is only for the rest of its own hole,
+    less what lies in that rest. Each dig still hauls for its own new things
+    (rule 7).
+
+  Worked line (made up): two runs side by side, each W 1.0 m, D 2.0 m, slope
+  1.0 and 10 m long, with centre lines 3.0 m apart. Each hole is 60 m3. The
+  walls meet 1.0 m above the bottom, so h = 1.0, a1 = 0, am = 1.0 × 10 = 10 and
+  a2 = 2.0 × 10 = 20. Shared volume = 1.0 ÷ 6 × (0 + 4 × 10 + 20) = 10.0000 m3,
+  and the two digs together are 60 + 60 − 10 = 110 m3.
+
+  Worked line (made up), the same two runs on two lines, each with a pipe zone
+  of 8.5 m3 outside the shared ground. Line 1 keeps the shared ground: it digs
+  60 m3 and fills 60 − 8.5 = 51.5 m3. Line 2 digs 60 − 10 = 50 m3 and fills
+  50 − 8.5 = 41.5 m3. Each hauls its own 8.5 m3 in bank. If 2 m3 of line 2's
+  pipe zone lay in the shared ground, it would come off line 1's fill: 51.5 −
+  2 = 49.5 m3 for line 1 and 41.5 + 2 = 43.5 m3 for line 2, with the same haul.
+
+  Worked line (made up), where h is split: the first run again, beside a run
+  with vertical walls, W 0.6 m, D 1.0 m and 10 m long, with centre lines 1.8 m
+  apart. Measured up from the first run's bottom, its slope reaches the second
+  run's near bottom corner at 1.0 m and the far wall at 1.6 m, and the ground
+  is at 2.0 m. From 1.6 m up, both walls of the second run bound the shared
+  area, so split h there. Lower part = 0.6 ÷ 6 × (0 + 4 × 3 + 6) = 1.8 m3.
+  Upper part = 0.4 ÷ 6 × (6 + 4 × 6 + 6) = 2.4 m3. Shared volume = 1.8 + 2.4 =
+  4.2 m3. Not split, it would come out wrong, at 4.3333 m3.
+- **Things already in the ground.** The excavation quantity is the ground dug:
+  the hole less each existing pipe, structure or other buried thing over 0.05
+  m3 in it, whether it stays or is taken out.
+  - Soil, rock, pavement, base and topsoil are not taken off. They are part of
+    the material dug.
+  - Where no size is given for a buried thing (rule 2A), take nothing off,
+    either here or from the backfill, and name it in the sum. Neither is
+    unresolved for that.
+  - Only the ground dug changes. The hole, its top width, walls, support and
+    pavement area do not. So the backfill fills the space of a thing taken out,
+    but not the space of a thing left in place (rule 3).
+  - A thing in ground that two digs share comes off the dig that keeps the
+    ground.
+- **Digging to take something out.** Size it like a dig to put something in,
+  with these differences:
+  - The bottom is the underside of the thing, or the removal depth the
+    documents give. Nothing is laid, so there is no bedding below and no pipe
+    zone. In `trench()`, `bedding_below_m` and `cover_above_m` are `0`, and
+    only the width, depth, top width, excavation, paving and support outputs
+    are used. If the thing stands above the ground, so that the tool refuses
+    the run, work the same formulas by hand.
+  - A pipe, duct or cable run takes rule 1's width round its own outside
+    diameter, and is `excavation_trench`. Anything else takes the pit size and
+    shape below, round its own base outline, and is `excavation_structure`.
+  - The hole is filled back to the level the dig started from, unless the
+    documents show it left open or filled by other work.
+  - If the size or depth of the thing this dig is made for is not given, the
+    digging is unresolved. A removal that is only counted is not. A thing of
+    unknown size met in a dig made for something else makes nothing unresolved:
+    take nothing off for it, as above.
+
+  Worked line (made up): an old pipe of OD 0.50 m, its underside 1.80 m down,
+  taken out over 10 m: W = 0.50 + 2 × 0.3 = 1.10 m, D = 1.80 m and not 1.95 m,
+  and the hole is (1.10 + 4.70) ÷ 2 × 1.80 × 10 = 52.2000 m3. The old pipe
+  takes up π × (0.50/2)² × 10 = 1.9635 m3 of that, so the ground dug is 52.2000
+  − 1.9635 = 50.2365 m3. The fill is the whole 52.2000 m3.
 - **Structures (manholes, catch basins, chambers).** A run has two lengths,
   and each item says which it uses:
-  - **Pipe length**: centre to centre of structures, because that is how
-    pipe is ordered and laid. Used by `pipe` and `testing_flushing`.
-  - **Trench length**: the `length_m` given to `trench()`. It runs only
-    between the edges of the structures' pits: pipe length less half of each
-    end pit's length along the run. Used by every `trench()` output and by
-    `trench_support`.
-- **Pit size.** A pit's length along the run = the outside size of the
-  base outline (below) from the drawing (diameter, or length for a box) + 2 × side clearance, the
-  same working room as the trench (rule 1). Its depth runs to the bottom of
-  the structure's base plus the bedding below, and its walls follow the same
-  support rule as the trench (rule 4). The pit is part of the structure item,
-  not trench excavation. FreeBid choice: each cubic metre belongs to exactly
-  one item, and one working-room figure serves both.
+  - **Pipe length**: centre to centre of structures, because that is how pipe
+    is ordered and laid. It follows the centre line on plan, straight through
+    valves and fittings, with nothing taken off. A vertical drop or riser drawn
+    on a section adds its drawn height. Used by `pipe` and `testing_flushing`.
+  - **Trench length**: the `length_m` given to `trench()`. It is the run's
+    length on plan, so a drop or riser adds nothing, less this at each end:
+    - at a structure this job sets in a pit, half the pit's length along the
+      run;
+    - at a structure already there, with no new pit, half its outside size
+      along the run;
+    - for a branch where it meets the main run, half the main trench's W;
+    - at any other end, nothing.
+
+    Used by every `trench()` output and by `trench_support`. Worked line (made
+    up): a run is 40 m between centres. At one end is a new manhole in a pit
+    1.8 m across, at the other an existing chamber 2.4 m long. Trench length =
+    40 − 1.8 ÷ 2 − 2.4 ÷ 2 = 37.9 m.
+- **Where a run ends.** Going along the pipe, at whichever of these comes
+  first:
+  - the centre of a manhole, catch basin, chamber or vault it connects to;
+  - for a branch, the point where its centre line meets the main run's;
+  - the point drawn where it joins an existing pipe or a pipe of other work;
+  - the work limit line;
+  - the centre of a valve, hydrant, pump or cap it ends at;
+  - the drawn end of the pipe, as at a headwall, building, tank or open outlet.
+
+  A valve or fitting part way along does not end a run, and neither does a
+  matchline. Valves, hydrants, pumps and fittings set in the pipe trench have
+  no pit of their own, unless the documents draw a base or chamber for them.
+  That base or chamber is then the structure.
+- **Several tubes in one trench.** Where the documents draw tubes together in
+  one trench, it is one trench with one trench length. Its W is the outside
+  size across the whole group + 2 × side clearance, and not less than the
+  minimum width. The depth goes to the bedding under the lowest tube. The pipe
+  zone runs from there to the cover above the highest tube, and every tube's
+  volume comes out of it. Work it by the formulas in these rules, because
+  `trench()` takes one pipe. Tubes not drawn in one trench are separate runs.
+  Worked line (made up): two ducts of OD 0.11 m side by side, 0.05 m apart, are
+  0.27 m across, so W = 0.27 + 2 × 0.3 = 0.87 m.
+- **Tubes cast into concrete** have no pipe zone. The concrete block is a solid
+  thing in the trench, and its outside size takes the place of the group's: a
+  block 0.60 m wide gives W = 0.60 + 2 × 0.3 = 1.20 m. What lies under it
+  follows rule 2A. The rest of the hole round it is `fill`, unless the
+  documents draw another material there. The digging is still
+  `excavation_trench`, and the concrete is `concrete_footing`.
+- **Pit size.** A pit's length along the run = the outside size of the base
+  outline (below) from the drawing (diameter, or length for a box) + 2 × side
+  clearance, the same working room as the trench (rule 1). Its depth runs to
+  the bottom of the structure's base plus the bedding below, and its walls
+  follow the same support rule as the trench (rule 4). The layer under the
+  base, default or drawn, is `granular`, or `concrete_footing` if it is
+  concrete. It covers the whole bottom of the dig, straight up, unless the
+  documents draw or print another size for it. On the standard list the pit is
+  part of the structure item, not trench excavation. FreeBid choice: each cubic
+  metre belongs to exactly one item, and one working-room figure serves both.
 - **Pit shape.** The pit takes the plan shape of the **base outline**: the
   base slab where it sticks out past the walls, else the structure. Size
   and shape both use this one outline, whatever the shape of the structure
@@ -272,20 +655,31 @@ Z = bedding below + OD + cover above, over the full width W.
   at 0+000 on sheet C-1 to the matchline at 0+150, carrying on along C-2 to
   a structure at 0+230, is one run of 150 + 80 = 230 m, not two runs.
 - **A pipe on plan and profile is counted once.** Its length comes from the
-  plan, centre to centre of structures, read from the first of these: the
-  plan stations of the two structure centres; else a dimension printed on
-  the plan between them; else scaled from the plan (kind `measured`). The
-  profile gives only levels: inverts, ground and depth. Any other length (a
-  plan dimension when stations exist, a profile label) is a check: if it
-  differs from the length used by more than 2 percent (rule 9's test), that
-  is a finding for a person, and the length used stays. Worked line (made
-  up): plan stations 0+010 to 0+055.5 give 45.5 m; a plan dimension says
-  47 m; |47 − 45.5| ÷ 47 = 0.0319, over 2 percent, so 45.5 m is used and the
-  difference is a finding. Stations come first because the plan and
-  profile share them and they never need pieces added up.
+  plan, centre to centre of structures, read from the first of these: the plan
+  stations of the two structure centres; else a dimension printed on the plan
+  between them; else scaled from the plan (kind `measured`). Look for each of
+  these on every plan that shows the run before going to the next. Where two
+  plans give the same one, rule 2A's list for two figures of the same kind
+  picks between them. A run across a matchline is worked this way sheet by
+  sheet. The profile gives only levels: inverts, ground, depth, and the height
+  of a drop or riser. Any other length (a plan dimension when stations exist, a
+  profile label) is a check: if it differs from the length used by more than 2
+  percent (rule 9's test), that is a finding for a person, and the length used
+  stays. Worked line (made up): plan stations 0+010 to 0+055.5 give 45.5 m; a
+  plan dimension says 47 m; |47 − 45.5| ÷ 47 = 0.0319, over 2 percent, so 45.5
+  m is used and the difference is a finding. Stations come first because the
+  plan and profile share them and they never need pieces added up.
 
   These two rules are FreeBid choices, approved 17 Dec 2026; no public
   source checked.
+- **What `trench()` does not know.** It measures one plain trench, with
+  pavement over its full width or none. It does not know what support the
+  documents require, so a run that rule 4 gives support has it even where
+  `needs_support` is false. Its outputs are only where the sum starts for a run
+  with new surface layers, part-width pavement, buried things, shared ground or
+  several tubes. For such a run do not use `excavation_m3`, `bedding_m3`,
+  `backfill_m3`, the haul outputs, `truck_loads` or `paving_m2` as they come
+  out. Make the changes in rules 3, 5 and 7, and show them in the sum.
 
 ## 6. Waste and compaction
 
@@ -300,8 +694,32 @@ Z = bedding below + OD + cover above, over the full width W.
 
 ## 7. Swell and truck loads
 
-- Material hauled away is the pipe-zone volume: the bedding and pipe take its
-  place, so that much native soil is surplus. Haul in bank = Z × W × L.
+- Haul from pits and trenches is worked from what goes into the hole, not from
+  the backfill. For each dig, haul in bank =
+  - the new things the dig was made for: the pipe zone with its pipe,
+    structures over 0.05 m3 each with the layers under them, and new surface
+    layers (rule 3);
+  - plus any space the documents leave unfilled;
+  - less the buried things over 0.05 m3 taken out of the ground this dig keeps
+    (rule 5);
+  - less the old pavement surface in that ground: the asphalt or concrete, not
+    the base under it. Use its printed thickness, worked like a strip of
+    surface layer in rule 3. If none is printed, take nothing off, and say so
+    in the sum.
+
+  Count only the part of each that is inside the hole. For a plain unpaved
+  trench this is just the pipe zone: haul in bank = Z × W × L. FreeBid choice:
+  the soil that must leave is the soil whose room something else now takes, and
+  old pavement is already taken away in its own item.
+- If that comes to less than zero, the haul is zero, and the amount short is
+  imported fill. In a lump-sum line it stays in `fill`, and the sum gives the
+  amount. On the standard list it moves from `backfill` to `imported_fill`.
+- Worked lines (made up): a trench has a pipe zone of 15 m3, new surface layers
+  of 10 m3 and old asphalt of 3 m3 in its hole: 15 + 10 − 3 = 22 m3 bank, or 22
+  × 1.25 = 27.5000 m3 loose. An old tank of 6 m3 is taken out of a hole of 20
+  m3, and nothing new goes in: 0 − 6 is below zero, so there is no haul, and 6
+  m3 of the 20 m3 of fill is imported.
+- A bulk dig's haul is the bank volume dug and not put back.
 - Loose volume = bank × (1 + swell). Swell 25 percent: Caterpillar lists dry
   packed earth at a load factor of 0.80, and 1 / 0.80 = 1.25
   ([Caterpillar's table][cat]). Gravel and rock swell differently; change the
@@ -310,13 +728,14 @@ Z = bedding below + OD + cover above, over the full width W.
   worked out on the unrounded volume. Truck size 10 m3. FreeBid choice: a
   common tandem dump body; ask the hauler.
 - **When native material is unsuitable.** If a soils report or a person says
-  the dug material cannot go back, the backfill volume becomes imported fill,
-  and the same volume is added to the surplus haul. FreeBid choice: what is
-  not put back must leave the site, and what replaces it must come in.
-  Worked line, with example t01 (backfill 40.5000 m3, haul 33.7500 m3 bank,
-  swell 0.25, 10 m3 trucks): imported fill = 40.5000 m3; haul in bank =
-  33.7500 + 40.5000 = 74.2500 m3, which is the whole excavation; loose =
-  74.2500 × 1.25 = 92.8125 m3; truck loads = 92.8125 ÷ 10 = 9.28, so 10.
+  the dug material cannot go back, all the backfill becomes imported fill, and
+  the haul is all the ground dug (rule 5), less the old pavement surface.
+  FreeBid choice: what is not put back must leave the site, and what replaces
+  it must come in. Worked line, with example t01 (backfill 40.5000 m3, haul
+  33.7500 m3 bank, swell 0.25, 10 m3 trucks): imported fill = 40.5000 m3; haul
+  in bank = 33.7500 + 40.5000 = 74.2500 m3, which is the whole excavation;
+  loose = 74.2500 × 1.25 = 92.8125 m3; truck loads = 92.8125 ÷ 10 = 9.28, so
+  10.
 
 ## 8. Rounding
 
@@ -354,11 +773,12 @@ drawing at different scales still agree.
 
 ## 10. Defaults are never silent
 
-Every param `trench()` takes has a default in
-`rules/measuring_defaults.json`, with its unit, its source, and whether it is
-a FreeBid choice or waiting for the Blue Book. `trench()` itself never fills
-in a default: a missing param is refused (`missing_field`). A job that uses a
-default must say which ones it took, so a reviewer can see what was assumed.
+Every param `trench()` takes has a default in `rules/measuring_defaults.json`,
+with its unit, its source, and whether it is a FreeBid choice or waiting for
+the Blue Book. `trench()` itself never fills in a default: a missing param is
+refused (`missing_field`). A default is used only where the documents give
+nothing (rule 2A). A job that uses a default must say which ones it took, so a
+reviewer can see what was assumed.
 
 ## 11. Standard items when there is no printed list
 
@@ -375,7 +795,7 @@ does. Summary:
 | `pavement_removal` | Saw cut and remove pavement | m2 | `paving_m2` |
 | `trench_excavation` | Trench excavation, all material | m3 | `excavation_m3` |
 | `rock_excavation` | Rock, extra over trench excavation, only if found | m3 | measured in place |
-| `trench_support` | Trench box or shoring | m | trench length of runs with `needs_support` |
+| `trench_support` | Trench box or shoring | m | trench length of runs that need support by rule 4 |
 | `pipe` | Pipe by size (`pipe_300` and so on) | m | pipe length, centre to centre |
 | `bedding` | Pipe bedding and cover | m3 | `bedding_m3` (buy `bedding_order_m3`) |
 | `backfill` | Trench backfill, native | m3 | `backfill_m3` |
@@ -386,13 +806,15 @@ does. Summary:
 | `service_connections` | Service connections | each | count |
 | `hydrants` | Hydrants with lead and valve | each | count |
 | `trench_surplus_haul` | Haul surplus trench material | m3 loose | `haul_loose_m3`, `truck_loads` |
-| `imported_fill` | Imported fill, if native is unsuitable | m3 | soils report or a person |
+| `imported_fill` | Imported fill, if native is unsuitable or runs short | m3 | soils report, a person, or a shortage (rule 7) |
 | `site_cut` | Site cut to grade | m3 | own source (rule 12) |
 | `site_fill` | Site fill to grade | m3 | own source (rule 12) |
 | `site_trucking` | Site trucking | m3 loose | own source (rule 12) |
 | `topsoil_seeding` | Topsoil and seeding | m2 | measured area |
 | `pavement_reinstatement` | Pavement reinstatement | m2 | `paving_m2` |
 | `testing_flushing` | Testing, flushing, video | m | pipe length tested |
+
+Work that no item here covers goes under rule 13.4.
 
 ## 12. Site cut, fill and trucking need their own source
 
@@ -515,9 +937,18 @@ throughout, except where a source is named.
 
 ### 13.3 Which lines are broken into parts
 
-- A **unit-price** line is measured as one quantity in its printed unit,
-  under its own key, by rules 1 to 12 or by the `how` of the part code that
-  fits it.
+- A **unit-price** line is measured as one quantity in its printed unit, under
+  its own key, by rules 1 to 12 or by the `how` of the part code that fits it.
+  It never holds parts.
+  - Some lines are there only in case: "if encountered", "as directed", "if
+    ordered", "provisional", "allowance". Where the documents show no work for
+    such a line, its quantity is `0.0000`, kind `drawing`, its sheet is the
+    form page and its sum is `0, no work shown`. Where they show some, measure
+    it. For a line for support, such as "Shoring, as directed", rule 4 decides
+    which of the digs shown need support, and the line's own words count there
+    as a note. Measure those digs on the line; if none needs support, the line
+    is zero. A line for work the job does require, but that cannot be measured,
+    is unresolved (13.7).
 - A **lump-sum** line is broken into parts. Each part key is
   `<line key>/<part code>`, for example `item_5/concrete_wall`.
 - Part codes come **only** from `rules/lump_sum_parts.json`. A run never
@@ -526,11 +957,12 @@ throughout, except where a source is named.
   thicknesses go in the part's sum.
 - Each code says what it excludes, so work fits one code. These pairs are
   settled outright:
-  - all removal inside a concrete repair's outline, at any depth, and the
-    repair's forming are `repair_concrete`, never `removal_pavement`,
-    `removal_concrete` or `formwork`;
-  - all sheet piling, temporary or permanent, is `sheet_piling`, never
-    `excavation_support`;
+  - all removal inside a concrete repair's outline, at any depth, and all
+    forming inside it are `repair_concrete`, never `removal_concrete` or
+    `formwork`. Rule 13.5 says what counts as a repair;
+  - all sheet piling the documents require, temporary or permanent, is
+    `sheet_piling`, never `excavation_support`. Where they leave the need or
+    the kind open, rule 4 decides;
   - `concrete_footing`, `concrete_wall`, `concrete_frame` and
     `concrete_slab` are cast-in-place only; precast concrete other than
     pipe and bearing piles is `installed_unit`;
@@ -538,32 +970,106 @@ throughout, except where a source is named.
     always `piles`, never `steel` or `installed_unit`;
   - concrete pipe, precast or not, is always `pipe`, never
     `installed_unit`.
-- If work still fits two codes, the code that comes **first** in the list
-  wins. The list is ordered so the narrower code comes first.
+- If work still fits two codes, the code that comes **first** in the list wins.
+  The list is ordered so the narrower code comes first. So a member the
+  documents call both a footing and a slab is `concrete_footing`.
 - A part with nothing to measure is left out, with one exception: `general`,
   which every lump-sum line always holds (below). "Nothing to measure" means
-  the drawings and specification show no work of that code on that line. A
-  part whose work is shown but whose quantity cannot yet be found is never
-  left out: it is written unresolved (13.7). Work that fits no code goes
-  in `<line key>/open`, never under a code it does not fit.
+  the documents show no work of that code on that line. A part whose work is
+  shown but whose quantity cannot yet be found is never left out: it is written
+  unresolved (13.7). Work that fits no code goes in `<line key>/open`, never
+  under a code it does not fit.
+- **Work that no drawing shows.** A specification clause shows work only when
+  both of these are true, wherever the clause sits:
+  1. it requires the work. "If", "where required", "where encountered" and "as
+     directed" do not, and neither does a clause that only says how such work
+     is done;
+  2. it says what the work is done to, or where, in this job: something the
+     drawings show, a line of the price form, or a named place (a sheet,
+     station, area or structure). A clause in the job's own description or
+     summary of the work always passes this point.
+
+  If a clause passes the first point and fails the second, and names work a
+  part code would hold, write one short line in the run's `open` list. Write
+  nothing about any other clause that fails. Three codes differ: `general` is
+  always there, `environmental` needs only the first point, or its borehole
+  test, and rule 4 alone decides `excavation_support`. FreeBid choice: standard
+  specifications describe work many jobs do not have.
+- **A part or standard item that works out to zero** gets no row, and the sum
+  of its excavation row says so (for example `no haul`). A line of the form
+  always keeps its row, and so does a part that is unresolved.
 - Every lump-sum line has exactly one `<line key>/general` part, quantity 1,
   whatever else it holds. It carries the line's share of work with nothing
   to measure (bonds, mobilization, overheads, an allowance). A line with
   nothing measurable holds only `general`. One rule, no judgement, so both
   runs always hold the key.
-- **Which line drawn work belongs to.** In order:
-  1. Work a line's printed words name belongs to that line. Work two lines
-     both name belongs to the earlier line by position.
-  2. Work no line names belongs to the **whole-job line**, if there is one.
-     Only a lump-sum line can be the whole-job line: the only price line on
-     the form when it is lump sum, or else the first lump-sum line whose
-     words cover work not listed elsewhere (for example "all other work",
-     "balance of the work", "complete the work"). A unit-price line never
-     takes work it does not name, even when it is the only line.
-  3. Only if there is no whole-job line does it go under the key
-     `unlisted/<part code>`, and a person decides where it belongs. So a
-     form with no lump-sum line puts unnamed drawn work in `unlisted`, and
-     a form with a whole-job line never has `unlisted` keys.
+- **Which words name a line's work.** Two kinds count. *The form's words* are
+  the line's own words and any heading over it. *The line's clause* is a clause
+  or note, anywhere in the documents, that points to the line by its number or
+  its words and says what it includes, leaves out or is paid for. A technical
+  section that only describes work names no line. Neither does a clause that
+  says the buyer pays nothing extra for some work.
+- **Which line drawn work belongs to.** The first of these that fits. If two
+  lines fit at the same step, the earlier by position takes the work. A line
+  whose clause leaves the work out is passed over at every step.
+  1. The line whose clause puts the work in.
+  2. The line whose form words name the work.
+  3. For supporting work only: the lump-sum line that holds the thing it
+     supports (see **Supporting work**, below).
+  4. The **whole-job line**, if there is one. Only a lump-sum line can be the
+     whole-job line: the only price line on the form when it is lump sum, or
+     else the first lump-sum line whose words cover work not listed elsewhere
+     (for example "all other work", "balance of the work"). A unit-price line
+     never takes work it does not name, even when it is the only line.
+  5. Only if there is no whole-job line, the key `unlisted/<part code>`, and a
+     person decides where it belongs. So a form with no lump-sum line puts
+     unnamed drawn work in `unlisted`, and a form with a whole-job line never
+     has `unlisted` keys.
+- **Supporting work** is work that is there only so a thing can be built or
+  taken out: its digging, support, bedding, fill, haul, forming, reinforcing
+  and fixings.
+  - "Remove", "demolish", "supply", "install" and "complete" do not name
+    digging. "Excavation" with no limit names all digging. "Excavation for the
+    footings" names only that digging.
+  - A line that names digging also names that dig's support and hauling away
+    its surplus, unless another line names those. It does not name bedding or
+    fill. Wherever a dig goes, its haul goes too, unless another line names it.
+  - Supporting work that a unit-price line's words name gets no row, and the
+    line's sum says `includes` and what. A unit-price line that names digging
+    holds that dig's support and haul in the same way, whatever kind of line
+    the supported thing is on. Supporting work that no line names, for a thing
+    on a unit-price line, goes to step 4.
+
+  Worked line (made up): line 1 is "Excavation" and line 2 is "Remove buried
+  chamber", both lump sum. The chamber's dig, shoring and any haul are on
+  line 1. The chamber and the fill are on line 2. Without line 1, all of it is
+  on line 2. If line 1 is priced by the m3, its quantity is the dig, its sum
+  says `includes` the shoring and any haul, and those have no rows.
+- **Optional lines.** A line is optional when its words or its clause say the
+  buyer may choose to take it as an extra or instead of other work: "optional",
+  "option", "alternate", "alternative", "separate price". A line that is there
+  only in case, such as "provisional", is an ordinary line.
+  - Measure the other lines first, as if the optional lines did not exist. Work
+    shown or named only for an option never goes on them.
+  - Then measure each optional line alone and in full, as if the other optional
+    lines did not exist. Nothing comes off because another line holds similar
+    work, or because a dig or a space overlaps another line's. Rule 5's shared
+    ground, and one key for each quantity, work inside one optional line or
+    among the ordinary lines, never between them.
+  - If the option replaces other work ("in place of", "alternative to"), both
+    lines hold their own work in full. If not, work that both name is extra,
+    and is on the optional line only.
+  - If the documents do not show which work is the option's, a lump-sum option
+    holds only `general` and a unit-price one is unresolved. Write one line in
+    the run's `open` list. Other lines are not cut back to make room for it.
+  - An optional line is never the whole-job line, and does not count when
+    looking for one. Supporting work for a lump-sum option stays inside it. For
+    a unit-price option it gets no row, unless an optional line names it: the
+    option's sum says `includes`, with each piece of that work and its amount.
+    It never goes to an ordinary line or to `unlisted`.
+
+  FreeBid choice: the buyer may take the option or leave it, so each price has
+  to stand on its own.
 - Each quantity belongs to exactly one key (as in rule 5).
 
 ### 13.4 Jobs without a printed form
@@ -575,62 +1081,112 @@ throughout, except where a source is named.
   there is no form page, so the `work` row's `sheet` is the words `no form`,
   its `words` is `work`, and it has no `printed_quantity` or
   `printed_unit`; the rest of the row is as 13.6 says for any lump-sum line.
+- So on a job with no form, work that a standard item covers goes on that item,
+  and any other work goes to `work/<part code>`, such as `work/sheet_piling`. A
+  manhole, catch basin or chamber counted on a standard item already includes
+  its pit (rule 5): the digging, support, bedding, fill and haul of that pit
+  get no rows.
 
 ### 13.5 How each part is measured
 
-The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
+The `how` of each code in `rules/lump_sum_parts.json` says how it is measured.
+These points give the detail:
 
 - **Net in place, as drawn.** Every quantity is the finished work's size from
-  the drawings, with no waste, swell or compaction in it. This follows the
-  general rule of standard methods of measurement that work is measured net
-  as fixed in position ([RICS NRM2][nrm2]; [CIQS method of
-  measurement][ciqs]), both cited by title only. Waste and compaction
-  change only what is bought (rule 6). **One exception:** `surplus_haul` is
-  measured loose, bank volume × (1 + swell), as in rule 7, because haul is
-  priced by the truck. Excavation stays in bank volume; fill and granular
-  stay compacted in place.
+  the documents (rule 2A picks the figure), with no waste, swell or compaction
+  in it. This follows the general rule of standard methods of measurement that
+  work is measured net as fixed in position ([RICS NRM2][nrm2]; [CIQS method of
+  measurement][ciqs]), both cited by title only. Waste and compaction change
+  only what is bought (rule 6). **One exception:** `surplus_haul` is measured
+  loose, bank volume × (1 + swell), as in rule 7, because haul is priced by the
+  truck. Excavation stays in bank volume; fill and granular stay compacted in
+  place.
 - **Units.** m, m2 and m3 as in rules 1 to 12; `kg` for reinforcing; `t`
   for steel; `each` for counted things; `lump sum` with quantity 1 for work
   with nothing to measure. Each is spelled exactly as in rule 14. Rounding
   follows rule 8.
-- **Earthwork.** Trenches by rules 1 to 5 (`excavation_trench`); pits by
-  rule 5's pit size, shape and depth (`excavation_structure`): outside
-  size of the base outline + 2 × side clearance, in that outline's plan
-  shape, down to the underside
-  of the structure's base plus the bedding below, the same bottom as rule 5.
-  Ground level by rule 2's order; walls by rule 4, sloped 1 to 1 where the
-  drawings are silent. A pit needs support (`excavation_support`, its
-  bottom perimeter) by rule 4's test: deeper than 1.2 m with vertical walls
-  or walls steeper than 1 to 1 (`slope_h_per_v` under 1). Bulk and
-  underwater excavation between existing ground or the surveyed bottom and
-  the formation drawn, with no overdredge (`excavation_bulk`): from supplied
-  surfaces where rule 12 says so, else from sections or a grid. Rock is
-  extra over, as in rule 5. Fill and granular material are compacted volume
-  in place.
-- **How finely to count (`each`).** Pieces joined to one another, directly
-  or through other pieces of the same thing, count as one: a manhole with
-  its base, barrels, frame and cover; a valve with its box; a sign on its
-  post; a fence or rail run between two ends; a gate, single or double,
-  with its posts. A fence run ends at a gate post, so a gate splits a fence
-  into two runs. Pieces each fixed only to the ground or the structure, and
-  not to each other, count one each, whether drawn as a pair, a row or a
-  single callout such as `6 bollards at 2 m`: that is 6. Worked line (made
-  up): 18 m of fence, a double gate, then 18 m of fence: 2 fence runs + 1
-  gate = 3. Where a schedule's count differs
-  from this rule (for example `1 set of 4 bollards`), this rule wins and the
-  schedule's words go in the sum. FreeBid choice: whether pieces are joined
-  is drawn, so both runs see it the same way.
-- **Pieces given by spacing** (dowels, anchors, studs, fasteners). Count
-  each face on its own, as rows × columns, never area ÷ spacing². In each
-  direction, count = floor((length − 2 × edge distance) ÷ spacing) + 1, and
-  never fewer than 1. The edge distance is as drawn; where none is drawn it
-  is half the spacing, which makes the count floor(length ÷ spacing).
-  Pieces along a line use one direction only. Worked line (made up): a face
-  3.1 × 1.25 m, dowels at 0.3 m both ways, no edge distance drawn:
-  floor(3.1 ÷ 0.3) = 10 and floor(1.25 ÷ 0.3) = 4, so 10 × 4 = 40 dowels.
-  Area ÷ spacing² would give 3.875 ÷ 0.09 = 43.06. FreeBid choice: rows ×
-  columns is how the pieces are set out, and it gives a whole number both
-  runs reach.
+- **Earthwork.** Trenches by rules 1 to 5 (`excavation_trench`); pits by rule
+  5's pit size, shape and depth (`excavation_structure`). Rule 4 says which
+  digs have support (`excavation_support`): a trench counts its trench length,
+  a pit its bottom perimeter. Bulk and underwater excavation is between
+  existing ground or the surveyed bottom and the formation drawn, with no
+  overdredge (`excavation_bulk`): from supplied surfaces where rule 12 says so,
+  else from sections or a grid. Rock is extra over, as in rule 5. Fill and
+  granular material are compacted volume in place.
+- **Symbols.** Decide what a drawn symbol stands for by the first of these that
+  fits:
+  1. a number of things is printed beside it: count things;
+  2. a volume, area, thickness or weight is printed beside it, or it has the
+     name of a material (soil, sand, gravel, stone, riprap, rubble, asphalt,
+     concrete, topsoil, grass): it is a material;
+  3. it has a tag, or the name of a single object (sign, bollard, tree,
+     boulder): each symbol is one thing;
+  4. it has no words: the same mark repeated to fill an outline is a material;
+     marks on a drawn line, such as the crosses on a fence line, are part of
+     that one run; every other mark is one thing.
+
+  Measure a material by the unit of the code that fits it, never by the number
+  of marks. If its depth or area is not given, the part is unresolved. FreeBid
+  choice: a stone pattern shows where the stone is, not how many stones there
+  are.
+- **Loose material taken out.** Existing soil, gravel, stone, riprap or rubble
+  that is dug out is excavation, not `removal_other`. Inside a pit or trench it
+  is part of that dig. Anywhere else it is `excavation_bulk`, by the depth the
+  documents give.
+- **How finely to count (`each`).** A piece with its own line on the form is
+  counted on that line. A fence or rail run between two ends is one thing, and
+  so is a gate, single or double, with its posts. A fence run ends at a gate
+  post, so a gate splits a fence into two runs. A run also ends at a drawn gap
+  or where its named type changes, but not at a bend, step or splice. For every
+  other piece use the first of these that fits:
+  1. **An accessory** is part of the thing it serves, and is never counted
+     alone, even with its own name, tag or schedule row. It is joined to one
+     thing, and only holds, covers, closes, connects or works that one thing: a
+     manhole's base, barrels, frame and cover; a valve's box or actuator; a
+     sign's post. A piece that serves two or more things is not an accessory.
+     Neither are anchors, bolts and dowels set in concrete or rock (below).
+  2. **A piece with its own tag, mark or schedule row** is one thing, even when
+     it is joined to others or is part of a larger named assembly. One mark
+     shown at five places is five things. One mark or row given to a set is not
+     the pieces' own mark.
+  3. **A piece with its own callout or legend name** is one thing. But where
+     the documents name a whole or a set, and its pieces have no mark of their
+     own, the pieces that are joined to one another are one thing, and their
+     number goes in the sum. Pieces that are not joined count one each.
+  4. **Pieces with no mark and no name** that are joined to one another,
+     directly or through other such pieces, are one thing.
+
+  Joined means one piece is fixed to the other: bolted, welded, threaded,
+  flanged, socketed, glued, cast or grouted. Touching, resting on one another,
+  or being fixed to the same ground, slab, wall, structure or pipe is not
+  joined. So pieces each fixed only to the ground or the structure count one
+  each, whether drawn as a pair, a row or a single callout such as `6 bollards
+  at 2 m`: that is 6. Worked line (made up): 18 m of fence, a double gate, then
+  18 m of fence: 2 fence runs + 1 gate = 3. Worked line (made up): pump P-1 is
+  bolted to pump P-2, and P-1 has a tagged handwheel: 2 things. One schedule
+  row for a set of 3 panels bolted together is 1, and one row for a set of 4
+  separate bollards is 4. Where a schedule's count differs from this rule (for
+  example `1 set of 4 bollards`), this rule wins and the schedule's words go in
+  the sum. FreeBid choice: names and tags are printed, and buyers order by
+  them, while nearly everything on a job is joined to something.
+- **Pieces given by spacing** (dowels, anchors, studs, fasteners, reinforcing
+  bars). A printed number of pieces comes first, then this count, then the
+  pieces as drawn. Count each face on its own, as rows × columns, never area ÷
+  spacing². In each direction, count = floor((length − 2 × edge distance) ÷
+  spacing) + 1, and never fewer than 1. The edge distance is as printed, or
+  worked only from printed figures; where none is printed it is half the
+  spacing, which makes the count floor(length ÷ spacing). Reinforcing bars have
+  their own order for it (see **Counting bars at a spacing**, below). Never
+  scale it, even from a view drawn to scale. Where the two ends differ, take
+  off each end's own distance in place of 2 × the edge distance; an end with
+  none printed has half the spacing. Worked line (made up): a line 3.0 m long
+  at 0.4 m, with 0.10 m printed at one end only: floor((3.0 − 0.10 − 0.20) ÷
+  0.4) + 1 = 7 pieces. Pieces along a line use one direction only. Worked line
+  (made up): a face 3.1 × 1.25 m, dowels at 0.3 m both ways, no edge distance
+  drawn: floor(3.1 ÷ 0.3) = 10 and floor(1.25 ÷ 0.3) = 4, so 10 × 4 = 40
+  dowels. Area ÷ spacing² would give 3.875 ÷ 0.09 = 43.06. FreeBid choice:
+  rows × columns is how the pieces are set out, and it gives a whole number
+  both runs reach.
 - **A face that is not a rectangle.** Rows run parallel to the face's
   longest straight edge (if two are equally long, the lower one on the
   drawing, then the left one). The number of rows is the count above across
@@ -656,10 +1212,46 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
   openings and embedded items over 0.05 m3 each; do not deduct reinforcing or
   smaller voids. FreeBid choice: a fixed size threshold so two runs deduct
   the same voids, small enough that a missed void barely moves the total.
+- **Concrete that meets concrete** is counted once, in this order:
+  1. a footing keeps its full drawn size, and everything else stops at it;
+  2. a slab runs across the full thickness of every wall it meets. A wall below
+     stops at the slab's underside, and a wall above starts at its top, whether
+     or not the wall carries on past the slab. Only a joint that is both drawn
+     and labelled as one (a construction, expansion, isolation, cold or bearing
+     joint) changes this: each then stops at the joint. The line of a wall's
+     face running through the junction is not a joint;
+  3. a column, pier, beam or cap stops at the underside of the slab it meets,
+     and at the face of a wall;
+  4. for any other pair, the code that comes first in the list keeps the space.
+
+  Worked line (made up): a slab 0.25 m thick meets a wall 0.30 m thick and 10 m
+  long that carries on above it. The 0.25 × 0.30 × 10 = 0.7500 m3 they share is
+  `concrete_slab`.
+- **Loose materials by volume** (`granular`, `riprap`, `fill`) give up the
+  space of every solid thing in them over 0.05 m3. A pipe always comes out of
+  its own pipe zone, whatever its size. Each drawn layer keeps its own lines,
+  and `fill` takes only what is left.
 - **Formwork**: contact area of faces that need forming, including top faces
   steeper than 15 degrees; deduct openings over 1 m2; none against earth or
   existing concrete. FreeBid choice: fixed thresholds, so the same faces are
   counted.
+- **Counting bars at a spacing.** Use the count for pieces at a spacing, for
+  each layer and each direction. "Each face" is two layers. The length is the
+  concrete's own size across the bars. The edge distance is the first of these:
+  a printed distance to the first bar; the printed concrete cover at that edge;
+  half the spacing. Ignore the bar's own thickness. Worked line (made up): a
+  wall 4.1 m long with upright bars at 0.3 m on each face and 0.05 m cover:
+  floor((4.1 − 2 × 0.05) ÷ 0.3) + 1 = 14 a face, so 28 bars. Half the spacing
+  would give 13 a face.
+- **Length of a bar.** The scheduled or printed length. Otherwise the
+  concrete's size along the bar, less the printed cover at each end, plus hooks
+  and bends with printed sizes. If the cover is not printed, find the bar's
+  length by rule 2A, from kind 2 to kind 5. If that gives none, the part is
+  unresolved. On a face that is not a rectangle, bars run like the rows above.
+  A bar line that only touches an opening's edge is solid. Where a bar line
+  crosses an opening, the bar stops at each edge of it, less the cover, and
+  each solid stretch is its own bar. Extra bars round an opening count only
+  where drawn.
 - **Reinforcing bars**: kg = (run length L + n × lap) × the nominal mass
   per metre of the bar size in [CSA G30.18][csa] (cited by title only):
 
@@ -681,6 +1273,29 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
   2 laps; length = 24 + 2 × 1.008 = 26.016 m; mass = 26.016 × 3.925 =
   102.1128 kg. Chairs and tie wire are not counted. FreeBid choice: 12 m
   stock and 40 diameters make an unstated lap the same in both runs.
+- **Dowels, anchors and bolts.** A bar cast into new concrete is `reinforcing`,
+  by weight, even where it is called a dowel. A smooth one weighs its round
+  area × length × 7850 kg/m3. A bar, anchor or bolt set in a hole drilled in
+  concrete or rock is `anchors_dowels`, by count, and is not also weighed. So
+  is a cast-in bolt. Where the documents do not say which, a bar with an end in
+  existing concrete is drilled in, and a bar with both ends in new concrete is
+  cast in. Anchors and bolts are counted even when they hold a counted thing,
+  such as a pole. But where the documents neither give nor draw how many hold
+  it, they go with that thing and are not counted.
+- **Pipe** (`pipe`) is any tube supplied and laid as a line, whether or not it
+  carries a fluid: pipe, culvert, drain, duct, conduit, casing. There is no
+  smallest size or length. Rule 5 says how long a run is and where it ends.
+  - Each tube counts its own length: 4 ducts in one bank 10 m long are 40 m.
+  - Not counted: cable, a lining inside an existing pipe, existing pipe, a tube
+    that is an accessory of a counted thing, and a sleeve or weep hole that
+    only passes through one wall or slab. The last goes with the concrete, and
+    its sum names it. A tube used as a post, rail, member or pile is `steel` or
+    `piles`.
+  - In a lump-sum line, bends, tees, reducers, couplings and caps belong to
+    `pipe`. Write their count in its sum, never as `installed_unit` or `open`.
+    Valves, hydrants, meters and pumps are `installed_unit`. On the standard
+    list, fittings are their own item, and leads and service connections stay
+    in `hydrants`, `catch_basins` and `service_connections`.
 - **Welded wire mesh**: kg = net area covered × the mass per m2 of the mesh
   style (maker's table, or worked from wire sizes and spacing). Laps drawn
   are counted; where none are drawn, none are added and the order waste
@@ -696,20 +1311,46 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
 - **Coatings**: area of the faces the drawings say are coated; for steel,
   section perimeter × length. Faces bearing on concrete or on each other are
   not counted. FreeBid choice.
-- **Concrete repair**: face area of the repair as drawn or scheduled; where
-  the drawings give a share of a surface, the area is that share × the
-  surface area, written as the sum. It includes all removal inside its
-  outline at any depth, and its forming. Cracks by length along the crack.
-- **Removals**: pavement by plan area, whole concrete and masonry elements
-  by volume in place before removal, everything else by count; never inside
-  a repair outline.
-- **Each removed thing is counted once**, under the removal code that fits
-  and on the line found by 13.3's order. On one drawing, each symbol is a
-  separate thing, however close it is to another: 2 bollards drawn 0.8 m
-  apart on one sheet are 2. Across different documents (two sheets, or a
-  sheet and the specification), symbols of the same kind whose centres are
-  within 1 m of each other on plan, read from the grid or the stationing,
-  are the same thing. The count is built in this order:
+- **Concrete repair**: face area of the repair as drawn or scheduled; where the
+  drawings give a share of a surface, the area is that share × the surface
+  area, written as the sum. It includes all removal inside its outline at any
+  depth, and all forming there. Cracks by length along the crack.
+- **What counts as a repair.** The kind of work decides, never the name. For
+  each piece of concrete work use the first of these that fits:
+  1. *A pavement, sidewalk or slab on grade taken out to its full thickness*,
+     whole or in part: `removal_pavement`. New concrete there is
+     `concrete_slab`, and new asphalt is `paving_asphalt`.
+  2. *A whole element taken out, so that none of it stays*: `removal_concrete`,
+     and concrete put in its place is new concrete. An element runs between its
+     own drawn ends or edges, through its full thickness. An expansion or
+     isolation joint is an end. A construction or control joint is not.
+  3. *Part of an element taken out and put back to its old faces* in concrete,
+     mortar or grout, at any depth: `repair_concrete`.
+  4. *Part of an element taken out and not put back*, such as an opening cut in
+     a wall: `removal_concrete`, by the volume removed.
+
+  Concrete that stands outside the old faces is new concrete, by volume, in the
+  code for its element, even inside a repair outline. The outline's area still
+  counts once as repair, and all forming inside the outline stays in
+  `repair_concrete`, the forming for this new concrete included. If the added
+  thickness is not given, the new concrete is unresolved and the repair is not.
+  Roughening or cleaning old concrete to take new, with no depth printed, is
+  not counted; name it in the new concrete's sum. Worked line (made up): a
+  repair outline 4.0 × 2.0 m is patched to the old face, then built out 0.15 m:
+  8.0 m2 of `repair_concrete` and 4.0 × 2.0 × 0.15 = 1.2000 m3 of
+  `concrete_wall`, with no `formwork`.
+- **Removals**: pavement by plan area, concrete and masonry elements, whole or
+  part, by volume in place before removal, everything else by count; never
+  inside a repair outline, meaning the outline of work that counts as a repair
+  by the test above.
+- **Each removed thing is counted once**, under the removal code that fits and
+  on the line found by 13.3's order. Count only symbols that stand for things
+  (above). On one drawing, each symbol is a separate thing, however close it is
+  to another: 2 bollards drawn 0.8 m apart on one sheet are 2. Across different
+  documents (two sheets, or a sheet and the specification), symbols of the same
+  kind whose centres are within 1 m of each other on plan, read from the grid
+  or the stationing, are the same thing. A specification clause counts here
+  only if it shows work by 13.3's test. The count is built in this order:
   1. every thing a drawing marks for removal is counted;
   2. a specification clause that says remove **all** of a kind in an area
      adds every thing of that kind shown on any drawing there that is not
@@ -737,7 +1378,35 @@ The `how` of each code in `rules/lump_sum_parts.json` is the rule. In short:
 
   FreeBid choice: what is marked always counts, `all` means everything
   shown, and a number is never replaced by a guess about which ones.
-- **Overlaps**: each quantity belongs to one key. Pits belong to
+- **Things taken off and put back** count twice, once each way.
+  - *Off.* A thing taken off whole and kept is `removal_other`, by count,
+    whatever it is made of, precast concrete included. The sum says `kept`.
+    Concrete or masonry that is broken out is `removal_concrete`, even if the
+    rubble is used again.
+  - *Back.* It is the same count in `installed_unit`, in the same place or a
+    new one, and never also in `steel`, `pipe` or another code. The sum says
+    `reinstalled, not supplied`.
+  - Soil, stone, topsoil and other loose or laid material is not a thing to
+    count. Taking it up is excavation or the code for that surface, and putting
+    it back goes under the code for that material, by volume or area.
+  - A thing kept and handed to the owner is counted only as taken off. A thing
+    counts both ways only where the documents call for it. Each half goes on
+    the line that names it.
+
+  Worked line (made up): 4 precast barriers lifted out, stored and reset are 4
+  in `removal_other` and 4 in `installed_unit`, with nothing in
+  `removal_concrete`.
+- **Surfaces put back** (`topsoil_seeding` and the like). A drawn or printed
+  limit always wins. Where the documents require grass, topsoil or another
+  surface over a dig and give no limit, the area is the top of the dig: top
+  width × trench length for a run, the top outline for a pit. Take off any part
+  where pavement is put back (rule 5), and any other thing standing at the
+  surface with a plan area over 1 m2. Exactly 1 is not over, and nothing
+  smaller comes off. The area beside the dig is not added. Where the surface is
+  not over a dig and no limit is given, it is unresolved. Where nothing
+  requires a surface, there is no part.
+- **Overlaps**: each quantity belongs to one key. Digging, fill and concrete at
+  the same place are different work, and each is counted. Pits belong to
   `excavation_structure`, not to the trench; bedding under riprap is
   `granular`; rock is extra over and takes nothing off the excavation code.
 
@@ -753,9 +1422,10 @@ Each row has these fields:
 - `unit`: spelled as in rule 14;
 - `quantity`: decimal text, or `null` when nothing can be measured yet;
 - `kind`: `drawing` when every figure in the sum is printed in the job's
-  documents (a drawing, a schedule, or the specification's text),
-  `measured` when any figure was scaled or computed from a file, and
-  `unresolved` when 13.7 says so. These are the only three values the
+  documents (a drawing, a schedule, or the specification's text) or worked only
+  from such figures, `measured` when any figure was scaled or computed from a
+  file, and `unresolved` when 13.7 says so. A default or a figure fixed by
+  these rules does not change the kind. These are the only three values the
   scorer takes;
 - `sheet` and `sum`: where the figures came from and the working. The sum
   also carries the sizes, kinds and thicknesses the code leaves out;
@@ -826,18 +1496,36 @@ the plan area in hectares.
 
 ### 13.7 Parts partly measured, or waiting on another
 
-A part is **unresolved** when any of its work cannot be measured: part of
-it is not drawn, a level or size it needs is not given, or it depends on
-another part that is unresolved (for example fill, surplus haul or support
-that need an excavation depth that is not given). There is one form for
-every such part, whatever the reason:
+A part is **unresolved** when any of its work cannot be measured: part of it is
+not drawn, a level or size it needs is not given, or it depends on another part
+that is unresolved (for example fill or surplus haul that needs an excavation
+depth that is not given, or support that rule 4's depth test decides). This
+holds however small the missing piece is. A size that rule 2A finds is given.
+Where a rule says what to do without a figure, such as half the spacing for an
+edge distance, or nothing taken off for a buried thing of unknown size met in
+another dig (rule 5), the work can be measured. There is one form for every
+such part, whatever the reason:
 
 - kind `unresolved`;
-- `quantity`: the subtotal of the work that can be measured, as decimal
-  text, or `null` when none of it can;
+- `quantity`: the subtotal of the work that can be measured, as decimal text,
+  or `null` when there is none (below);
 - `sum`: the subtotal's working, if there is one, then `not measured:` and
   what is missing. When what is missing waits on another part, that is
   written `waits on <key>`, once for each key it waits on.
+
+**The subtotal.** Work it for each dig, run or member on its own, then add
+those up, leaving out any that is `null`.
+
+- An unknown amount that would be added is left out, and the subtotal is the
+  rest. If the rest is not above zero, it is `null`.
+- An unknown amount that would be taken off makes it `null`: nobody knows how
+  much would be left.
+
+Worked line (made up): a hole of 60 m3 has a pipe zone of 15 m3 and required
+new pavement of unknown thickness. The pavement would come off the fill, so the
+fill is `null`. It would be added to the haul, so the haul's subtotal is 15 ×
+1.25 = 18.7500 m3 loose. With a second dig on the line that has 40 m3 of fill,
+the fill's subtotal is 40.0000 m3. Both parts are unresolved either way.
 
 The part is never split, never left out, and never written as `measured`
 with the gap in a note, so two runs that meet the same gap hold the same
@@ -888,6 +1576,16 @@ as the form prints it. FreeBid choice: these are the spellings the rule
 files already use, so nothing that exists changes, and a unit the table
 does not hold is kept, not guessed into one it does.
 
+**A line priced by weight.** Where a unit-price line's unit is a weight, its
+quantity is the volume in place (or area × thickness) × the density the
+documents give, found by rule 2A. 1000 kg is 1 t. Rule 13.5's own masses and
+densities for reinforcing, mesh, steel and aluminium stay. If the documents
+give no density, or only a range, the line is unresolved: its quantity is
+`null`, its unit is the line's own, and its sum gives the volume, then `not
+measured: density not given`. Never use a density from anywhere else. Worked
+line (made up): asphalt 500 m2 × 0.05 m at a printed 2.4 t/m3 is 60.0000 t.
+Parts always use their code's unit, so they are never turned into a weight.
+
 ## Sources
 
 - [ns]: Nova Scotia, *Occupational Safety General Regulations*, Part 14,
@@ -911,6 +1609,9 @@ does not hold is kept, not guessed into one it does.
   reinforcement* — https://www.csagroup.org
 - [cisc]: Canadian Institute of Steel Construction, *Handbook of Steel
   Construction* — https://www.cisc-icca.ca
+- [ccdc]: Canadian Construction Documents Committee, *CCDC 2, Stipulated Price
+  Contract*, general conditions, order of priority of documents (from public
+  summaries of it) — https://www.ccdc.org
 - Part codes and the keying rule are FreeBid choices, written so two
   separate runs can be compared key by key.
 - The matchline, plan-and-profile and supplied-surface rules (rules 5 and
@@ -920,6 +1621,7 @@ does not hold is kept, not guessed into one it does.
 [ciqs]: https://www.ciqs.org
 [csa]: https://www.csagroup.org
 [cisc]: https://www.cisc-icca.ca
+[ccdc]: https://www.ccdc.org
 [ns]: https://novascotia.ca/just/regulations/regs/ohsgensf.htm
 [ppi]: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf
 [cat]: https://cat.com/en_US/articles/ci-articles/earthwork-volumes-reference-tables.html
