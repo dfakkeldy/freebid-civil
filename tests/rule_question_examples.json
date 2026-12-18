@@ -950,8 +950,8 @@
       "id": "q7-d",
       "question": "7",
       "rulings": ["7a", "7h", "13e", "13f"],
-      "facts": "Printed form has one lump-sum line item_1 ('Site and storm lead'). Existing ground is flat at el. 10.00 m. A bulk excavation cuts the area down to flat formation at el. 9.20 m. Inside the bulk dig, Drawing C-2 shows a 20.0 m straight vertical-wall trench between open ends for a 300 mm OD pipe with outside invert at el. 8.70 m (native soil suitable; no width, clearance, bedding, cover or swell printed; no new surface layer below formation).",
-      "ask": "Give the excavation_trench, granular, fill and surplus_haul part rows for the pipe trench on item_1 (row key, quantity, unit, kind).",
+      "facts": "Printed form has two lump-sum lines: item_1 ('Storm lead') and item_2 ('Site bulk excavation'). Existing ground is flat at el. 10.00 m. Item_2 cuts a 30.0 m by 20.0 m bulk excavation down to flat formation at el. 9.20 m (left open at el. 9.20 m). Inside the bulk dig, Drawing C-2 shows item_1's 20.0 m straight vertical-wall trench between open ends for a 300 mm OD pipe with outside invert at el. 8.70 m (native soil suitable; no width, clearance, bedding, cover or swell printed; no new surface layer below formation).",
+      "ask": "Give the excavation_trench, granular, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
       "expect": {
         "item_1/excavation_trench": {"quantity": "11.7000", "unit": "m3", "kind": "drawing"},
         "item_1/granular": {"quantity": "10.2863", "unit": "m3", "kind": "drawing"},
@@ -978,8 +978,8 @@
       "id": "q7-e",
       "question": "7",
       "rulings": ["7a", "7h", "13.7"],
-      "facts": "Printed form has one lump-sum line item_1 ('Site and storm lead'). Existing ground is flat at el. 10.00 m. A bulk excavation cuts the area down to flat formation at el. 9.20 m. Inside the bulk dig, Drawing C-3 shows a 20.0 m straight vertical-wall trench between open ends for a 300 mm OD pipe with outside invert at el. 9.00 m (no width, clearance, bedding or cover printed).",
-      "ask": "Give the excavation_trench, granular, fill and surplus_haul part rows for the pipe trench on item_1 (row key, quantity, unit, kind).",
+      "facts": "Printed form has two lump-sum lines: item_1 ('Storm lead') and item_2 ('Site bulk excavation'). Existing ground is flat at el. 10.00 m. Item_2 cuts a 30.0 m by 20.0 m bulk excavation down to flat formation at el. 9.20 m (left open at el. 9.20 m). Inside the bulk dig, Drawing C-3 shows item_1's 20.0 m straight vertical-wall trench between open ends for a 300 mm OD pipe with outside invert at el. 9.00 m (no width, clearance, bedding or cover printed).",
+      "ask": "Give the excavation_trench, granular, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
       "expect": {
         "item_1/excavation_trench": {"quantity": "6.3000", "unit": "m3", "kind": "drawing"},
         "item_1/granular": {"quantity": null, "unit": "m3", "kind": "unresolved"},
@@ -1450,8 +1450,8 @@
       "id": "q11-b",
       "question": "11",
       "rulings": ["11f.2", "11g"],
-      "facts": "Printed form has one lump-sum line item_1 ('Branch sewer connection'). Drawing C-2 shows a 300 mm OD branch pipe running 8.0 m from an open end to meet the centre line of a straight 1000 mm OD main pipe (vertical trench, no side clearance printed). The branch trench has vertical shored walls, unpaved, outside invert depth 1.85 m, no clearance, bedding or cover printed.",
-      "ask": "Give the pipe and excavation_trench part rows for the branch run on item_1 (row key, quantity, unit, kind).",
+      "facts": "Printed form has two lump-sum lines: item_1 ('Branch sewer connection') and item_2 ('Main sewer'). Drawing C-2 shows item_1's 300 mm OD branch pipe running 8.0 m from an open end to meet the centre line of item_2's straight 1000 mm OD main pipe (vertical trench, no side clearance printed). The branch trench has vertical shored walls, unpaved, outside invert depth 1.85 m, no clearance, bedding or cover printed.",
+      "ask": "Give the pipe and excavation_trench part rows for item_1 (row key, quantity, unit, kind).",
       "expect": {
         "item_1/pipe": {"quantity": "8.0000", "unit": "m", "kind": "drawing"},
         "item_1/excavation_trench": {"quantity": "12.9600", "unit": "m3", "kind": "drawing"}
@@ -2271,33 +2271,33 @@
       "id": "q13-q",
       "question": "13",
       "rulings": ["13d", "13e", "13f", "7h", "U4c"],
-      "facts": "Printed form has one lump-sum line item_1 ('Yard drain beside loading pad'). Drawing C-16 shows a 14.6 m unpaved vertical-wall shored trench between open ends for a 350 mm OD storm pipe at 1.38 m outside invert depth, with printed side clearance of 0.46 m on each side of the pipe (native soil suitable; no bedding, cover or swell printed). Across the trench width, the north 0.83 m (covering the pipe centre line) receives a 0.28 m thick layer of new imported topsoil, and the south 0.44 m receives a 0.97 m thick new concrete loading pad and granular sub-base.",
+      "facts": "Printed form has one lump-sum line item_1 ('Yard drain beside loading pad'). Drawing C-16 shows a 14.6 m unpaved vertical-wall shored trench between open ends for a 350 mm OD storm pipe at 1.38 m outside invert depth, with printed side clearance of 0.46 m on each side of the pipe (native soil suitable; no bedding, cover or swell printed). Across the trench width, the north 0.83 m (covering the pipe centre line) receives a 0.28 m thick layer of new imported topsoil, and the south 0.44 m receives a 0.25 m thick new concrete loading pad over a 0.72 m thick new granular sub-base (0.97 m total; neither the pad nor the sub-base extends outside the trench).",
       "ask": "Give the excavation_trench, granular, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
       "expect": {
         "item_1/excavation_trench": {"quantity": "28.3693", "unit": "m3", "kind": "drawing"},
-        "item_1/granular": {"quantity": "11.8872", "unit": "m3", "kind": "drawing"},
+        "item_1/granular": {"quantity": "16.5124", "unit": "m3", "kind": "drawing"},
         "item_1/fill": {"quantity": "5.4531", "unit": "m3", "kind": "drawing"},
         "item_1/surplus_haul": {"quantity": "28.6452", "unit": "m3 loose", "kind": "drawing"}
       },
       "working": {
         "item_1/excavation_trench": "(0.35 + 2 * 0.46) * (1.38 + 0.15) * 14.6",
-        "item_1/granular": "(0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - math.pi * (0.35 / 2) ** 2 * 14.6 - 0.44 * (0.97 - (1.38 - 0.35 - 0.3)) * 14.6",
-        "item_1/fill": "(0.35 + 2 * 0.46) * (1.38 + 0.15) * 14.6 - (0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - (0.83 * 0.28 * 14.6 + 0.44 * 0.97 * 14.6) + 0.44 * (0.97 - (1.38 - 0.35 - 0.3)) * 14.6",
-        "item_1/surplus_haul": "((0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 + (0.83 * 0.28 * 14.6 + 0.44 * 0.97 * 14.6) - 0.44 * (0.97 - (1.38 - 0.35 - 0.3)) * 14.6) * 1.25"
+        "item_1/granular": "((0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - math.pi * (0.35 / 2) ** 2 * 14.6 - 0.44 * (0.97 - (1.38 - 0.35 - 0.3)) * 14.6) + 0.44 * 0.72 * 14.6",
+        "item_1/fill": "(0.35 + 2 * 0.46) * (1.38 + 0.15) * 14.6 - (0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - (0.83 * 0.28 * 14.6 + 0.44 * (0.25 + 0.72) * 14.6) + 0.44 * (0.97 - (1.38 - 0.35 - 0.3)) * 14.6",
+        "item_1/surplus_haul": "((0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 + (0.83 * 0.28 * 14.6 + 0.44 * (0.25 + 0.72) * 14.6) - 0.44 * (0.97 - (1.38 - 0.35 - 0.3)) * 14.6) * 1.25"
       },
       "wrong": {
         "item_1/excavation_trench": {"quantity": "28.3693", "unit": "m3", "kind": "drawing"},
-        "item_1/granular": {"quantity": "13.4289", "unit": "m3", "kind": "drawing"},
+        "item_1/granular": {"quantity": "18.0542", "unit": "m3", "kind": "drawing"},
         "item_1/fill": {"quantity": "3.9113", "unit": "m3", "kind": "drawing"},
         "item_1/surplus_haul": {"quantity": "30.5724", "unit": "m3 loose", "kind": "drawing"}
       },
       "wrong_working": {
         "item_1/excavation_trench": "(0.35 + 2 * 0.46) * (1.38 + 0.15) * 14.6",
-        "item_1/granular": "(0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - math.pi * (0.35 / 2) ** 2 * 14.6",
-        "item_1/fill": "(0.35 + 2 * 0.46) * (1.38 + 0.15) * 14.6 - (0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - (0.83 * 0.28 * 14.6 + 0.44 * 0.97 * 14.6)",
-        "item_1/surplus_haul": "((0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 + (0.83 * 0.28 * 14.6 + 0.44 * 0.97 * 14.6)) * 1.25"
+        "item_1/granular": "((0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - math.pi * (0.35 / 2) ** 2 * 14.6) + 0.44 * 0.72 * 14.6",
+        "item_1/fill": "(0.35 + 2 * 0.46) * (1.38 + 0.15) * 14.6 - (0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 - (0.83 * 0.28 * 14.6 + 0.44 * (0.25 + 0.72) * 14.6)",
+        "item_1/surplus_haul": "((0.35 + 2 * 0.46) * (0.15 + 0.35 + 0.3) * 14.6 + (0.83 * 0.28 * 14.6 + 0.44 * (0.25 + 0.72) * 14.6)) * 1.25"
       },
-      "wrong_why": "Counted the 1.5418 m3 where the south pad structure reaches into the pipe zone twice instead of once and deducting it from bedding."
+      "wrong_why": "Counted the 1.5418 m3 where the south granular sub-base reaches into the pipe zone twice (in both bedding and sub-base, and in fill and haul) instead of once."
     },
     {
       "id": "q13-r",
