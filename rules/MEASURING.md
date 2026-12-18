@@ -281,8 +281,8 @@ same way.
 - "at least" a figure: use that figure;
 - "at most" a figure: use that figure, or the default if there is one and it is
   smaller; rule 13.5 says how to count pieces at a maximum spacing;
-- a range: use its smaller end. For a spacing, use the larger end. For a wall
-  slope, use rule 4.
+- a range: use its smaller end. For a spacing, use the larger end, as a plain
+  spacing. For a wall slope, use rule 4.
 
 **A default only fills a gap.** Each default gives way on its own, to any
 figure of kinds 1 to 5. A printed bedding changes the bedding and nothing else.
@@ -324,7 +324,8 @@ all the way up, with sloped walls too.
   before compaction of the final backfill" by machine ([PPI ch. 7][ppi]).
   **Waiting for the Blue Book.**
 - Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L) −
-  any other solid thing in the zone over 0.05 m3, new or left in place.
+  any other solid thing in the zone over 0.05 m3, new or left in place − any
+  part of a new surface layer that reaches into the zone.
 - The pipe zone must fit under the ground: OD + cover above may not be more
   than the invert depth. Equal is allowed. Otherwise the tool refuses the run
   (`cover_above_ground`).
@@ -344,16 +345,18 @@ all the way up, with sloped walls too.
   topsoil come off the backfill, each by the volume of it that lies inside the
   hole:
   - *Trench.* Split the top of the hole into strips wherever the layers change
-    across the width, with an upright line between strips. A strip w wide at
-    the top, with layers t deep in all, takes t × (w − n × t × slope ÷ 2) × L.
-    Here L is the trench length, and n is how many sloped walls the strip
-    touches: 2 for the full width of the hole, 1 for a strip along one side,
-    and 0 in the middle or with vertical walls. Two cases differ:
-    - a strip along one side that is narrower than t × slope is a triangle:
-      w² ÷ (2 × slope) × L;
-    - any other strip that starts or ends over a slope, less than t × slope in
-      from an edge but not at it, is the difference of two strips that start at
-      an edge.
+    across the width, with an upright line between strips. L is the trench
+    length, and t is how deep the layers are in all. A strip ends over a slope
+    when it ends less than t × slope from an edge.
+    - The full width of the hole, or a strip along one edge that does not end
+      over a slope, w wide at the top, takes t × (w − n × t × slope ÷ 2) × L.
+      Here n is how many sloped walls it touches: 2 for the full width, 1 for a
+      strip along one edge, and 0 with vertical walls.
+    - A strip along one edge that is narrower than t × slope is a triangle:
+      w² ÷ (2 × slope) × L.
+    - Any other strip is the full width, at that strip's t, less the edge
+      strips beside it: one if it runs from one edge and ends over the far
+      slope, two if it touches neither edge.
   - *Pit.* The layers take t ÷ 6 × (a1 + 4 × am + a2), where a1, am and a2 are
     the plan areas they cover inside the hole at their bottom, middle and top.
     Split t wherever different edges start to bound that area.
@@ -368,8 +371,9 @@ all the way up, with sloped walls too.
   0.45 × 1.0 ÷ 2) × 10 = 20.0250 m3. Over half the width, 2.45 m along one
   side, they take 0.45 × (2.45 − 1 × 0.45 × 1.0 ÷ 2) × 10 = 10.0125 m3. A strip
   only 0.30 m wide along that side is narrower than 0.45 × 1.0, so it takes
-  0.30 × 0.30 ÷ (2 × 1.0) × 10 = 0.4500 m3. The rest of that half, from 0.30 to
-  2.45 m, takes 10.0125 − 0.4500 = 9.5625 m3.
+  0.30 × 0.30 ÷ (2 × 1.0) × 10 = 0.4500 m3. The strip from 0.30 to 2.45 m
+  touches neither edge. It is the full width less the 0.30 m strip on one side
+  and the 2.45 m strip on the other: 20.0250 − 0.4500 − 10.0125 = 9.5625 m3.
 
   Worked line (made up): a square pit 4.0 m across at the top, slope 1.0, with
   a layer 0.5 m deep on a strip 1.0 m wide along one side. The pit is 3.5 m
@@ -379,8 +383,9 @@ all the way up, with sloped walls too.
 - **Backfill** = hole − pipe zone − new surface layers − bedding or base layers
   under a structure − every other solid thing over 0.05 m3 in the hole when it
   is filled, new or left in place − any space the documents leave unfilled. It
-  is never below zero. Take each space off once: a thing inside the pipe zone
-  or a layer goes with that zone or layer. For a plain trench with no new
+  is never below zero. Take each space off once. A thing inside the pipe zone,
+  a layer or a structure goes with it. Space that a new surface layer shares
+  with the pipe zone goes with the layer. For a plain trench with no new
   surface layers this is excavation − pipe zone. If a new layer is required and
   its thickness is not given, the backfill and the haul are unresolved. FreeBid
   choice: native soil cannot be where something else is.
@@ -610,7 +615,8 @@ all the way up, with sloped walls too.
 
     If that comes to zero or less, there is no trench there: no `trench()`
     call, pipe zone, support or paving. The pits share ground where they
-    overlap, and the pipe keeps its length.
+    overlap, and the pipe keeps its length. It is then a solid thing in the
+    pits (rules 3 and 7).
 
     Used by every `trench()` output and by `trench_support`. Worked line (made
     up): a run is 40 m between centres. At one end is a new manhole in a pit
@@ -728,6 +734,8 @@ all the way up, with sloped walls too.
   - the new things the dig was made for: the pipe zone with its pipe,
     structures over 0.05 m3 each with the layers under them, and new surface
     layers (rule 3);
+  - plus any new solid thing over 0.05 m3 in the ground this dig keeps (rule 5)
+    that no dig hauls for yet, such as a pipe past the end of its trench;
   - plus any space the documents leave unfilled;
   - less the part of any old thing over 0.05 m3 left in place inside those;
   - less the buried things over 0.05 m3 taken out of the ground this dig keeps
@@ -737,22 +745,24 @@ all the way up, with sloped walls too.
     surface layer in rule 3. If none is printed, take nothing off, and say so
     in the sum.
 
-  Count only the part of each that is inside the hole. For a plain unpaved
-  trench this is just the pipe zone: haul in bank = Z × W × L. FreeBid choice:
-  the soil that must leave is the soil whose room something else now takes, and
-  old pavement is already taken away in its own item.
+  Count only the part of each that is inside the hole, and each space once, as
+  rule 3 does for the backfill. For a plain unpaved trench this is just the
+  pipe zone: haul in bank = Z × W × L. FreeBid choice: the soil that must leave
+  is the soil whose room something else now takes, and old pavement is already
+  taken away in its own item.
 - **Net before you haul or import.** A dig's figure below zero means it is
-  short of soil. Net in this order:
-  1. Add up the figures of all the digs on one line, bulk digs included. A dig
-     counts on the line that holds its digging.
-  2. Then net two lines whose digs share ground (rule 5): the surplus of one
-     fills the shortage of the other. Where there is a choice, the earlier line
-     comes first.
+  short of soil.
+  1. Put the digs in groups, bulk digs included. Digs are in one group if they
+     are on the same line or share ground (rule 5), even only a wedge, directly
+     or through other digs. A dig counts on the line that holds its digging. On
+     the standard list all the trenches count as one line.
+  2. In each group, add up the figures of each line.
+  3. Fill the shortages from the surpluses, the earliest line first on both
+     sides.
 
   What is left over is hauled, and what is still short is imported, each on the
-  line that has it. On the standard list all the trenches count as one line.
-  Never net with an optional line, or with soil that cannot go back (below).
-  FreeBid choice: nobody trucks soil away and buys the same soil back.
+  line that has it. Leave out optional lines and digs whose soil cannot go back
+  (below). FreeBid choice: nobody trucks soil away and buys the same soil back.
 - Imported fill stays in `fill` on a lump-sum line, and the sum gives the
   amount. On the standard list it moves from `backfill` to `imported_fill`.
 - Worked lines (made up): a trench has a pipe zone of 15 m3, new surface layers
@@ -761,10 +771,12 @@ all the way up, with sloped walls too.
   20 m3, and nothing new goes in: 0 − 6 is below zero, so there is no haul, and
   6 m3 of the 20 m3 of fill is imported.
 
-  Worked line (made up), where two pits on two lines share ground: line 1 puts
-  in 4 m3 and takes out an old tank of 9 m3, so it is 9 − 4 = 5 m3 short. Line
-  2 puts in 8 m3, so it has 8 m3 over. Line 1 imports nothing and hauls
-  nothing. Line 2 hauls 8 − 5 = 3 m3 bank, or 3 × 1.25 = 3.7500 m3 loose.
+  Worked line (made up), a chain of three pits on three lines: line 1's pit
+  shares ground with line 2's, and line 2's with line 3's. Line 1 puts in 4 m3
+  and takes out an old tank of 9 m3, so it is 9 − 4 = 5 m3 short. Line 2 puts
+  in 2 m3 and takes out 2 m3, so it is level. Line 3 puts in 8 m3, so it has 8
+  m3 over. They are one group. Nothing is imported, and only line 3 hauls: 8 −
+  5 = 3 m3 bank, or 3 × 1.25 = 3.7500 m3 loose.
 - A bulk dig's haul is the bank volume dug and not put back, less the old
   pavement surface in its ground, by the same rule as for a pit or trench
   (above). That already covers everything put into the ground it shares with a
@@ -779,13 +791,15 @@ all the way up, with sloped walls too.
   common tandem dump body; ask the hauler.
 - **When native material is unsuitable.** If a soils report or a person says
   the dug material cannot go back, all the backfill becomes imported fill, and
-  the haul is all the ground dug (rule 5), less the old pavement surface.
-  FreeBid choice: what is not put back must leave the site, and what replaces
-  it must come in. Worked line, with example t01 (backfill 40.5000 m3, haul
-  33.7500 m3 bank, swell 0.25, 10 m3 trucks): imported fill = 40.5000 m3; haul
-  in bank = 33.7500 + 40.5000 = 74.2500 m3, which is the whole excavation;
-  loose = 74.2500 × 1.25 = 92.8125 m3; truck loads = 92.8125 ÷ 10 = 9.28, so
-  10.
+  the haul is all the ground dug (rule 5), less the old pavement surface. If
+  such a dig shares ground, directly or through other digs, with one whose soil
+  can go back, the haul of them all is unresolved, and so are `backfill` and
+  `imported_fill` on the standard list. FreeBid choice: what is not put back
+  must leave the site, and what replaces it must come in. Worked line, with
+  example t01 (backfill 40.5000 m3, haul 33.7500 m3 bank, swell 0.25, 10 m3
+  trucks): imported fill = 40.5000 m3; haul in bank = 33.7500 + 40.5000 =
+  74.2500 m3, which is the whole excavation; loose = 74.2500 × 1.25 = 92.8125
+  m3; truck loads = 92.8125 ÷ 10 = 9.28, so 10.
 
 ## 8. Rounding
 
@@ -1226,31 +1240,37 @@ These points give the detail:
   spacing². In each direction, count = floor((length − 2 × edge distance) ÷
   spacing) + 1, and never fewer than 1. Where the spacing is given as a maximum
   ("max", "at most", "not more than"), round up: count = ceil((length − 2 ×
-  edge distance) ÷ spacing) + 1. The edge distance is as printed, or worked
-  only from printed figures; where none is printed it is half the spacing,
-  which makes a plain count floor(length ÷ spacing). Reinforcing bars have their
-  own order for it (see **Counting bars at a spacing**, below). Never scale it,
-  even from a view drawn to scale. Where the two ends differ, take off each
-  end's own distance in place of 2 × the edge distance; an end with none
-  printed has half the spacing. Worked line (made up): a line 3.0 m long at 0.4
-  m, with 0.10 m printed at one end only: floor((3.0 − 0.10 − 0.20) ÷ 0.4) +
-  1 = 7 pieces. Pieces along a line use one direction only. Worked line (made
-  up): a face 3.1 × 1.25 m, dowels at 0.3 m both ways, no edge distance drawn:
-  floor(3.1 ÷ 0.3) = 10 and floor(1.25 ÷ 0.3) = 4, so 10 × 4 = 40 dowels.
-  Area ÷ spacing² would give 3.875 ÷ 0.09 = 43.06. FreeBid choice: rows ×
-  columns is how the pieces are set out, and it gives a whole number both runs
-  reach.
-- **A face that is not a rectangle.** Rows run parallel to the face's
-  longest straight edge (if two are equally long, the lower one on the
-  drawing, then the left one). The number of rows is the count above across
-  the face's height, measured square to that edge, and the first row sits
-  one edge distance from that edge, each next row one spacing further. Each
-  row's count is the count above along the face's width on that row's line.
-  Worked line (made up): a trapezoid 1.25 m high, narrowing from 4.25 m to
-  1.75 m, at 0.3 m both ways, no edge distance drawn: 4 rows, at 0.15,
-  0.45, 0.75 and 1.05 m from the 4.25 m edge, where the face is 3.95, 3.35,
-  2.75 and 2.15 m wide; 13 + 11 + 9 + 7 = 40 pieces. Starting from the
-  narrow edge would give 36, which is why the start is fixed.
+  edge distance) ÷ spacing) + 1. The pieces are then set out evenly from the
+  first to the last, so the gap is (length − 2 × edge distance) ÷ (count − 1).
+  The edge distance is as printed, or worked only from printed figures; where
+  none is printed it is half the spacing, which makes a plain count
+  floor(length ÷ spacing). Reinforcing bars have their own order for it (see
+  **Counting bars at a spacing**, below). Never scale it, even from a view
+  drawn to scale. Where the two ends differ, take off each end's own distance
+  in place of 2 × the edge distance; an end with none printed has half the
+  spacing. Worked line (made up): a line 3.0 m long at 0.4 m, with 0.10 m
+  printed at one end only: floor((3.0 − 0.10 − 0.20) ÷ 0.4) + 1 = 7 pieces.
+  Pieces along a line use one direction only. Worked line (made up): a face
+  3.1 × 1.25 m, dowels at 0.3 m both ways, no edge distance drawn: floor(3.1 ÷
+  0.3) = 10 and floor(1.25 ÷ 0.3) = 4, so 10 × 4 = 40 dowels. Area ÷ spacing²
+  would give 3.875 ÷ 0.09 = 43.06. FreeBid choice: rows × columns is how the
+  pieces are set out, and it gives a whole number both runs reach.
+- **A face that is not a rectangle.** Rows run parallel to the face's longest
+  straight edge (if two are equally long, the lower one on the drawing, then
+  the left one). The number of rows is the count above across the face's
+  height, measured square to that edge, and the first row sits one edge
+  distance from that edge, each next row one spacing further, or for a maximum
+  spacing one even gap further. Each row's count is the count above along the
+  face's width on that row's line. Worked line (made up): a trapezoid 1.25 m
+  high, narrowing from 4.25 m to 1.75 m, at 0.3 m both ways, no edge distance
+  drawn: 4 rows, at 0.15, 0.45, 0.75 and 1.05 m from the 4.25 m edge, where the
+  face is 3.95, 3.35, 2.75 and 2.15 m wide; 13 + 11 + 9 + 7 = 40 pieces.
+  Starting from the narrow edge would give 36, which is why the start is fixed.
+  Worked line (made up): the same face at 0.4 m max both ways, with 0.10 m
+  printed at every edge: ceil((1.25 − 2 × 0.10) ÷ 0.4) + 1 = 4 rows, (1.25 −
+  2 × 0.10) ÷ 3 = 0.35 m apart, so at 0.10, 0.45, 0.80 and 1.15 m, where the
+  face is 4.05, 3.35, 2.65 and 1.95 m wide; 11 + 9 + 8 + 6 = 34 pieces. At 0.4
+  m steps the last row would fall off the face.
 - **Rows across an opening.** Where a row line crosses an opening, count
   each solid stretch of that line on its own with the count above, the
   opening's edges acting as the stretch's ends, and add them. A row line
@@ -1407,9 +1427,10 @@ These points give the detail:
   documents (two sheets, or a sheet and the specification), symbols of the same
   kind whose centres are within 1 m of each other on plan, read from the grid
   or the stationing, are the same thing. Match them one to one, the nearest
-  pair first: a symbol matches at most one on another sheet. A specification
-  clause counts here only if it shows work by 13.3's test. The count is built
-  in this order:
+  pair first: a symbol matches at most one on another sheet. If two pairs are
+  equally near, choose the pairing that leaves the fewest things. A
+  specification clause counts here only if it shows work by 13.3's test. The
+  count is built in this order:
   1. every thing a drawing marks for removal is counted;
   2. a specification clause that says remove **all** of a kind in an area
      adds every thing of that kind shown on any drawing there that is not
