@@ -180,7 +180,8 @@ class GroundAndWalls(unittest.TestCase):
 
     def test_walls_when_silent_slope_and_need_no_support(self):
         rule = flat(section("## 4. Sloped walls"))
-        self.assertIn("walls are `sloped` at `slope_h_per_v` 1.0 from the bottom", rule)
+        self.assertIn("walls are `sloped` from the bottom, at the slope found below (1.0 if none is printed)",
+                      rule)
         self.assertIn("split the run where the crossing starts and stops", rule)
         self.assertIn("A pit is one piece: any crossing makes its walls vertical.", rule)
         params = {name: row["value"] for name, row in DEFAULTS["params"].items()}
@@ -450,7 +451,8 @@ class HowFinely(unittest.TestCase):
         """The per-direction count exactly as the rule writes it."""
         times, plus = find(self, r"count = floor\(\(length − (\d+) × edge distance\) ÷ "
                                  r"spacing\) \+ (\d+), and never fewer than 1\.", self.RULE)
-        self.assertIn("where none is drawn it is half the spacing", flat(self.RULE))
+        self.assertIn("The edge distance is as printed, or worked only from printed figures; where "
+                      "none is printed it is half the spacing", flat(self.RULE))
 
         def count(length, spacing, edge=None):
             spacing = Decimal(spacing)
@@ -502,8 +504,10 @@ class HowFinely(unittest.TestCase):
 
     def test_joined_pieces_count_as_one(self):
         rule = flat(self.RULE)
-        self.assertIn("Pieces joined to one another, directly or through other pieces of the "
-                      "same thing, count as one", rule)
+        self.assertIn("the pieces that are joined to one another are one thing, and their number "
+                      "goes in the sum. Pieces that are not joined count one each.", rule)
+        self.assertIn("**Pieces with no mark and no name** that are joined to one another, directly "
+                      "or through other such pieces, are one thing.", rule)
         self.assertIn("`6 bollards at 2 m`: that is 6", rule)
         self.assertIn("this rule wins and the schedule's words go in the sum", rule)
 
