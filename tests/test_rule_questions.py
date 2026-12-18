@@ -956,7 +956,7 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertEqual(four(D(slab) * D(wall) * D(run)), shared)
         self.assertEqual(code, "concrete_slab")
         self.assertIn("runs across the full thickness of every wall it meets", HOW["concrete_slab"])
-        self.assertIn("gives way to every slab it meets", HOW["concrete_wall"])
+        self.assertIn("gives way to every new slab it meets", HOW["concrete_wall"])
 
     def test_repair_worked_line(self):
         steps = numbered(PARTS, "- **What counts as a repair.**")
@@ -1314,6 +1314,78 @@ class SettledChoices(unittest.TestCase):
         for words in self.CHOICES:
             with self.subTest(words=words):
                 self.assertEqual(text.count(words), 1)
+
+
+class NineMoreChoices(unittest.TestCase):
+    """Each deciding sentence stands once, in the rule that uses it. The cases are in the examples file."""
+
+    SENTENCES = (
+        (PARTS, "Old concrete that stays keeps its space: what lies inside a new member's drawn size "
+                "comes off by the 0.05 m3 limit above."),
+        (PARTS, "New cast-in-place concrete that only thickens, lengthens or encases an old member takes "
+                "the code for that kind of member, and any upright member that is not a wall "
+                "counts as a column."),
+        (PARTS, "Any other takes the code of the member it is drawn as, even where it sits in an old one. "
+                "Where new members meet, the space goes in this order:"),
+        (LINES, "measure all that is marked. The words add nothing to it, and take nothing from work the "
+                "documents require elsewhere."),
+        (LINES, 'a note that names only scattered pieces ("repair deteriorated areas" '
+                "inside a hatched bay), leaves the extent unknown, the part is unresolved (13.7)."),
+        (PARTS, "A part is put back where the same element fills it out to the old face again, even if the "
+                "part beside it is left off."),
+        (PARTS, "such a part stays in the repair unless it covers over 1 m2 by itself."),
+        (PARTS, "A drilled-in piece runs to its own end, or to the first coupler at or outside the mouth "
+                "of its hole."),
+        (PARTS, "separate bars side by side in one hole count as drawn or scheduled."),
+        (PARTS, "One length held in a hole at each end, or passing right through, is one piece."),
+        (PARTS, "take off each thing in it that is not repaired, such as an opening, a joint or another "
+                "material, if it covers over 1 m2 there by itself."),
+        (PARTS, "A repair that goes right through counts on one face, the larger if they differ."),
+        (LINES, "each of them holds the work on, or in support of, its own things."),
+        (LINES, "goes whole to the earliest of those it serves. Work for a thing on any other line stays "
+                "out, unless the clause names that thing."),
+        (LINES, "A clause for one line alone comes before a clause for a group, whether it puts the work "
+                "in or leaves it out, and a line's own form words come before a heading."),
+        (PARTS, "is measured each time it is set in place, whether by count, length, area or volume."),
+        (PARTS, "gets no row, unless the form has a line for it, which then measures it each time it is "
+                "taken up."),
+        (OVERLAPS, "Ground the documents show filled, then dug again at a later stage for other work or to "
+                   "take something out, is not shared: it is dug twice, and each dig has its own fill and "
+                   "haul. Under a bulk dig, rule 2 decides instead."),
+        (LINES, "show the same kind of thing at the same place: within 1 m on plan, matched as in 13.5, or "
+                "at the same spot on one structure."),
+        (LINES, "by tag, mark, schedule row or service, as old and new, as put in at different stages "
+                "(temporary and final, say), or with one standing clear above the other."),
+        (LINES, "two such views show one thing if they share a mark, or if they share a name and sizes and "
+                "are not told apart as above, and otherwise two."),
+        (OVERLAPS, "straight through everything set in the line, with nothing taken off."),
+        (OVERLAPS, "Nothing else ends a run: not a matchline, and not a valve, fitting, meter or any other "
+                   "thing set in the line part way along, whatever its length."),
+        (ZONE, "The pipe and any such things on it or in its line fill one space: take it off once."),
+    )
+
+    def test_each_deciding_sentence_stands_once(self):
+        for rule, sentence in self.SENTENCES:
+            with self.subTest(sentence=sentence[:60]):
+                self.assertEqual(flat(rule).count(sentence), 1)
+                self.assertEqual(flat(TEXT).count(sentence), 1)
+
+    def test_the_code_list_gives_way_only_to_new_members(self):
+        self.assertIn("the underside of the new slab it meets, and at the face of a new wall",
+                      HOW["concrete_frame"])
+        self.assertIn("Old concrete that stays keeps its space", HOW["concrete_footing"])
+        self.assertIn("straight through everything set in the line", HOW["pipe"])
+
+    def test_one_filled_space_comes_off_the_bedding_once(self):
+        """A 4 m zone, 0.40 m pipe, and a 1 m long, 0.60 m meter in place of the pipe, by thin slices."""
+        zone, pipe, meter, step = D("3.4"), D("0.40"), D("0.60"), D("0.01")
+        area = {size: D(str(trench_area(size))) for size in (pipe, meter)}
+        filled = sum((area[meter] if D(1) <= step * k < D(2) else area[pipe]) * step for k in range(400))
+        self.assertEqual(four(zone - filled), "2.7403")
+
+
+def trench_area(size):
+    return formula("π × (OD/2)²", OD=size)
 
 
 class TheFileItself(unittest.TestCase):

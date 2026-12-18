@@ -1,5 +1,5 @@
 {
-  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json.",
+  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text, and for nine more (r1 to r9), written from the rulings. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json.",
   "cases": [
     {
       "id": "q1-a",
@@ -3374,6 +3374,3786 @@
         "item_2/topsoil_seeding": "150.0"
       },
       "wrong_why": "Assigned topsoil and seeding to the whole-job line item_2 despite its clause excluding it."
+    },
+    {
+      "id": "r1-a",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Pier foundation'). Drawing S-1 shows a new cast-in-place concrete footing 1.20 m by 1.20 m and 0.50 m deep cast around an existing rectangular concrete pier that stays in place. The part of the existing pier inside the new footing's drawn outline measures 0.30 m by 0.32 m across its full 0.50 m depth.",
+      "ask": "Give the concrete_footing part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_footing": {
+          "quantity": "0.7200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_footing": "1.2 * 1.2 * 0.5"
+      },
+      "wrong": {
+        "item_1/concrete_footing": {
+          "quantity": "0.6720",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_footing": "1.2 * 1.2 * 0.5 - 0.3 * 0.32 * 0.5"
+      },
+      "wrong_why": "Deducted the existing pier even though its volume inside the footing is 0.048 m3, under the 0.05 m3 limit."
+    },
+    {
+      "id": "r1-b",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Pier foundation'). Drawing S-1 shows a new cast-in-place concrete footing 1.20 m by 1.20 m and 0.50 m deep cast around an existing rectangular concrete pier that stays in place. The part of the existing pier inside the new footing's drawn outline measures 0.25 m by 0.40 m across its full 0.50 m depth.",
+      "ask": "Give the concrete_footing part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_footing": {
+          "quantity": "0.7200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_footing": "1.2 * 1.2 * 0.5"
+      },
+      "wrong": {
+        "item_1/concrete_footing": {
+          "quantity": "0.6700",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_footing": "1.2 * 1.2 * 0.5 - 0.25 * 0.4 * 0.5"
+      },
+      "wrong_why": "Deducted the existing pier even though its volume inside the footing is exactly 0.05 m3, which is not over 0.05 m3."
+    },
+    {
+      "id": "r1-c",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Pier foundation'). Drawing S-1 shows a new cast-in-place concrete footing 1.20 m by 1.20 m and 0.50 m deep cast around an existing rectangular concrete pier that stays in place. The part of the existing pier inside the new footing's drawn outline measures 0.26 m by 0.40 m across its full 0.50 m depth.",
+      "ask": "Give the concrete_footing part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_footing": {
+          "quantity": "0.6680",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_footing": "1.2 * 1.2 * 0.5 - 0.26 * 0.4 * 0.5"
+      },
+      "wrong": {
+        "item_1/concrete_footing": {
+          "quantity": "0.7200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_footing": "1.2 * 1.2 * 0.5"
+      },
+      "wrong_why": "Let the new footing keep its full drawn size instead of deducting the 0.052 m3 of existing concrete pier staying inside it."
+    },
+    {
+      "id": "r1-e",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Concrete additions'). Drawing S-3 shows two separate new cast-in-place members against existing concrete that stays in place: (1) a new concrete wall 8.00 m long and 0.35 m thick whose drawn elevation runs from el. 0.00 m to el. 2.50 m over an existing concrete footing whose top is at el. 0.25 m (so the lower 0.25 m of the wall's drawn height overlaps the existing footing); and (2) a new underpinning concrete footing 6.00 m long, 1.20 m wide and 0.60 m deep (el. 0.00 m to el. 0.60 m) cast beneath and around the bottom 0.20 m of a separate existing 0.40 m thick concrete wall whose underside sits at el. 0.40 m.",
+      "ask": "Give the concrete_wall and concrete_footing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {
+          "quantity": "6.3000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "3.8400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_wall": "8.0 * 0.35 * 2.5 - 8.0 * 0.35 * 0.25",
+        "item_1/concrete_footing": "6.0 * 1.2 * 0.6 - 6.0 * 0.4 * 0.2"
+      },
+      "wrong": {
+        "item_1/concrete_wall": {
+          "quantity": "6.3000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "4.3200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_wall": "8.0 * 0.35 * 2.5 - 8.0 * 0.35 * 0.25",
+        "item_1/concrete_footing": "6.0 * 1.2 * 0.6"
+      },
+      "wrong_why": "Applied the new-on-new footing priority so the new footing kept the existing wall's space instead of deducting it."
+    },
+    {
+      "id": "r1-f",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Concrete strengthening'). Drawing S-4 shows three separate cast-in-place additions: (1) an existing 0.40 m by 0.40 m concrete column, 3.00 m high, thickened all round with new concrete to 0.70 m by 0.70 m over its full 3.00 m height; (2) a separate existing concrete retaining wall 0.35 m thick and 2.40 m high lengthened at its free end by 4.00 m of new concrete of the same 0.35 m by 2.40 m section (abutting the old end face with no overlap); and (3) a new cast-in-place concrete pier 0.60 m by 0.60 m and 2.00 m high cast around an existing vertical hollow square steel post (0.20 m by 0.20 m outside, 10 mm steel wall thickness, running through the full 2.00 m height) that remains in place.",
+      "ask": "Give the concrete_frame and concrete_wall part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_frame": {
+          "quantity": "1.6300",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "3.3600",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_frame": "(0.7 * 0.7 * 3.0 - 0.4 * 0.4 * 3.0) + (0.6 * 0.6 * 2.0 - 0.2 * 0.2 * 2.0)",
+        "item_1/concrete_wall": "4.0 * 0.35 * 2.4"
+      },
+      "wrong": {
+        "item_1/concrete_frame": {
+          "quantity": "2.1900",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "3.3600",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_frame": "0.7 * 0.7 * 3.0 + 0.6 * 0.6 * 2.0",
+        "item_1/concrete_wall": "4.0 * 0.35 * 2.4"
+      },
+      "wrong_why": "Measured gross outside volumes without deducting the staying old concrete column (0.48 m3) and hollow steel post (0.08 m3 outside volume)."
+    },
+    {
+      "id": "r1-g",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Corner deck and wall'). Drawing S-5 shows three members meeting at one corner: (1) an existing concrete wall that stays in place along y = 0.00 m to 0.40 m, x = 0.00 m to 5.00 m, height z = 0.00 m to 3.00 m; (2) a new cast-in-place concrete wall drawn along x = 0.00 m to 0.30 m, y = 0.00 m to 4.00 m, height z = 0.00 m to 3.00 m; and (3) a new cast-in-place concrete slab 0.25 m thick (z = 2.75 m to 3.00 m) drawn over x = 0.00 m to 5.00 m and y = 0.00 m to 4.00 m. No joint is labelled between the new slab and the new wall.",
+      "ask": "Give the concrete_slab and concrete_wall part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_slab": {
+          "quantity": "4.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "2.9700",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_slab": "5.0 * 4.0 * 0.25 - 5.0 * 0.4 * 0.25",
+        "item_1/concrete_wall": "0.3 * (4.0 - 0.4) * (3.0 - 0.25)"
+      },
+      "wrong": {
+        "item_1/concrete_slab": {
+          "quantity": "5.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "2.9700",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_slab": "5.0 * 4.0 * 0.25",
+        "item_1/concrete_wall": "0.3 * (4.0 - 0.4) * (3.0 - 0.25)"
+      },
+      "wrong_why": "Let the new slab keep the existing wall's space at the top while only deducting the existing wall from the new wall."
+    },
+    {
+      "id": "r1-h",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Concrete additions'). Drawing S-6 shows two separate cast-in-place works: (1) a 0.15 m thick cast-in-place concrete thickening layer poured onto the full 8.00 m by 3.00 m face of an existing 0.20 m thick precast concrete wall panel (final overall thickness 0.35 m); and (2) a cast-in-place concrete encasement 0.60 m by 0.60 m and 2.00 m high (not called a pier, column, footing, wall or slab) poured around an existing vertical hollow square steel post (0.20 m by 0.20 m outside, 10 mm steel wall thickness, running the full 2.00 m height) that remains in place.",
+      "ask": "Give the concrete_wall, concrete_frame, installed_unit and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {
+          "quantity": "3.6000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "0.6400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_wall": "8.0 * 3.0 * (0.35 - 0.20)",
+        "item_1/concrete_frame": "0.6 * 0.6 * 2.0 - 0.2 * 0.2 * 2.0"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/open": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1",
+        "item_1/open": "1"
+      },
+      "wrong_why": "Put cast-in-place thickening of an old precast wall panel into installed_unit and unnamed concrete encasement around a steel post into open instead of concrete_wall and concrete_frame."
+    },
+    {
+      "id": "r1-i",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall extensions'). Drawing S-7 shows an existing cast-in-place concrete retaining wall (0.35 m thick, 2.40 m high) lengthened at its west end by one new precast concrete wall panel (4.00 m long, 0.35 m thick, 2.40 m high) and lengthened at its east end by a 4.00 m long cast-in-place concrete pour of the same 0.35 m by 2.40 m section (both abutting cleanly with no overlap).",
+      "ask": "Give the concrete_wall and installed_unit part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {
+          "quantity": "3.3600",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_wall": "4.0 * 0.35 * 2.4",
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/concrete_wall": {
+          "quantity": "6.7200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_wall": "2 * (4.0 * 0.35 * 2.4)"
+      },
+      "wrong_why": "Put the precast wall panel lengthening the old wall into concrete_wall instead of installed_unit."
+    },
+    {
+      "id": "r1-k",
+      "question": "r1",
+      "rulings": [
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Playground bollard sleeves'). Drawing L-4 shows 2 identical square cast-in-place concrete protective sleeves (not called piers, columns, footings, walls or slabs), each 0.48 m by 0.48 m and 1.40 m high, poured around 2 existing upright 0.22 m by 0.22 m square precast concrete light bollards that stay in place through the full 1.40 m height of each sleeve.",
+      "ask": "Give the concrete_frame and installed_unit part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_frame": {
+          "quantity": "0.5096",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_frame": "2 * (0.48 * 0.48 * 1.4 - 0.22 * 0.22 * 1.4)"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "2"
+      },
+      "wrong_why": "Put the cast-in-place encasements under the precast bollards' own code (installed_unit) instead of treating an upright member that is not a wall as a column (concrete_frame, net of each existing bollard's 0.0678 m3 volume)."
+    },
+    {
+      "id": "r2-a",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site and wall work'). Drawing C-1 shows three explicitly marked areas: (1) a hatched 12.0 m by 5.0 m area of existing asphalt pavement labelled 'Remove pavement as needed'; (2) a drawn 5.0 m by 2.4 m concrete repair outline on an existing wall face (with no openings inside it) labelled 'Partial-depth concrete repair where required, 0.10 m deep'; and (3) a 14.0 m by 4.0 m hatched area of new riprap 0.50 m thick drawn to limit lines and labelled 'Place riprap as directed'.",
+      "ask": "Give the removal_pavement, repair_concrete and riprap part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_pavement": {
+          "quantity": "60.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/repair_concrete": {
+          "quantity": "12.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/riprap": {
+          "quantity": "28.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_pavement": "12.0 * 5.0",
+        "item_1/repair_concrete": "5.0 * 2.4",
+        "item_1/riprap": "14.0 * 4.0 * 0.5"
+      },
+      "wrong": {
+        "item_1/removal_pavement": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        },
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        },
+        "item_1/riprap": {
+          "quantity": null,
+          "unit": "m3",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Marked all three parts unresolved because of 'as needed', 'where required' and 'as directed' instead of measuring all marked work."
+    },
+    {
+      "id": "r2-b",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Garden wall patching'). Drawing L-2 shows an existing concrete garden wall 22.0 m long by 1.80 m high with a leader arrow pointing to the front face reading 'Repair damaged concrete as needed'. No repair outline, hatching, percentage share or repair dimensions are shown anywhere in the documents.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "39.6000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "22.0 * 1.8"
+      },
+      "wrong_why": "Measured the full garden wall face from a leader arrow that gave no repair extent instead of marking repair_concrete unresolved."
+    },
+    {
+      "id": "r2-c",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Deck patching'). Drawing S-2 shows a 6.0 m by 3.0 m hatched concrete repair outline on an existing deck (with no openings inside it) labelled 'Repair hatched area (0.08 m deep) and extend further as needed'.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "6.0 * 3.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Marked the repair unresolved because of 'extend further as needed' instead of measuring all that is marked and nothing beyond it."
+    },
+    {
+      "id": "r2-d",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "4",
+        "5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Farm lane drain'). Drawing C-14 shows a 14.0 m unpaved trench between open ends along a farm lane for a 200 mm OD drain pipe at 0.85 m outside invert depth. Notes beside the drawn trench read 'Timber shoring as required' and 'Excavate rock if encountered'. No borehole log or site record shows any rock. No trench width, side clearance, bedding, cover or slope is printed.",
+      "ask": "Give the excavation_trench, excavation_support and rock_extra part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {
+          "quantity": "11.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_trench": "0.8 * 1.0 * 14.0"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {
+          "quantity": "11.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_support": {
+          "quantity": "14.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/rock_extra": {
+          "quantity": null,
+          "unit": "m3",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "0.8 * 1.0 * 14.0",
+        "item_1/excavation_support": "14.0"
+      },
+      "wrong_why": "Added support on a 1.00 m deep trench and created rock_extra with no rock record instead of letting rule 4 and the rock-record rule decide."
+    },
+    {
+      "id": "r2-e",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3"
+      ],
+      "facts": "Printed form has two unit-price lines: item_1 ('Pavement removal, as directed', printed unit 'm2') and item_2 ('Riprap placement, if encountered', printed unit 'm3'). Drawing C-3 shows a 15.0 m by 4.0 m hatched area of existing asphalt labelled 'Remove pavement as directed'. No drawing or note shows any riprap anywhere on the job.",
+      "ask": "Give the line rows for item_1 and item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": "60.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "0.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1": "15.0 * 4.0",
+        "item_2": "0"
+      },
+      "wrong": {
+        "item_1": {
+          "quantity": "0.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "0.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "0",
+        "item_2": "0"
+      },
+      "wrong_why": "Treated 'as directed' on unit-price item_1 as zero even though the drawing explicitly marks a 60 m2 removal area."
+    },
+    {
+      "id": "r2-f",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Sign removals'). Existing Conditions Plan C-1 shows 6 existing stop signs in Area A. Demolition Plan C-2 marks 2 of those 6 signs with the note 'Remove as needed'. Specification Section 02 41 00 states: 'Remove all existing stop signs in Area A.'",
+      "ask": "Give the removal_other part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {
+          "quantity": "6.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_other": "2 + 4"
+      },
+      "wrong": {
+        "item_1/removal_other": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_other": "2"
+      },
+      "wrong_why": "Let the 'as needed' note beside 2 marked signs cut down the specification's 'remove all' requirement for Area A."
+    },
+    {
+      "id": "r2-g",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site removals'). Demolition Plan C-3 shows one existing freestanding stop sign with a leader arrow pointing to it reading 'Remove sign as needed'. No box or hatching is drawn around it.",
+      "ask": "Give the removal_other part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_other": "1"
+      },
+      "wrong": {
+        "item_1/removal_other": {
+          "quantity": null,
+          "unit": "each",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Marked an arrow-pointed sign removal unresolved instead of recognizing that an arrow marks the whole thing to remove."
+    },
+    {
+      "id": "r2-h",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "13.7"
+      ],
+      "facts": "Printed form has one unit-price line item_1 ('Concrete wall repair, as directed', printed unit 'm2'). Drawing S-1 shows an existing concrete wall 12.0 m long by 3.0 m high with a leader arrow pointing to the wall face reading 'Repair wall as directed'. No repair outline, hatching, share or repair dimensions are shown anywhere in the documents.",
+      "ask": "Give the line row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1": {
+          "quantity": "0.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "0"
+      },
+      "wrong_why": "Wrote 0.0000 on a unit-price line even though the drawing points to a wall for repair without giving the extent."
+    },
+    {
+      "id": "r2-i",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Basement wall rehabilitation'). Drawing A-11 hatches the entire 16.0 m by 2.4 m interior face of an existing concrete basement wall and labels it 'Repair deteriorated areas as needed'. No individual patch outlines, percentage share or repair area is given anywhere in the documents.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "38.4000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "16.0 * 2.4"
+      },
+      "wrong_why": "Measured the full 38.4 m2 hatched basement wall bay instead of marking repair_concrete unresolved because 'Repair deteriorated areas as needed' leaves the extent of scattered patches unknown."
+    },
+    {
+      "id": "r2-j",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('School yard water service'). General Notes on Sheet G-3 state 'Repair deteriorated concrete curbs as required', with no concrete curb or repair marked on any drawing. Profile C-19 shows a 15.0 m unpaved vertical-wall shored trench between open ends across the school yard for a 150 mm OD water pipe at 1.45 m outside invert depth (no width, clearance, bedding or cover printed), with a dashed profile line 0.40 m above the trench bottom along the full 15.0 m labelled 'Assumed rock — break and remove if encountered'. No borehole log or site record of rock exists.",
+      "ask": "Give the excavation_trench, repair_concrete and rock_extra part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {
+          "quantity": "18.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_trench": "0.75 * 1.6 * 15.0"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {
+          "quantity": "18.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        },
+        "item_1/rock_extra": {
+          "quantity": "4.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "0.75 * 1.6 * 15.0",
+        "item_1/rock_extra": "0.75 * 0.4 * 15.0"
+      },
+      "wrong_why": "Created unresolved repair_concrete from an unmarked general note and measured rock_extra from an assumed rock line without a borehole log or site record."
+    },
+    {
+      "id": "r2-k",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Abutment rehabilitation'). Drawing S-10 hatches a 20.0 m by 2.0 m bay of an existing concrete abutment face and labels it 'Repair deteriorated areas as directed'. No individual patch outlines, percentage share or repair area is given anywhere in the documents.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "40.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "20.0 * 2.0"
+      },
+      "wrong_why": "Measured the entire hatched abutment bay as repair_concrete instead of marking it unresolved because 'Repair deteriorated areas as directed' names only scattered pieces of unknown extent inside the bay."
+    },
+    {
+      "id": "r2-l",
+      "question": "r2",
+      "rulings": [
+        "r2",
+        "13.3",
+        "13.7"
+      ],
+      "facts": "Printed form has one unit-price line item_1 ('Concrete deck repair', printed unit 'm2'). Drawing S-11 hatches an 18.0 m by 2.5 m bay of an existing concrete deck and labels it 'Repair deteriorated areas'. No individual patch outlines, percentage share or repair area is given anywhere in the documents.",
+      "ask": "Give the line row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1": {
+          "quantity": "45.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "18.0 * 2.5"
+      },
+      "wrong_why": "Measured the full hatched deck bay instead of marking item_1 unresolved because 'Repair deteriorated areas' inside a hatched bay leaves the repair extent unknown."
+    },
+    {
+      "id": "r3-b",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall modification'). Drawing S-2 shows an elevation of an existing 0.40 m thick concrete wall. A 2.00 m wide by 1.50 m high rectangular opening is cut through the wall; the surrounding part of the cutout is then cast back to the old wall faces with new wall concrete, leaving a smaller rectangular opening 0.90 m wide by 1.00 m high.",
+      "ask": "Give the repair_concrete and removal_concrete part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "3.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "2.0 * 1.5"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "2.1000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.3600",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "2.0 * 1.5 - 0.9 * 1.0",
+        "item_1/removal_concrete": "0.9 * 1.0 * 0.4"
+      },
+      "wrong_why": "Split out the 0.90 m2 part left open into removal_concrete even though it is not over 1 m2 and stays in repair_concrete."
+    },
+    {
+      "id": "r3-c",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall modification'). Drawing S-2 shows an elevation of an existing 0.40 m thick concrete wall. A 2.00 m wide by 1.50 m high rectangular opening is cut through the wall; the surrounding part of the cutout is then cast back to the old wall faces with new wall concrete, leaving a smaller rectangular opening 1.10 m wide by 1.00 m high.",
+      "ask": "Give the repair_concrete and removal_concrete part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "1.9000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.4400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "2.0 * 1.5 - 1.1 * 1.0",
+        "item_1/removal_concrete": "1.1 * 1.0 * 0.4"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "3.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "2.0 * 1.5"
+      },
+      "wrong_why": "Left the 1.10 m2 open part inside repair_concrete instead of measuring it as removal_concrete because it covers over 1 m2."
+    },
+    {
+      "id": "r3-d",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wing wall tie-in'). Drawing S-3 shows an existing 0.40 m thick cast-in-place concrete retaining wall 3.00 m high. A full-thickness vertical notch 0.30 m wide by 3.00 m high is cut through the old wall, and a new perpendicular cast-in-place concrete wing wall 5.00 m long overall (passing through the 0.40 m notch), 0.30 m thick and 3.00 m high is poured through it.",
+      "ask": "Give the removal_concrete, repair_concrete and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_concrete": {
+          "quantity": "0.3600",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "4.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_concrete": "0.3 * 3.0 * 0.4",
+        "item_1/concrete_wall": "5.0 * 0.3 * 3.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "0.9000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "4.1400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "0.3 * 3.0",
+        "item_1/concrete_wall": "(5.0 - 0.4) * 0.3 * 3.0"
+      },
+      "wrong_why": "Treated the notch filled by a different wall as repair_concrete because both walls share the code concrete_wall."
+    },
+    {
+      "id": "r3-e",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "r1",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Equipment foundation'). Drawing S-4 shows an existing 0.20 m thick concrete slab on grade. A 3.00 m by 2.00 m opening is saw-cut and removed through the full 0.20 m thickness of the slab on grade, and a new cast-in-place concrete footing 3.00 m by 2.00 m and 0.60 m deep is poured in that opening with its top flush with the surrounding slab.",
+      "ask": "Give the removal_pavement, removal_concrete, concrete_footing and concrete_slab part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_pavement": {
+          "quantity": "6.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "3.6000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_pavement": "3.0 * 2.0",
+        "item_1/concrete_footing": "3.0 * 2.0 * 0.6"
+      },
+      "wrong": {
+        "item_1/removal_pavement": {
+          "quantity": "6.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "3.6000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_pavement": "3.0 * 2.0",
+        "item_1/concrete_slab": "3.0 * 2.0 * 0.6"
+      },
+      "wrong_why": "Coded the new concrete footing poured in a cut-out slab on grade as concrete_slab instead of concrete_footing."
+    },
+    {
+      "id": "r3-g",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Garden wall end shortening'). Drawing L-5 shows a single continuous existing 0.28 m thick cast-in-place concrete garden wall 9.00 m long and 2.00 m high (no expansion or isolation joints). The last 2.50 m of the wall's length (x = 6.50 m to 9.00 m, full 2.00 m height) is demolished; 1.60 m of that length (x = 6.50 m to 8.10 m, full 2.00 m height) is recast back to the old front and back wall faces, while the outer 0.90 m strip beside it (x = 8.10 m to 9.00 m, full 2.00 m height) is permanently left off so the garden wall now ends 0.90 m shorter.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "3.2000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.5040",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "1.6 * 2.0",
+        "item_1/removal_concrete": "0.9 * 2.0 * 0.28"
+      },
+      "wrong": {
+        "item_1/removal_concrete": {
+          "quantity": "1.4000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "0.8960",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_concrete": "2.5 * 2.0 * 0.28",
+        "item_1/concrete_wall": "1.6 * 2.0 * 0.28"
+      },
+      "wrong_why": "Treated the whole cut-back as removal_concrete and new concrete_wall instead of measuring the recast band as repair_concrete and the 1.80 m2 left-off end strip as removal_concrete."
+    },
+    {
+      "id": "r3-h",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Planter wall end trim'). Drawing L-6 shows a single continuous existing 0.25 m thick cast-in-place concrete playground planter wall 6.00 m long and 1.20 m high (no expansion or isolation joints). The last 2.10 m of the wall's length (x = 3.90 m to 6.00 m, full 1.20 m height) is demolished; 1.40 m of that length (x = 3.90 m to 5.30 m, full 1.20 m height) is recast back to the old front and back wall faces, while the outer 0.70 m strip beside it (x = 5.30 m to 6.00 m, full 1.20 m height) is permanently left off so the planter wall ends 0.70 m shorter.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "2.5200",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "2.1 * 1.2"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "1.6800",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.2100",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "1.4 * 1.2",
+        "item_1/removal_concrete": "0.7 * 1.2 * 0.25"
+      },
+      "wrong_why": "Split the 0.84 m2 left-off end strip into removal_concrete even though it is not over 1 m2 and stays in repair_concrete."
+    },
+    {
+      "id": "r3-i",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall modification'). Drawing S-8 shows an existing 0.40 m thick concrete wall where a 3.00 m wide by 2.00 m high rectangular opening is cut through the wall and then cast back to the old wall faces except for two separate rectangular openings left open, each 0.75 m wide by 1.00 m high.",
+      "ask": "Give the repair_concrete and removal_concrete part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "6.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "3.0 * 2.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "4.5000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.6000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "3.0 * 2.0 - 2 * (0.75 * 1.0)",
+        "item_1/removal_concrete": "2 * (0.75 * 1.0 * 0.4)"
+      },
+      "wrong_why": "Added the two 0.75 m2 openings together to exceed 1 m2 instead of testing each opening by itself."
+    },
+    {
+      "id": "r3-j",
+      "question": "r3",
+      "rulings": [
+        "r3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Warehouse floor pan recess'). Drawing A-14 shows an existing 0.35 m thick suspended cast-in-place concrete warehouse floor slab (over a basement). A 5.00 m by 1.60 m rectangular area on the top face is chipped 0.15 m deep, and new cast-in-place slab concrete 0.09 m thick is poured across the whole 5.00 m by 1.60 m area, stopping 0.06 m short of the old top face to leave a recessed drain pan.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_slab part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_concrete": {
+          "quantity": "1.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "0.7200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_concrete": "5.0 * 1.6 * 0.15",
+        "item_1/concrete_slab": "5.0 * 1.6 * 0.09"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "8.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "5.0 * 1.6"
+      },
+      "wrong_why": "Measured concrete that stops 0.06 m short of the old slab face across the whole recess as repair_concrete instead of removal_concrete and concrete_slab."
+    },
+    {
+      "id": "r4-a",
+      "question": "r4",
+      "rulings": [
+        "r4",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall starter dowels'). Drawing S-1 shows 10 drilled-in 20M dowels (0.90 m long each, grouted into holes drilled in an existing concrete footing), each lapped 0.80 m with a straight 20M vertical wall bar (2.50 m full length each, 2.355 kg/m) cast into a new concrete wall.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "10.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "58.8750",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "10",
+        "item_1/reinforcing": "10 * 2.5 * 2.355"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "10.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "40.0350",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "10",
+        "item_1/reinforcing": "10 * (2.5 - 0.8) * 2.355"
+      },
+      "wrong_why": "Subtracted the 0.80 m lap with the drilled dowel from the wall bar instead of weighing the wall bar at its full length."
+    },
+    {
+      "id": "r4-b",
+      "question": "r4",
+      "rulings": [
+        "r4",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Slab dowels'). Drawing S-2 shows 8 drilled-in 20M dowels (0.40 m embedment in an existing concrete wall), each ending at a threaded coupler sitting just outside the drilled hole at the wall face, with a straight 20M bar (3.00 m full length each, 2.355 kg/m) screwed into the coupler and cast into a new concrete slab.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "56.5200",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "8",
+        "item_1/reinforcing": "8 * 3.0 * 2.355"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "8"
+      },
+      "wrong_why": "Included the coupled 3.00 m slab bars inside anchors_dowels instead of ending the drilled piece at the coupler outside the hole."
+    },
+    {
+      "id": "r4-c",
+      "question": "r4",
+      "rulings": [
+        "r4",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Rock anchors'). Drawing S-3 shows 6 deep rock anchors, each made of two 25M bar lengths (3.00 m + 3.00 m, 3.925 kg/m) joined by a threaded coupler located 2.00 m deep inside a single 5.50 m hole drilled into bedrock. The outer bar projects 0.50 m above rock with no coupler outside the hole.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "6.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "6"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "6.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "70.6500",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "6",
+        "item_1/reinforcing": "6 * 3.0 * 3.925"
+      },
+      "wrong_why": "Split the anchor at a coupler inside the hole and weighed the upper bar length as reinforcing."
+    },
+    {
+      "id": "r4-f",
+      "question": "r4",
+      "rulings": [
+        "r4",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Flush-coupler dowels'). Drawing S-6 shows 8 drilled-in 20M dowel-bar splicers embedded 0.40 m into holes drilled in an existing concrete wall, each with its female threaded coupler set flush with the concrete face in the mouth of the drilled hole, and a straight 20M bar (3.00 m full length each, 2.355 kg/m) screwed into the coupler and cast into a new concrete slab.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "56.5200",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "8",
+        "item_1/reinforcing": "8 * 3.0 * 2.355"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "8"
+      },
+      "wrong_why": "Treated a coupler set flush at the mouth of the drilled hole as inside the hole and omitted reinforcing for the 3.00 m bars screwed into it."
+    },
+    {
+      "id": "r4-g",
+      "question": "r4",
+      "rulings": [
+        "r4",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Paired abutment dowels'). Drawing S-7 shows 10 oversized holes drilled into an existing concrete abutment, with two separate parallel 15M dowels (0.80 m long each, 1.570 kg/m, not coupled) grouted side by side into every hole.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "20.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "10 * 2"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "10.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "10"
+      },
+      "wrong_why": "Counted one anchor per drilled hole instead of counting two separate bars grouted side by side in each hole."
+    },
+    {
+      "id": "r4-h",
+      "question": "r4",
+      "rulings": [
+        "r4",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Hanger anchor rods'). Drawing S-8 shows 4 drilled-in 20 mm threaded anchor studs set in holes drilled into an existing concrete soffit, each ending at a coupling nut at the soffit face, with a 1.50 m long 20 mm steel threaded extension rod (printed mass 2.466 kg/m, supporting existing pipe hangers and not cast in concrete) screwed into each coupling nut.",
+      "ask": "Give the anchors_dowels and steel part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/steel": {
+          "quantity": "0.0148",
+          "unit": "t",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "4",
+        "item_1/steel": "4 * 1.5 * 2.466 / 1000"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "4 + 4"
+      },
+      "wrong_why": "Counted the coupled steel extension rods in anchors_dowels instead of putting them under their own code (steel)."
+    },
+    {
+      "id": "r5-a",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall concrete repair'). Drawing S-1 shows a 6.00 m by 3.00 m drawn concrete repair outline on an existing wall face (no repair area printed). Inside the outline sits one rectangular opening 0.95 m by 1.00 m that is not repaired.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "6.0 * 3.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "17.0500",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.0 * 3.0 - 0.95 * 1.0"
+      },
+      "wrong_why": "Deducted a 0.95 m2 opening even though it is under the 1 m2 limit."
+    },
+    {
+      "id": "r5-b",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall concrete repair'). Drawing S-1 shows a 6.00 m by 3.00 m drawn concrete repair outline on an existing wall face (no repair area printed). Inside the outline sits one rectangular opening 1.00 m by 1.00 m that is not repaired.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "6.0 * 3.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "17.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.0 * 3.0 - 1.0 * 1.0"
+      },
+      "wrong_why": "Deducted an opening of exactly 1.00 m2, which is not over 1 m2."
+    },
+    {
+      "id": "r5-c",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall concrete repair'). Drawing S-1 shows a 6.00 m by 3.00 m drawn concrete repair outline on an existing wall face (no repair area printed). Inside the outline sits one rectangular opening 1.05 m by 1.00 m that is not repaired.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "16.9500",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "6.0 * 3.0 - 1.05 * 1.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.0 * 3.0"
+      },
+      "wrong_why": "Failed to deduct a 1.05 m2 opening that covers over 1 m2 inside the repair outline."
+    },
+    {
+      "id": "r5-d",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall concrete repair'). Drawing S-2 shows a 6.00 m by 3.00 m drawn concrete repair outline on an existing wall face (no repair area printed). Three openings are not repaired: two separate 0.75 m by 0.80 m (0.60 m2 each) openings lying wholly inside the outline, and one 2.00 m by 1.00 m doorway straddling the outline edge so that 0.80 m by 1.00 m (0.80 m2) lies inside the outline and 1.20 m by 1.00 m lies outside it.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "6.0 * 3.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "16.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.0 * 3.0 - 2 * (0.75 * 0.8) - 0.8 * 1.0"
+      },
+      "wrong_why": "Summed two 0.60 m2 openings and tested the straddling doorway by its full 2.00 m2 area instead of testing each opening's own area inside the outline."
+    },
+    {
+      "id": "r5-e",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall concrete repair'). Drawing S-3 shows a 6.00 m by 3.00 m drawn concrete repair outline on an existing wall face (no repair area printed). Three areas wholly inside the outline are not repaired: an existing expansion joint 0.10 m wide by 3.00 m high (0.30 m2), an existing embedded steel bearing plate 1.50 m by 1.00 m (1.50 m2), and a rectangular patch of sound concrete 2.00 m by 1.00 m (2.00 m2) marked 'SOUND CONCRETE - LEAVE'.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "14.5000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "6.0 * 3.0 - 1.5 * 1.0 - 2.0 * 1.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.0 * 3.0"
+      },
+      "wrong_why": "Failed to deduct the 1.50 m2 steel plate and 2.00 m2 sound concrete island because neither is a hollow opening."
+    },
+    {
+      "id": "r5-f",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall concrete repair'). The repair schedule on Sheet S-4 prints 'Repair R-1: area 18.0 m2, depth 0.10 m'. Beside the schedule, the elevation of R-1 shows a 6.00 m by 3.00 m rectangular outline containing a 1.50 m by 1.50 m opening (2.25 m2) that is not repaired.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "18.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "15.7500",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "18.0 - 1.5 * 1.5"
+      },
+      "wrong_why": "Deducted the 2.25 m2 opening from a repair area explicitly printed in the schedule."
+    },
+    {
+      "id": "r5-g",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('South wall rehabilitation'). Drawing S-5 shows an existing south concrete wall face 10.00 m long by 4.00 m high containing one 2.00 m wide by 2.50 m high doorway (5.00 m2). No repair outline or area is printed; a note reads 'Repair 25% of south wall face, 0.10 m deep'.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "8.7500",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "0.25 * (10.0 * 4.0 - 2.0 * 2.5)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "10.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "0.25 * (10.0 * 4.0)"
+      },
+      "wrong_why": "Took 25% of the gross wall area without deducting the 5.00 m2 doorway from the wall surface first."
+    },
+    {
+      "id": "r5-h",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall concrete repair'). Drawing S-6 shows a 6.00 m by 3.00 m drawn concrete repair outline on an existing wall face (no repair area printed). Wholly inside the outline sit two separate rectangular openings, each 0.75 m wide by 1.00 m high, that are not repaired.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "6.0 * 3.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "16.5000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.0 * 3.0 - 2 * (0.75 * 1.0)"
+      },
+      "wrong_why": "Summed the two 0.75 m2 openings to 1.50 m2 and deducted them even though neither exceeds 1 m2 by itself."
+    },
+    {
+      "id": "r5-i",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Through-wall repair'). Drawing S-7 shows a full-depth concrete repair patch 4.00 m long by 2.00 m high passing completely through a freestanding 0.35 m thick existing concrete wall, with both the north elevation and south elevation of the patch drawn and hatched (no openings inside, no repair area printed).",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "8.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "4.0 * 2.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "16.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "2 * 4.0 * 2.0"
+      },
+      "wrong_why": "Counted both exposed faces of a full-depth through-wall repair instead of counting one face."
+    },
+    {
+      "id": "r5-j",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('South wall rehabilitation'). Drawing S-8 shows an existing south concrete wall face 10.00 m long by 4.00 m high containing one 2.00 m wide by 2.50 m high doorway. A note on the drawing prints: 'South wall total face area: 40.0 m2. Repair 25% of south wall face, 0.10 m deep.' No repair area is printed.",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "8.7500",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "0.25 * (10.0 * 4.0 - 2.0 * 2.5)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "10.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "0.25 * 40.0"
+      },
+      "wrong_why": "Treated the printed whole-wall face area (40.0 m2) as standing as-is instead of deducting the 5.00 m2 doorway before taking 25%."
+    },
+    {
+      "id": "r5-k",
+      "question": "r5",
+      "rulings": [
+        "r5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Through-wall repair'). Drawing S-9 shows a full-depth concrete repair patch passing completely through a freestanding 0.40 m thick existing concrete wall, 2.00 m high, tapering through the wall thickness so that it is 1.50 m wide on the front face and 1.20 m wide on the back face (no openings inside, no repair area printed).",
+      "ask": "Give the repair_concrete part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "3.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "1.5 * 2.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "2.7000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "(1.5 + 1.2) / 2 * 2.0"
+      },
+      "wrong_why": "Averaged the front and back faces instead of counting the larger face (1.50 m by 2.00 m)."
+    },
+    {
+      "id": "r6-a",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lump-sum lines: item_1 ('Valve chamber A'), item_2 ('Pump chamber B') and item_3 ('Meter chamber C'). Specification Section 01 22 00 states: 'Items 1 to 3 include excavation.' Drawing C-1 shows three separate vertical-wall shored pits in flat unpaved ground, each sitting directly on bedrock (no bedding, no clearance printed): chamber A has a 2.00 m by 2.00 m base 2.00 m deep; chamber B has a 3.00 m by 2.00 m base 2.00 m deep; chamber C has a 2.50 m by 2.50 m base 1.50 m deep.",
+      "ask": "Give the excavation_structure part rows across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {
+          "quantity": "13.5200",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_2/excavation_structure": {
+          "quantity": "18.7200",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_3/excavation_structure": {
+          "quantity": "14.4150",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_structure": "(2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0",
+        "item_2/excavation_structure": "(3.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0",
+        "item_3/excavation_structure": "(2.5 + 2 * 0.3) * (2.5 + 2 * 0.3) * 1.5"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {
+          "quantity": "46.6550",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "(2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0 + (3.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0 + (2.5 + 2 * 0.3) * (2.5 + 2 * 0.3) * 1.5"
+      },
+      "wrong_why": "Put all three pits on earliest line item_1 instead of assigning each pit to the line in the group that holds its chamber."
+    },
+    {
+      "id": "r6-b",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lump-sum lines: item_1 ('Valve chamber A'), item_2 ('Pump chamber B') and item_3 ('Meter chamber C'). Specification Section 01 22 00 states: 'Items 1 to 3 include excavation and whole-site erosion and sediment control.' Drawing C-2 shows: (1) a single 10.0 m by 6.0 m by 2.0 m vertical-sided bulk excavation serving both chamber A (item_1) and chamber B (item_2), with both chambers bearing directly on bedrock at the bulk-dig bottom (no pits below formation); (2) a separate vertical-wall shored pit for chamber C (item_3, 2.00 m by 2.00 m base, 2.00 m deep, bedrock directly below, no clearance printed); and (3) perimeter silt fence around the whole site.",
+      "ask": "Give the excavation_bulk, excavation_structure and environmental part rows across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_bulk": {
+          "quantity": "120.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/environmental": {
+          "quantity": "1.0000",
+          "unit": "lump sum",
+          "kind": "drawing"
+        },
+        "item_3/excavation_structure": {
+          "quantity": "13.5200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_bulk": "10.0 * 6.0 * 2.0",
+        "item_1/environmental": "1",
+        "item_3/excavation_structure": "(2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0"
+      },
+      "wrong": {
+        "item_1/excavation_bulk": {
+          "quantity": "60.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_2/excavation_bulk": {
+          "quantity": "60.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/environmental": {
+          "quantity": "1.0000",
+          "unit": "lump sum",
+          "kind": "drawing"
+        },
+        "item_2/environmental": {
+          "quantity": "1.0000",
+          "unit": "lump sum",
+          "kind": "drawing"
+        },
+        "item_3/environmental": {
+          "quantity": "1.0000",
+          "unit": "lump sum",
+          "kind": "drawing"
+        },
+        "item_3/excavation_structure": {
+          "quantity": "13.5200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_bulk": "10.0 * 6.0 * 2.0 / 2",
+        "item_2/excavation_bulk": "10.0 * 6.0 * 2.0 / 2",
+        "item_1/environmental": "1",
+        "item_2/environmental": "1",
+        "item_3/environmental": "1",
+        "item_3/excavation_structure": "(2.0 + 2 * 0.3) * (2.0 + 2 * 0.3) * 2.0"
+      },
+      "wrong_why": "Split the undivided bulk dig between item_1 and item_2 and repeated environmental on every line in the group instead of putting each whole on earliest line item_1."
+    },
+    {
+      "id": "r6-c",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lump-sum lines: item_1 ('North yard'), item_2 ('Central yard') and item_3 ('South yard'). Specification Section 01 22 00 contains two clauses: 'Items 1 to 3 include site fencing' and 'Item 3 includes the perimeter chain-link fence around the yard.' Drawing C-3 shows one continuous 40.0 m perimeter chain-link fence run around the yard (with no gates).",
+      "ask": "Give the installed_unit part row across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_3/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_3/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Let the group clause for items 1 to 3 send the fence to earlier line item_1 instead of letting item_3's single-line clause win."
+    },
+    {
+      "id": "r6-d",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lump-sum lines: item_1 ('Chamber A and restoration'), item_2 ('Chamber B and restoration') and item_3 ('All other work'). Specification Section 01 22 00 states: 'Items 1 and 2 exclude topsoil and seeding.' Drawing L-1 shows 120.0 m2 of topsoil and seeding over the disturbed area.",
+      "ask": "Give the topsoil_seeding part row across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_3/topsoil_seeding": {
+          "quantity": "120.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_3/topsoil_seeding": "120.0"
+      },
+      "wrong": {
+        "item_1/topsoil_seeding": {
+          "quantity": "120.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/topsoil_seeding": "120.0"
+      },
+      "wrong_why": "Ignored the group exclusion clause and assigned topsoil_seeding to item_1 by its form words."
+    },
+    {
+      "id": "r6-e",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lines: unit-price item_1 ('Supply and lay 300 mm storm pipe', printed unit 'm'), lump-sum item_2 ('Manhole MH-1') and lump-sum item_3 ('All other work'). Specification Section 01 22 00 states: 'Items 1 and 2 include excavation.' Drawing C-4 shows: (1) item_1's 20.0 m straight run of 300 mm OD pipe between open ends in an unpaved vertical-wall shored trench at 1.85 m outside invert depth (no width, clearance, bedding or cover printed); and (2) item_2's separate manhole MH-1 (not connected to the pipe run) with a 1.60 m by 1.60 m outside base, bottom 2.00 m below flat unpaved ground, bedrock directly below, vertical shored pit walls, no clearance printed.",
+      "ask": "Give the line row for item_1 and all excavation and support part rows across item_2, item_3 and unlisted (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": "20.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_2/excavation_structure": {
+          "quantity": "9.6800",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_2/excavation_support": {
+          "quantity": "8.8000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1": "20.0",
+        "item_2/excavation_structure": "(1.6 + 2 * 0.3) * (1.6 + 2 * 0.3) * 2.0",
+        "item_2/excavation_support": "4 * (1.6 + 2 * 0.3)"
+      },
+      "wrong": {
+        "item_1": {
+          "quantity": "20.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_2/excavation_structure": {
+          "quantity": "9.6800",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_2/excavation_support": {
+          "quantity": "8.8000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_3/excavation_trench": {
+          "quantity": "36.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_3/excavation_support": {
+          "quantity": "20.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "20.0",
+        "item_2/excavation_structure": "(1.6 + 2 * 0.3) * (1.6 + 2 * 0.3) * 2.0",
+        "item_2/excavation_support": "4 * (1.6 + 2 * 0.3)",
+        "item_3/excavation_trench": "(0.3 + 2 * 0.3) * (1.85 + 0.15) * 20.0",
+        "item_3/excavation_support": "20.0"
+      },
+      "wrong_why": "Sent unit-price item_1's trench excavation and support to whole-job line item_3 instead of folding them into item_1's sum with no rows."
+    },
+    {
+      "id": "r6-g",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lump-sum lines: item_1 ('Bike rack shelter'), item_2 ('Garbage enclosure') and item_3 ('Recycling enclosure'). Specification Section 01 29 00 states: 'Items 1 to 3 include excavation.' The bike rack shelter (item_1) bolts directly to existing car park asphalt with no excavation. Drawing C-21 shows a single 12.0 m by 4.5 m by 1.2 m vertical-sided bulk excavation serving both the garbage enclosure (item_2) and the recycling enclosure (item_3) together, with both enclosure slabs bearing directly on the bottom of the bulk excavation (no pits below formation).",
+      "ask": "Give the excavation_bulk part row across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_2/excavation_bulk": {
+          "quantity": "64.8000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_2/excavation_bulk": "12.0 * 4.5 * 1.2"
+      },
+      "wrong": {
+        "item_1/excavation_bulk": {
+          "quantity": "64.8000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_bulk": "12.0 * 4.5 * 1.2"
+      },
+      "wrong_why": "Sent the shared bulk excavation serving items 2 and 3 to item_1 (earliest in the clause) instead of item_2 (earliest line it serves)."
+    },
+    {
+      "id": "r6-h",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lump-sum lines: item_1 ('Chamber A'), item_2 ('Chamber B') and item_3 ('All other work'). Specification Section 01 22 00 contains two clauses: 'Items 1 and 2 exclude topsoil and seeding' and 'Item 2 includes topsoil and seeding around Chamber B.' Drawing L-2 shows 80.0 m2 of topsoil and seeding around Chamber B.",
+      "ask": "Give the topsoil_seeding part row across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_2/topsoil_seeding": {
+          "quantity": "80.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_2/topsoil_seeding": "80.0"
+      },
+      "wrong": {
+        "item_3/topsoil_seeding": {
+          "quantity": "80.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_3/topsoil_seeding": "80.0"
+      },
+      "wrong_why": "Let the group exclusion clause override item_2's single-line inclusion clause and sent seeding to whole-job line item_3."
+    },
+    {
+      "id": "r6-i",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has three lump-sum lines: item_1 ('Chamber A'), item_2 ('Chamber B') and item_3 ('All other work'). Specification Section 01 22 00 contains two clauses: 'Items 1 and 2 include topsoil and seeding' and 'Item 1 excludes topsoil and seeding.' Drawing L-3 shows 90.0 m2 of general site topsoil and seeding not tied to either chamber.",
+      "ask": "Give the topsoil_seeding part row across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_2/topsoil_seeding": {
+          "quantity": "90.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_2/topsoil_seeding": "90.0"
+      },
+      "wrong": {
+        "item_1/topsoil_seeding": {
+          "quantity": "90.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/topsoil_seeding": "90.0"
+      },
+      "wrong_why": "Let the group inclusion clause override item_1's single-line exclusion clause instead of passing over item_1 to item_2."
+    },
+    {
+      "id": "r6-j",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has the heading 'Concrete works' above two lump-sum lines: item_1 ('Site grading') and item_2 ('Concrete slabs'). No measurement and payment clauses exist. Drawing S-1 shows one standalone cast-in-place concrete slab 5.00 m by 4.00 m and 0.25 m thick.",
+      "ask": "Give the concrete_slab part row across all lines (row key, quantity, unit, kind).",
+      "expect": {
+        "item_2/concrete_slab": {
+          "quantity": "5.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_2/concrete_slab": "5.0 * 4.0 * 0.25"
+      },
+      "wrong": {
+        "item_1/concrete_slab": {
+          "quantity": "5.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_slab": "5.0 * 4.0 * 0.25"
+      },
+      "wrong_why": "Let the shared heading put the slab on earlier line item_1 instead of letting item_2's own form words beat the heading."
+    },
+    {
+      "id": "r6-k",
+      "question": "r6",
+      "rulings": [
+        "r6",
+        "13.3"
+      ],
+      "facts": "Printed form has two lines: unit-price item_1 ('Supply and lay 300 mm storm pipe', printed unit 'm') and lump-sum item_2 ('Manhole MH-1'). Specification Section 01 22 00 states: 'Items 1 and 2 include erosion and sediment control for the whole site.' Drawing C-8 shows item_1's 25.0 m straight run of 300 mm OD pipe between open ends, a disconnected manhole MH-1 on item_2, and perimeter silt fence around the whole site.",
+      "ask": "Give the line row for item_1 and any environmental part row across item_2 and unlisted (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": "25.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1": "25.0"
+      },
+      "wrong": {
+        "item_1": {
+          "quantity": "25.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_2/environmental": {
+          "quantity": "1.0000",
+          "unit": "lump sum",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "25.0",
+        "item_2/environmental": "1"
+      },
+      "wrong_why": "Put environmental on later lump-sum line item_2 instead of folding it into earliest unit-price line item_1's sum with no row."
+    },
+    {
+      "id": "r7-a",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Car park temporary access'). Drawing C-22 requires: (1) paving a temporary 24.0 m by 3.5 m asphalt walkway (0.06 m thick) on unpaved school yard grass for Stage 1 and taking up and removing that temporary asphalt at the end of the job; and (2) setting 8 standalone temporary precast concrete wheel stops along the temporary drop-off lane and removing them at the end of the job. No existing pavement or existing wheel stops are removed.",
+      "ask": "Give the paving_asphalt, installed_unit, removal_pavement and removal_other part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/paving_asphalt": {
+          "quantity": "84.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/paving_asphalt": "24.0 * 3.5",
+        "item_1/installed_unit": "8"
+      },
+      "wrong": {
+        "item_1/paving_asphalt": {
+          "quantity": "84.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/removal_pavement": {
+          "quantity": "84.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_other": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/paving_asphalt": "24.0 * 3.5",
+        "item_1/installed_unit": "8",
+        "item_1/removal_pavement": "24.0 * 3.5",
+        "item_1/removal_other": "8"
+      },
+      "wrong_why": "Added removal rows for taking away temporary asphalt and temporary wheel stops when the form has no line for their removal."
+    },
+    {
+      "id": "r7-b",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Farm lane temporary irrigation line'). Drawing C-23 requires laying a temporary 250 mm OD irrigation pipe 16.0 m long between open ends across an unpaved farm lane in a vertical-wall shored trench with outside invert 1.40 m below flat existing ground (section shows native soil directly below and directly above the pipe, with no bedding or cover; no width or clearance printed), backfilling to ground, and later excavating a vertical-wall shored trench to the underside of the temporary pipe to lift and remove it and backfilling the empty trench to ground.",
+      "ask": "Give the pipe, excavation_trench and removal_other part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "16.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "37.2946",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "16.0",
+        "item_1/excavation_trench": "0.85 * 1.4 * 16.0 + (0.85 * 1.4 * 16.0 - math.pi * (0.25 / 2) ** 2 * 16.0)"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "16.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "19.0400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "16.0",
+        "item_1/excavation_trench": "0.85 * 1.4 * 16.0"
+      },
+      "wrong_why": "Omitted the second trench dig needed to reach and take out the buried temporary irrigation pipe."
+    },
+    {
+      "id": "r7-c",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Detour and demolition'). Drawing C-3 requires: (1) saw-cutting and permanently removing an existing 10.0 m by 4.0 m asphalt driveway; and (2) paving a temporary 15.0 m by 4.0 m asphalt detour lane (0.08 m thick) on unpaved ground for Stage 1 and taking up and removing that temporary asphalt at the end of the job.",
+      "ask": "Give the paving_asphalt and removal_pavement part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/paving_asphalt": {
+          "quantity": "60.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_pavement": {
+          "quantity": "40.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/paving_asphalt": "15.0 * 4.0",
+        "item_1/removal_pavement": "10.0 * 4.0"
+      },
+      "wrong": {
+        "item_1/paving_asphalt": {
+          "quantity": "60.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_pavement": {
+          "quantity": "100.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/paving_asphalt": "15.0 * 4.0",
+        "item_1/removal_pavement": "10.0 * 4.0 + 15.0 * 4.0"
+      },
+      "wrong_why": "Included taking up the temporary asphalt in removal_pavement instead of restricting removal_pavement to the existing driveway."
+    },
+    {
+      "id": "r7-d",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Traffic staging'). Drawing C-4 requires bringing in 10 temporary precast concrete barriers (each standalone, not bolted together), setting all 10 along the north lane for Stage 1, moving the same 10 barriers to the south lane for Stage 2, and removing them from the site at the end of the job.",
+      "ask": "Give the installed_unit and removal_other part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "20.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "10 + 10"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "10.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "10"
+      },
+      "wrong_why": "Counted the 10 temporary barriers only once instead of once at each of the two places they are used."
+    },
+    {
+      "id": "r7-e",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Temporary access ramp'). Drawing C-5 requires placing a temporary compacted common-fill ramp 20.0 m long, 5.0 m wide and 1.50 m high on top of existing ground for crane access, and digging away and removing the temporary ramp at the end of the job.",
+      "ask": "Give the fill, excavation_bulk and surplus_haul part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/fill": {
+          "quantity": "150.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/fill": "20.0 * 5.0 * 1.5"
+      },
+      "wrong": {
+        "item_1/fill": {
+          "quantity": "150.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_bulk": {
+          "quantity": "150.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/surplus_haul": {
+          "quantity": "187.5000",
+          "unit": "m3 loose",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/fill": "20.0 * 5.0 * 1.5",
+        "item_1/excavation_bulk": "20.0 * 5.0 * 1.5",
+        "item_1/surplus_haul": "20.0 * 5.0 * 1.5 * 1.25"
+      },
+      "wrong_why": "Added excavation_bulk and surplus_haul for taking away temporary fill placed on the ground instead of measuring it once as fill."
+    },
+    {
+      "id": "r7-f",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site access'). Drawing C-6 requires lifting 5 existing precast concrete roadway barriers (0.50 m3 each) out of the way, storing them during construction, and setting the same 5 barriers back in their original positions at the end of the job.",
+      "ask": "Give the removal_other and installed_unit part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_other": "5",
+        "item_1/installed_unit": "5"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "5"
+      },
+      "wrong_why": "Treated existing barriers moved and reset as temporary work and omitted removal_other."
+    },
+    {
+      "id": "r7-g",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "5",
+        "7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Temporary buried counterweight'). Drawing C-7 shows a vertical-wall shored pit with printed dig limits 3.00 m by 3.00 m and 2.00 m deep in flat unpaved ground (native soil suitable; no swell printed; no bedding or new surface layers). In Stage 1 the pit is excavated, a temporary precast concrete counterweight block 1.50 m by 1.50 m by 1.00 m high is set on the pit bottom, and the pit is backfilled to existing ground. In Stage 2 the same 3.00 m by 3.00 m by 2.00 m pit is dug open again to lift and remove the temporary block, and the empty pit is backfilled to existing ground.",
+      "ask": "Give the excavation_structure, fill and surplus_haul part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {
+          "quantity": "33.7500",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/fill": {
+          "quantity": "33.7500",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_structure": "3.0 * 3.0 * 2.0 + (3.0 * 3.0 * 2.0 - 1.5 * 1.5 * 1.0)",
+        "item_1/fill": "(3.0 * 3.0 * 2.0 - 1.5 * 1.5 * 1.0) + 3.0 * 3.0 * 2.0"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {
+          "quantity": "18.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/fill": {
+          "quantity": "15.7500",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/surplus_haul": {
+          "quantity": "2.8125",
+          "unit": "m3 loose",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "3.0 * 3.0 * 2.0",
+        "item_1/fill": "3.0 * 3.0 * 2.0 - 1.5 * 1.5 * 1.0",
+        "item_1/surplus_haul": "1.5 * 1.5 * 1.0 * 1.25"
+      },
+      "wrong_why": "Treated the reopened pit as shared ground dug once and hauled Stage 1's 2.25 m3 bank surplus instead of digging twice and netting Stage 1 and Stage 2 to zero haul."
+    },
+    {
+      "id": "r7-h",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "5",
+        "7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Staged utility trench'). Drawing C-8 shows a 10.0 m unpaved vertical-wall shored trench between open ends with printed width 1.00 m and depth 2.00 m (native soil suitable; no swell printed). In Stage 1 the 10.0 m trench is excavated to 2.00 m deep for utility test inspection and then temporarily backfilled to existing ground with native soil so site traffic can cross. In Stage 2 the same 10.0 m trench is excavated again to 2.00 m deep to lay a permanent 400 mm OD storm pipe at 1.85 m outside invert depth (no bedding or cover printed) and backfilled to existing ground.",
+      "ask": "Give the excavation_trench, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {
+          "quantity": "40.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/fill": {
+          "quantity": "31.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/surplus_haul": {
+          "quantity": "10.6250",
+          "unit": "m3 loose",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_trench": "1.0 * 2.0 * 10.0 + 1.0 * 2.0 * 10.0",
+        "item_1/fill": "1.0 * 2.0 * 10.0 + (1.0 * 2.0 * 10.0 - 1.0 * (0.15 + 0.4 + 0.3) * 10.0)",
+        "item_1/surplus_haul": "1.0 * (0.15 + 0.4 + 0.3) * 10.0 * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {
+          "quantity": "20.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/fill": {
+          "quantity": "11.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/surplus_haul": {
+          "quantity": "10.6250",
+          "unit": "m3 loose",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "1.0 * 2.0 * 10.0",
+        "item_1/fill": "1.0 * 2.0 * 10.0 - 1.0 * (0.15 + 0.4 + 0.3) * 10.0",
+        "item_1/surplus_haul": "1.0 * (0.15 + 0.4 + 0.3) * 10.0 * 1.25"
+      },
+      "wrong_why": "Treated ground backfilled for traffic and later dug again as shared ground dug and filled only once."
+    },
+    {
+      "id": "r7-i",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has two unit-price lines: item_1 ('Supply and place temporary precast barriers', printed unit 'each') and item_2 ('Remove temporary precast barriers', printed unit 'each'). Drawing C-9 requires bringing in 12 standalone temporary precast concrete barriers, setting them in one location along the north lane, and removing them from the site at the end of the job.",
+      "ask": "Give the line rows for item_1 and item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1": "12",
+        "item_2": "12"
+      },
+      "wrong": {
+        "item_1": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "0.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "12",
+        "item_2": "0"
+      },
+      "wrong_why": "Zeroed out item_2 even though the printed form has a dedicated line for removing the temporary barriers."
+    },
+    {
+      "id": "r7-j",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Install temporary precast barriers') and item_2 ('Remove temporary precast barriers'). Drawing C-10 requires bringing in 12 standalone temporary precast concrete barriers, setting them in one location along the work zone, and removing them from the site at the end of the job.",
+      "ask": "Give the installed_unit and removal_other part rows across item_1 and item_2, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2/removal_other": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "12",
+        "item_2/removal_other": "12"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "12"
+      },
+      "wrong_why": "Omitted item_2/removal_other even though the printed form has a separate lump-sum line for taking the temporary barriers away."
+    },
+    {
+      "id": "r7-k",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "2",
+        "5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Pipe and site cut'). Existing unpaved ground is flat at el. 12.00 m. In Stage 1 a 20.0 m vertical-wall shored trench between open ends is dug for a 300 mm OD pipe with outside invert at el. 9.00 m (no width, clearance, bedding or cover printed) and backfilled to el. 12.00 m. In Stage 2 a 20.0 m by 10.0 m vertical-sided bulk excavation is cut over the pipe alignment (with the entire trench lying wholly inside the bulk excavation's plan outline) down to flat formation at el. 10.50 m and left open there.",
+      "ask": "Give the excavation_bulk and excavation_trench part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_bulk": {
+          "quantity": "300.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "29.7000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_bulk": "20.0 * 10.0 * (12.0 - 10.5)",
+        "item_1/excavation_trench": "(0.3 + 2 * 0.3) * ((10.5 - 9.0) + 0.15) * 20.0"
+      },
+      "wrong": {
+        "item_1/excavation_bulk": {
+          "quantity": "300.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "56.7000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_bulk": "20.0 * 10.0 * (12.0 - 10.5)",
+        "item_1/excavation_trench": "(0.3 + 2 * 0.3) * ((12.0 - 9.0) + 0.15) * 20.0"
+      },
+      "wrong_why": "Measured the trench from el. 12.00 m as a separate earlier dig instead of starting it at the bulk-dig formation under rule 2."
+    },
+    {
+      "id": "r7-l",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Staged barriers'). Drawing C-11 requires bringing in 4 standalone temporary precast concrete barriers, setting all 4 at Location A for Stage 1, moving all 4 to Location B for Stage 2, moving all 4 back to Location A for Stage 3, and removing them from the site at the end of the job.",
+      "ask": "Give the installed_unit and removal_other part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "4 + 4 + 4"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "4 + 4"
+      },
+      "wrong_why": "Counted only the two unique locations (A and B) instead of measuring the barriers each of the three times they are set in place."
+    },
+    {
+      "id": "r7-m",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "r8",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Stationary barriers'). Stage 1 Plan C-12, Stage 2 Plan C-13 and Stage 3 Plan C-14 all show the same 4 standalone temporary precast concrete barriers sitting undisturbed at Location A across all three stages ('Stage 1 barriers remain in place through Stages 2 and 3'), before removal at the end of the job.",
+      "ask": "Give the installed_unit and removal_other part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "4"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "3 * 4"
+      },
+      "wrong_why": "Counted stationary barriers once per stage plan even though they are set in place only once."
+    },
+    {
+      "id": "r7-n",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "5",
+        "7",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Car park temporary utility conduit'). Drawing C-24 shows a 12.0 m unpaved vertical-wall shored trench between open ends across a gravel yard in flat existing ground (native soil suitable; no swell printed; no trench width, side clearance, bedding or cover printed). In Stage 1 a temporary 400 mm OD utility conduit is laid at 2.15 m outside invert depth and backfilled to existing ground. In Stage 2 the same trench is dug open with vertical shored walls to the underside of the temporary conduit to lift and remove it, and the empty trench is backfilled to existing ground.",
+      "ask": "Give the excavation_trench, fill and surplus_haul part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {
+          "quantity": "51.8920",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/fill": {
+          "quantity": "43.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/surplus_haul": {
+          "quantity": "10.8650",
+          "unit": "m3 loose",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_trench": "1.0 * 2.3 * 12.0 + (1.0 * 2.15 * 12.0 - math.pi * (0.4 / 2) ** 2 * 12.0)",
+        "item_1/fill": "(1.0 * 2.3 * 12.0 - 1.0 * 0.85 * 12.0) + 1.0 * 2.15 * 12.0",
+        "item_1/surplus_haul": "(1.0 * 0.85 * 12.0 - math.pi * (0.4 / 2) ** 2 * 12.0) * 1.25"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {
+          "quantity": "27.6000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/fill": {
+          "quantity": "17.4000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/surplus_haul": {
+          "quantity": "12.7500",
+          "unit": "m3 loose",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "1.0 * 2.3 * 12.0",
+        "item_1/fill": "1.0 * 2.3 * 12.0 - 1.0 * 0.85 * 12.0",
+        "item_1/surplus_haul": "1.0 * 0.85 * 12.0 * 1.25"
+      },
+      "wrong_why": "Treated the Stage 2 dig to take out the temporary conduit as shared ground with Stage 1, counting only one dig, one fill and Stage 1's un-netted haul."
+    },
+    {
+      "id": "r7-o",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has two unit-price lines: item_1 ('Supply and place temporary precast barriers', printed unit 'each') and item_2 ('Remove temporary precast barriers', printed unit 'each'). Drawing C-16 requires bringing in 10 standalone temporary precast concrete barriers (not bolted together), setting all 10 at Location A for Stage 1, moving all 10 to Location B for Stage 2, and removing them from the site at the end of the job.",
+      "ask": "Give the line rows for item_1 and item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": "20.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "20.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1": "10 * 2",
+        "item_2": "10 * 2"
+      },
+      "wrong": {
+        "item_1": {
+          "quantity": "20.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "10.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "10 * 2",
+        "item_2": "10"
+      },
+      "wrong_why": "Counted removal on item_2 only once when the 10 barriers leave the site at the end of the job instead of measuring each time they are taken up (10 from Location A plus 10 from Location B)."
+    },
+    {
+      "id": "r7-p",
+      "question": "r7",
+      "rulings": [
+        "r7",
+        "13.5"
+      ],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Install temporary precast barriers') and item_2 ('Remove temporary precast barriers'). Drawing C-17 requires bringing in 4 standalone temporary precast concrete barriers (not bolted together), setting all 4 at Location A for Stage 1, moving all 4 to Location B for Stage 2, moving all 4 back to Location A for Stage 3, and removing them from the site at the end of the job.",
+      "ask": "Give the installed_unit and removal_other part rows across item_1 and item_2, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2/removal_other": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "4 * 3",
+        "item_2/removal_other": "4 * 3"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2/removal_other": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "4 * 3",
+        "item_2/removal_other": "4"
+      },
+      "wrong_why": "Counted removal on item_2 only once at the end of the job instead of measuring each of the 3 times the 4 barriers are taken up across the three stages."
+    },
+    {
+      "id": "r8-a",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site signage'). Two separate plan sheets show a new ground-mounted stop sign along the north curb: Sheet C-1 shows its centre at station 0+020.0, and Sheet L-1 shows its centre at station 0+020.9 (0.90 m apart on plan). No note or schedule links or separates the two symbols.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong_why": "Counted the sign on both sheets even though the two centres are 0.90 m apart, within the 1 m plan limit."
+    },
+    {
+      "id": "r8-b",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site signage'). Two separate plan sheets show a new ground-mounted stop sign along the north curb: Sheet C-1 shows its centre at station 0+020.0, and Sheet L-1 shows its centre at station 0+021.0 (1.00 m apart on plan). No note or schedule links or separates the two symbols.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong_why": "Treated exactly 1.00 m apart as outside the 1 m limit instead of within 1 m."
+    },
+    {
+      "id": "r8-c",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site signage'). Two separate plan sheets show a new ground-mounted stop sign along the north curb: Sheet C-1 shows its centre at station 0+020.0, and Sheet L-1 shows its centre at station 0+021.1 (1.10 m apart on plan). No note or schedule links or separates the two symbols.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Merged two signs 1.10 m apart across sheets even though 1.10 m exceeds the 1 m plan limit."
+    },
+    {
+      "id": "r8-d",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3",
+        "2A"
+      ],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Chamber concrete and ladders') and item_2 ('Site ladders and handrails'). No measurement and payment clauses exist, and no order of precedence is printed. Sheet S-1 (plan at 1:100, first in drawing list) shows a new steel access ladder (40.0 kg/m) on the north wall of Chamber C-1, printing height 3.50 m. Sheet M-1 (enlarged plan at 1:25, second in drawing list) shows a new steel access ladder (40.0 kg/m) at the exact same spot on the north wall of Chamber C-1, printing height 4.00 m.",
+      "ask": "Give the steel part rows for item_1 and item_2, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/steel": {
+          "quantity": "0.1600",
+          "unit": "t",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/steel": "4.0 * 40.0 / 1000"
+      },
+      "wrong": {
+        "item_1/steel": {
+          "quantity": "0.1400",
+          "unit": "t",
+          "kind": "drawing"
+        },
+        "item_2/steel": {
+          "quantity": "0.1600",
+          "unit": "t",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/steel": "3.5 * 40.0 / 1000",
+        "item_2/steel": "4.0 * 40.0 / 1000"
+      },
+      "wrong_why": "Counted the same ladder twice across both lines instead of once on earlier line item_1 at the larger-scale 1:25 drawing's 4.00 m height."
+    },
+    {
+      "id": "r8-e",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Chamber ladders and signage'). Drawing S-1 shows a new steel access ladder marked 'L-1' (3.00 m tall, 40.0 kg/m) inside existing Chamber A at station 0+010; Drawing S-2 shows a new steel access ladder also marked 'L-1' (3.00 m tall, 40.0 kg/m) inside existing Chamber B at station 0+060. Elsewhere on the site, Demolition Plan C-1 shows an existing stop sign marked for removal at station 0+025.0 on the north curb, and Site Plan C-2 shows a new stop sign to be installed at the exact same spot (station 0+025.0 on the north curb).",
+      "ask": "Give the steel, removal_other and installed_unit part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/steel": {
+          "quantity": "0.2400",
+          "unit": "t",
+          "kind": "drawing"
+        },
+        "item_1/removal_other": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/steel": "2 * 3.0 * 40.0 / 1000",
+        "item_1/removal_other": "1",
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/steel": {
+          "quantity": "0.1200",
+          "unit": "t",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/steel": "3.0 * 40.0 / 1000",
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Merged two ladders at different chambers because they shared mark L-1, and dropped the old sign removal because a new sign stands at the same spot."
+    },
+    {
+      "id": "r8-f",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall and site bollards'). Site Plan S-1 shows cast-in-place concrete wall W-1 (10.0 m long, 0.30 m thick) between Grid A and Grid B, and also shows 3 new steel bollards bolted independently to an existing concrete slab at stations 0+010, 0+020 and 0+030. Sheet S-2 shows two views with no plan locations of their own: a section of wall W-1 printing height 2.50 m and thickness 0.30 m, and a typical bollard base-plate detail showing 4 cast-in anchor bolts per bollard.",
+      "ask": "Give the concrete_wall, installed_unit and anchors_dowels part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {
+          "quantity": "7.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/anchors_dowels": {
+          "quantity": "12.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_wall": "10.0 * 0.3 * 2.5",
+        "item_1/installed_unit": "3",
+        "item_1/anchors_dowels": "3 * 4"
+      },
+      "wrong": {
+        "item_1/concrete_wall": {
+          "quantity": "15.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_wall": "2 * 10.0 * 0.3 * 2.5",
+        "item_1/installed_unit": "3 + 1",
+        "item_1/anchors_dowels": "4"
+      },
+      "wrong_why": "Counted the unlocated wall section as a second wall and the typical detail as an extra bollard with only 4 bolts total."
+    },
+    {
+      "id": "r8-g",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one unit-price line item_1 ('New chain-link fence', printed unit 'm'). Along the straight north property line, Civil Plan C-1 shows a new chain-link fence from station 0+000 to station 0+060, and Landscape Plan L-1 shows a new chain-link fence on the exact same north property line from station 0+040 to station 0+100.",
+      "ask": "Give the line row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1": {
+          "quantity": "100.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1": "60.0 + 60.0 - 20.0"
+      },
+      "wrong": {
+        "item_1": {
+          "quantity": "120.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1": "60.0 + 60.0"
+      },
+      "wrong_why": "Double-counted the 20.0 m overlapping fence length from station 0+040 to 0+060 shown on both plans."
+    },
+    {
+      "id": "r8-h",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3",
+        "2A"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Equipment pad'). No plan sheet shows any equipment pad or gives a location. Sheet S-1 (1:20 detail, first in drawing list) shows a cast-in-place concrete equipment pad 2.00 m by 2.00 m by 0.30 m thick; Sheet M-1 (1:20 detail, second in drawing list) also shows a cast-in-place concrete equipment pad 2.00 m by 2.00 m by 0.30 m thick, with no location given.",
+      "ask": "Give the concrete_slab part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_slab": {
+          "quantity": "1.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_slab": "2.0 * 2.0 * 0.3"
+      },
+      "wrong": {
+        "item_1/concrete_slab": {
+          "quantity": "2.4000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_slab": "2 * (2.0 * 2.0 * 0.3)"
+      },
+      "wrong_why": "Counted two unlocated details of the same kind of concrete pad as two separate pads instead of one."
+    },
+    {
+      "id": "r8-i",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has two lump-sum lines: ordinary item_1 ('Concrete apron') and optional item_2 ('Alternate: Heavy-duty 0.30 m concrete apron in place of 0.20 m apron'). Drawing C-1 shows the base apron at Grid A-1 as a 20.0 m by 4.0 m by 0.20 m thick cast-in-place slab. Drawing C-2 shows the alternate heavy-duty apron at the exact same Grid A-1 footprint as a 20.0 m by 4.0 m by 0.30 m thick cast-in-place slab.",
+      "ask": "Give the concrete_slab part rows for item_1 and item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_slab": {
+          "quantity": "16.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_2/concrete_slab": {
+          "quantity": "24.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_slab": "20.0 * 4.0 * 0.2",
+        "item_2/concrete_slab": "20.0 * 4.0 * 0.3"
+      },
+      "wrong": {
+        "item_1/concrete_slab": {
+          "quantity": "16.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_slab": "20.0 * 4.0 * 0.2"
+      },
+      "wrong_why": "Merged the ordinary and optional slabs at the same footprint into one key instead of measuring both in full."
+    },
+    {
+      "id": "r8-j",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('School hall drinking fountains'). Drawing P-3 (Ground Floor Plan, el. 100.00 m) shows wall-mounted drinking fountain tagged 'DF-1' at Grid C-5. Drawing P-4 (Second Floor Plan, el. 103.60 m) shows wall-mounted drinking fountain tagged 'DF-2' at the exact same plan coordinates Grid C-5, standing clear 3.60 m above DF-1.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Merged two drinking fountains at the same plan coordinates even though they have distinct tags and stand on different floors."
+    },
+    {
+      "id": "r8-k",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "r7",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Detour paving and utilities'). Stage 1 Plan C-1 shows 20.0 m by 5.0 m of temporary asphalt detour paving (taken up before final works); Final Plan C-2 shows 20.0 m by 5.0 m of permanent asphalt paving over the exact same plan footprint. Elsewhere along the site corridor, Civil Plan C-3 shows a 100.0 m straight run of 150 mm OD domestic watermain at offset +0.40 m, and Fire Plan FP-1 shows a parallel 100.0 m straight run of 150 mm OD fire protection line at offset -0.40 m (0.80 m apart on plan).",
+      "ask": "Give the paving_asphalt and pipe part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/paving_asphalt": {
+          "quantity": "200.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/pipe": {
+          "quantity": "200.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/paving_asphalt": "20.0 * 5.0 + 20.0 * 5.0",
+        "item_1/pipe": "100.0 + 100.0"
+      },
+      "wrong": {
+        "item_1/paving_asphalt": {
+          "quantity": "100.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/pipe": {
+          "quantity": "100.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/paving_asphalt": "20.0 * 5.0",
+        "item_1/pipe": "100.0"
+      },
+      "wrong_why": "Merged temporary and final paving at different stages and merged domestic water and fire lines 0.80 m apart despite distinct services."
+    },
+    {
+      "id": "r8-l",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall and site barrier'). Architectural Plan A-1 (scale 1:100) shows a new cast-in-place concrete retaining wall 10.0 m long (x = 0.00 m to 10.00 m), 0.30 m thick and 3.00 m high along y = 0.00 m to 0.30 m; Structural Plan S-1 (scale 1:50) shows a new cast-in-place concrete retaining wall 10.0 m long (x = 0.00 m to 10.00 m), 0.30 m thick and 3.00 m high along y = 0.20 m to 0.50 m (centres 0.20 m apart on plan, with no marks or notes separating them). Elsewhere on the site, Stage 1 Plan C-1 shows one standalone temporary precast concrete barrier placed at station 0+050.0, and Stage 2 Plan C-2 shows the same barrier still in place at station 0+050.0 with the note 'Stage 1 barrier remains in place'.",
+      "ask": "Give the concrete_wall and installed_unit part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {
+          "quantity": "9.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_wall": "10.0 * 0.3 * 3.0",
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/concrete_wall": {
+          "quantity": "15.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_wall": "2 * (10.0 * 0.3 * 3.0) - 10.0 * 0.1 * 3.0",
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong_why": "Deducted only the 0.10 m overlap strip of the slightly shifted wall and counted a stationary barrier twice across two stage plans."
+    },
+    {
+      "id": "r8-m",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Equipment pads'). No plan sheet shows any equipment pad or gives locations. Four unlocated 1:20 detail sheets show cast-in-place concrete pads with no shared marks: Sheet S-1 shows 'Pump Pad A' (2.00 m by 2.00 m by 0.30 m thick); Sheet M-1 shows 'Generator Pad B' (2.50 m by 2.00 m by 0.40 m thick); Sheet E-1 shows 'Control Pad' (1.50 m by 1.50 m by 0.20 m thick); and Sheet E-2 shows 'Control Pad' (2.00 m by 1.50 m by 0.20 m thick).",
+      "ask": "Give the concrete_slab part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_slab": {
+          "quantity": "4.2500",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_slab": "2.0 * 2.0 * 0.3 + 2.5 * 2.0 * 0.4 + 1.5 * 1.5 * 0.2 + 2.0 * 1.5 * 0.2"
+      },
+      "wrong": {
+        "item_1/concrete_slab": {
+          "quantity": "1.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_slab": "2.0 * 2.0 * 0.3"
+      },
+      "wrong_why": "Collapsed unlocated details with different names or different sizes into a single pad instead of counting each distinct pad."
+    },
+    {
+      "id": "r8-n",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Sign removals'). Along the north curb, Demolition Plan C-1 marks two existing stop signs for removal: tagged 'S-1' at station 0+010.0 and an untagged sign at station 0+040.0. Demolition Plan C-2 marks two existing stop signs for removal: tagged 'S-2' at station 0+010.5 (0.50 m from 'S-1') and an untagged sign at station 0+040.5 (0.50 m from C-1's untagged sign).",
+      "ask": "Give the removal_other part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_other": "2 + 1"
+      },
+      "wrong": {
+        "item_1/removal_other": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_other": "1 + 1"
+      },
+      "wrong_why": "Merged differently tagged signs S-1 and S-2 because they were within 1 m across sheets."
+    },
+    {
+      "id": "r8-o",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Booster pumps'). No plan sheet locates any pump. Sheet M-1 (detail with no plan location) shows 'Centrifugal booster pump' (15 kW, 0.80 m by 0.50 m base) tagged 'P-1'; Sheet M-2 (detail with no plan location) shows 'Centrifugal booster pump' (15 kW, 0.80 m by 0.50 m base) tagged 'P-2'.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Merged two unlocated pump details with identical name and sizes even though distinct tags P-1 and P-2 tell them apart."
+    },
+    {
+      "id": "r8-p",
+      "question": "r8",
+      "rulings": [
+        "r8",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Warehouse exhaust fans'). No plan sheet locates any fan. Sheet H-4 (equipment details with no plan location) shows 'Roof exhaust fan' (0.75 m by 0.75 m curb) tagged 'EF-1' and an untagged 'Wall louver fan' (0.55 m by 0.55 m frame). Sheet H-5 (equipment details with no plan location) shows 'Roof exhaust fan' (0.85 m by 0.75 m curb) also tagged 'EF-1' and an untagged 'Wall louver fan' (0.55 m by 0.55 m frame).",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "2 + 2"
+      },
+      "wrong_why": "Counted all four unlocated fan details separately instead of merging the shared mark EF-1 and the identical untagged wall louver fans."
+    },
+    {
+      "id": "r9-a",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Watermain'). Drawing C-1 shows a buried watermain running 50.0 m along its centre line between open ends: 35.0 m of 300 mm OD pipe from station 0+000 to station 0+035, with a 0.40 m flow meter at 0+010, a 3.00 m long prefabricated pressure-reducing unit at 0+020, a 90-degree bend (0.60 m fitting length) at 0+030 and a 300 mm by 200 mm reducer (0.50 m long) at 0+035 set in the line, then 15.0 m of 200 mm OD pipe from 0+035 to 0+050. None of these items has its own base or chamber drawn.",
+      "ask": "Give the pipe, installed_unit and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "50.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "35.0 + 15.0",
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "45.5000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "35.0 + 15.0 - 0.4 - 3.0 - 0.6 - 0.5",
+        "item_1/installed_unit": "1 + 1 + 1 + 1"
+      },
+      "wrong_why": "Deducted the lengths of the meter, 3 m unit, bend and reducer from pipe and counted the bend and reducer as installed_unit."
+    },
+    {
+      "id": "r9-b",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('School yard water main'). Drawing C-25 shows a 150 mm OD water pipe running straight along its centre line from its connection to an existing street water pipe at station 0+000.0, passing through an in-line gate valve GV-1 (0.80 m body length, buried directly in the trench with no base or chamber) centred at station 0+018.0, and terminating at a yard fire hydrant HY-1 (buried directly with no base or chamber, inlet flange at station 0+031.4, centre at station 0+032.0).",
+      "ask": "Give the pipe and installed_unit part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "32.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "32.0",
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "30.6000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "32.0 - 0.8 - 0.6",
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong_why": "Deducted in-line gate valve GV-1's body length and stopped at end hydrant HY-1's inlet flange instead of running to HY-1's centre."
+    },
+    {
+      "id": "r9-c",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Tank piping'). Drawing C-3 shows a 250 mm OD pipe running from an open inlet at station 0+000 to its drawn end at the west wall of an underground storage tank at station 0+018.0. The tank spans 8.0 m along the alignment from station 0+018.0 to station 0+026.0 (centre at 0+022.0). A second 250 mm OD pipe begins at its drawn end at the east wall of the tank at station 0+026.0 and runs to an open outlet at station 0+045.0.",
+      "ask": "Give the pipe part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "37.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "18.0 + (45.0 - 26.0)"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "45.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "45.0"
+      },
+      "wrong_why": "Ran the pipe length straight through the 8.0 m storage tank instead of stopping at the drawn ends at the tank walls."
+    },
+    {
+      "id": "r9-d",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Metered watermain'). Drawing C-4 shows a 300 mm OD watermain running from an open end at station 0+000 to the centre of a new precast concrete meter chamber (2.40 m by 2.40 m outside base, centred at station 0+025.0, vertical pit walls, no clearance printed) containing a 1.00 m long flow meter, and continuing from the chamber centre at station 0+025.0 to an open end at station 0+050.0. Both pipe runs lie in unpaved vertical-wall shored trenches at 1.85 m outside invert depth (no width, clearance, bedding or cover printed).",
+      "ask": "Give the pipe, installed_unit and excavation_trench part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "50.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "84.6000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "25.0 + 25.0",
+        "item_1/installed_unit": "1 + 1",
+        "item_1/excavation_trench": "(0.3 + 2 * 0.3) * (1.85 + 0.15) * ((25.0 - (2.4 + 2 * 0.3) / 2) + (25.0 - (2.4 + 2 * 0.3) / 2))"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "47.6000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "84.6000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "50.0 - 2.4",
+        "item_1/installed_unit": "1 + 1",
+        "item_1/excavation_trench": "(0.3 + 2 * 0.3) * (1.85 + 0.15) * ((25.0 - (2.4 + 2 * 0.3) / 2) + (25.0 - (2.4 + 2 * 0.3) / 2))"
+      },
+      "wrong_why": "Deducted the 2.40 m chamber width from pipe instead of measuring pipe centre to centre through the chamber and meter."
+    },
+    {
+      "id": "r9-e",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Valved watermain'). Drawing C-5 shows a 300 mm OD watermain running 30.0 m on plan from an open end at station 0+000 to an open end at station 0+030.0 in an unpaved vertical-wall shored trench at 1.85 m outside invert depth (no width, clearance, bedding or cover printed). At station 0+015.0, an in-line gate valve (0.60 m body length) sits on its own drawn cast-in-place concrete base pad 1.80 m by 1.80 m (underside 2.00 m below flat existing ground, section showing native soil directly below the base, vertical shored pit walls, no clearance printed).",
+      "ask": "Give the pipe, installed_unit, excavation_structure and excavation_trench part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "30.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/excavation_structure": {
+          "quantity": "11.5200",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "49.6800",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "15.0 + 15.0",
+        "item_1/installed_unit": "1",
+        "item_1/excavation_structure": "(1.8 + 2 * 0.3) * (1.8 + 2 * 0.3) * 2.0",
+        "item_1/excavation_trench": "(0.3 + 2 * 0.3) * (1.85 + 0.15) * ((15.0 - (1.8 + 2 * 0.3) / 2) + (15.0 - (1.8 + 2 * 0.3) / 2))"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "30.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "54.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "30.0",
+        "item_1/installed_unit": "1",
+        "item_1/excavation_trench": "(0.3 + 2 * 0.3) * (1.85 + 0.15) * 30.0"
+      },
+      "wrong_why": "Omitted the pit for the valve's drawn concrete base and failed to shorten the trench length across that pit."
+    },
+    {
+      "id": "r9-f",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "3",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Metered storm main'). Drawing C-6 shows a 10.0 m unpaved vertical-wall shored trench between open ends for a 600 mm OD pipe at 1.85 m outside invert depth (no width, clearance, bedding or cover printed). Set in the line wholly inside the pipe zone (with no base or chamber drawn) is a prefabricated in-line flow meter assembly 1.50 m long, 0.80 m wide and 0.80 m high taking 1.50 m of the pipe's place.",
+      "ask": "Give the pipe, installed_unit and granular part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "10.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/granular": {
+          "quantity": "9.2367",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "10.0",
+        "item_1/installed_unit": "1",
+        "item_1/granular": "(0.6 + 2 * 0.3) * (0.15 + 0.6 + 0.3) * 10.0 - math.pi * (0.6 / 2) ** 2 * (10.0 - 1.5) - 1.5 * 0.8 * 0.8"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "10.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/granular": {
+          "quantity": "8.8126",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "10.0",
+        "item_1/installed_unit": "1",
+        "item_1/granular": "(0.6 + 2 * 0.3) * (0.15 + 0.6 + 0.3) * 10.0 - math.pi * (0.6 / 2) ** 2 * 10.0 - 1.5 * 0.8 * 0.8"
+      },
+      "wrong_why": "Deducted the full 10.0 m pipe volume in addition to the 0.96 m3 meter instead of taking off only the meter where it takes the pipe's place."
+    },
+    {
+      "id": "r9-g",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "3",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Short valved branch'). Drawing C-7 shows a 3.0 m unpaved vertical-wall shored trench between open ends for a 200 mm OD pipe at 1.25 m outside invert depth (no width, clearance, bedding or cover printed). Set in the line wholly inside the pipe zone (with no base or chamber drawn) is a compact in-line gate valve 0.30 m long, 0.50 m wide and 0.30 m high taking 0.30 m of the pipe's place.",
+      "ask": "Give the pipe, installed_unit and granular part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "3.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/granular": {
+          "quantity": "1.4658",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "3.0",
+        "item_1/installed_unit": "1",
+        "item_1/granular": "(0.2 + 2 * 0.3) * (0.15 + 0.2 + 0.3) * 3.0 - math.pi * (0.2 / 2) ** 2 * 3.0"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "3.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/granular": {
+          "quantity": "1.4302",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "3.0",
+        "item_1/installed_unit": "1",
+        "item_1/granular": "(0.2 + 2 * 0.3) * (0.15 + 0.2 + 0.3) * 3.0 - math.pi * (0.2 / 2) ** 2 * (3.0 - 0.3) - 0.3 * 0.5 * 0.3"
+      },
+      "wrong_why": "Deducted a 0.045 m3 valve in place of the pipe even though the valve is not over 0.05 m3."
+    },
+    {
+      "id": "r9-h",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "4",
+        "5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Valved watermain'). Drawing C-8 shows a 30.0 m unpaved vertical-wall shored trench between open ends for a 300 mm OD pipe at 1.85 m outside invert depth (no width, clearance, bedding or cover printed). At station 0+015.0, an in-line gate valve sits on its own drawn cast-in-place concrete base pad 1.80 m by 1.80 m (underside 2.00 m below flat existing ground, section showing native soil directly below the base, vertical shored pit walls, no clearance printed).",
+      "ask": "Give the excavation_support part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_support": {
+          "quantity": "37.2000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_support": "((15.0 - (1.8 + 2 * 0.3) / 2) + (15.0 - (1.8 + 2 * 0.3) / 2)) + 4 * (1.8 + 2 * 0.3)"
+      },
+      "wrong": {
+        "item_1/excavation_support": {
+          "quantity": "39.6000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_support": "30.0 + 4 * (1.8 + 2 * 0.3)"
+      },
+      "wrong_why": "Did not end the pipe run at the valve base's centre and counted support along the full 30.0 m trench plus the pit perimeter."
+    },
+    {
+      "id": "r9-i",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "4",
+        "5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Sloped valved watermain'). Drawing C-9 shows a 30.0 m unpaved trench between open ends for a 300 mm OD pipe at 1.85 m outside invert depth; drawings are silent on trench and pit walls, nothing is drawn to remain nearby, and no width, clearance, bedding, cover or slope is printed. At station 0+015.0, an in-line gate valve sits on its own drawn cast-in-place concrete base pad 1.80 m by 1.80 m (underside 2.00 m below flat existing ground, section showing native soil directly below the base).",
+      "ask": "Give the excavation_structure and excavation_trench part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {
+          "quantity": "41.3867",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "160.0800",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_structure": "2.0 / 6 * ((1.8 + 2 * 0.3) * (1.8 + 2 * 0.3) + 4 * ((1.8 + 2 * 0.3 + 2.0) * (1.8 + 2 * 0.3 + 2.0)) + (1.8 + 2 * 0.3 + 4.0) * (1.8 + 2 * 0.3 + 4.0))",
+        "item_1/excavation_trench": "((0.3 + 2 * 0.3) + (0.3 + 2 * 0.3 + 2 * (1.85 + 0.15) * 1.0)) / 2 * (1.85 + 0.15) * ((15.0 - (1.8 + 2 * 0.3) / 2) + (15.0 - (1.8 + 2 * 0.3) / 2))"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {
+          "quantity": "41.3867",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "145.8133",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "2.0 / 6 * ((1.8 + 2 * 0.3) * (1.8 + 2 * 0.3) + 4 * ((1.8 + 2 * 0.3 + 2.0) * (1.8 + 2 * 0.3 + 2.0)) + (1.8 + 2 * 0.3 + 4.0) * (1.8 + 2 * 0.3 + 4.0))",
+        "item_1/excavation_trench": "((0.3 + 2 * 0.3) + (0.3 + 2 * 0.3 + 2 * (1.85 + 0.15) * 1.0)) / 2 * (1.85 + 0.15) * 30.0 - 2.0 / 6 * (0.9 * 2.4 + 4 * (2.9 * 4.4) + 4.9 * 6.4)"
+      },
+      "wrong_why": "Treated the valve base as not ending the run and deducted the overlapping sloped wedges from the trench instead of ending both runs at the base centre."
+    },
+    {
+      "id": "r9-j",
+      "question": "r9",
+      "rulings": [
+        "r9",
+        "3",
+        "5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Coupled storm main'). Drawing C-10 shows a 6.0 m unpaved vertical-wall shored trench between open ends for an unbroken 600 mm OD pipe at 1.85 m outside invert depth (no width, clearance, bedding or cover printed). Around the unbroken pipe inside the pipe zone sits a new cylindrical external sleeve coupling 1.00 m long with 0.80 m outside diameter (no base or chamber drawn).",
+      "ask": "Give the pipe, installed_unit and granular part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {
+          "quantity": "6.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/granular": {
+          "quantity": "5.6436",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/pipe": "6.0",
+        "item_1/granular": "(0.6 + 2 * 0.3) * (0.15 + 0.6 + 0.3) * 6.0 - math.pi * (0.6 / 2) ** 2 * (6.0 - 1.0) - math.pi * (0.8 / 2) ** 2 * 1.0"
+      },
+      "wrong": {
+        "item_1/pipe": {
+          "quantity": "6.0000",
+          "unit": "m",
+          "kind": "drawing"
+        },
+        "item_1/granular": {
+          "quantity": "5.3609",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/pipe": "6.0",
+        "item_1/granular": "(0.6 + 2 * 0.3) * (0.15 + 0.6 + 0.3) * 6.0 - math.pi * (0.6 / 2) ** 2 * 6.0 - math.pi * (0.8 / 2) ** 2 * 1.0"
+      },
+      "wrong_why": "Deducted the full 6.0 m pipe volume and the coupling's gross cylinder volume, taking off the 1.0 m of pipe inside the coupling twice."
     }
   ]
 }
