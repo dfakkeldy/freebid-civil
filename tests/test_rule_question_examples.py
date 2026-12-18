@@ -1,6 +1,6 @@
-"""The invented cases for the 23 rule questions add up and use real codes.
+"""The invented cases for the rule questions add up and use real codes.
 
-Another model wrote `rule_question_examples.json` before the rule text. These
+Another model wrote `rule_question_examples.json` from the rulings, not from the writer's sums. These
 tests check the file itself: every sum, code, unit and wrong reading. Whether
 the rules lead a reader to the same answers is tried by fresh readers, not here.
 """
@@ -17,7 +17,7 @@ from freebid.measure import PI
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = json.loads((ROOT / "tests/rule_question_examples.json").read_text("utf-8"))["cases"]
-QUESTIONS = {str(n) for n in range(1, 15)} | {f"U{n}" for n in range(1, 10)}
+QUESTIONS = {str(n) for n in range(1, 15)} | {f"{k}{n}" for k in "Ur" for n in range(1, 10)}
 OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
              ast.Div: operator.truediv, ast.Pow: operator.pow}
 

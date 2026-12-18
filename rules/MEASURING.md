@@ -325,7 +325,8 @@ all the way up, with sloped walls too.
   **Waiting for the Blue Book.**
 - Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L) −
   any other solid thing in the zone over 0.05 m3, new or left in place − any
-  part of a new surface layer that reaches into the zone.
+  part of a new surface layer that reaches into the zone. The pipe and any such
+  things on it or in its line fill one space: take it off once.
 - The pipe zone must fit under the ground: OD + cover above may not be more
   than the invert depth. Equal is allowed. Otherwise the tool refuses the run
   (`cover_above_ground`).
@@ -519,7 +520,10 @@ all the way up, with sloped walls too.
   where a run ends at a pit.
 - **Other digs that overlap.** Everywhere else, ground that two digs share is
   dug once: runs side by side, runs that cross, pits beside pits, and a pit
-  beside a run that does not end at it.
+  beside a run that does not end at it. Ground the documents show filled, then
+  dug again at a later stage for other work or to take something out, is not
+  shared: it is dug twice, and each dig has its own fill and haul. Under a bulk
+  dig, rule 2 decides instead.
   - Work each dig on its own first. Its width, walls, support and length stay
     as if the other were not there. Ground that neither dig covers is not dug,
     however thin the strip between them.
@@ -602,8 +606,9 @@ all the way up, with sloped walls too.
   and each item says which it uses:
   - **Pipe length**: centre to centre of structures, because that is how pipe
     is ordered and laid. It follows the centre line on plan, straight through
-    valves and fittings, with nothing taken off. A vertical drop or riser drawn
-    on a section adds its drawn height. Used by `pipe` and `testing_flushing`.
+    everything set in the line, with nothing taken off. A vertical drop or
+    riser drawn on a section adds its drawn height. Used by `pipe` and
+    `testing_flushing`.
   - **Trench length**: the `length_m` given to `trench()`. It is the run's
     length on plan, so a drop or riser adds nothing, less this at each end:
     - at a structure this job sets in a pit, half the pit's length along the
@@ -631,10 +636,12 @@ all the way up, with sloped walls too.
   - the centre of a valve, hydrant, pump or cap it ends at;
   - the drawn end of the pipe, as at a headwall, building, tank or open outlet.
 
-  A valve or fitting part way along does not end a run, and neither does a
-  matchline. Valves, hydrants, pumps and fittings set in the pipe trench have
-  no pit of their own, unless the documents draw a base or chamber for them.
-  That base or chamber is then the structure.
+  Nothing else ends a run: not a matchline, and not a valve, fitting, meter or
+  any other thing set in the line part way along, whatever its length. Count
+  such a thing as 13.5 says. Valves, hydrants, pumps, fittings and other things
+  set in the pipe trench have no pit of their own, unless the documents draw a
+  base or chamber for them. That base or chamber is then the structure, and the
+  run ends at its centre.
 - **Several tubes in one trench.** Where the documents draw tubes together in
   one trench, it is one trench with one trench length. Its W is the outside
   size across the whole group + 2 × side clearance, and not less than the
@@ -1060,6 +1067,18 @@ throughout, except where a source is named.
   always there, `environmental` needs only the first point, or its borehole
   test, and rule 4 alone decides `excavation_support`. FreeBid choice: standard
   specifications describe work many jobs do not have.
+- **"As needed" beside marked work.** Words such as "as needed", "where
+  required", "as directed" or "if encountered" do not change what a drawing
+  marks. Whether it is a removal, a repair or new work, measure all that is
+  marked. The words add nothing to it, and take nothing from work the documents
+  require elsewhere. Quote them in the sum and in the run's `open` list. An
+  arrow marks the whole of a thing to remove or build, but not how much of it
+  to repair. Where that, or a note that names only scattered pieces ("repair
+  deteriorated areas" inside a hatched bay), leaves the extent unknown, the
+  part is unresolved (13.7). A note that marks nothing is judged like a
+  specification clause (above). Rule 4 still decides support and sheet piling,
+  and `rock_extra` still needs a borehole log or site record, which a line of
+  assumed rock is not.
 - **A part or standard item that works out to zero** gets no row, and the sum
   of its excavation row says so (for example `no haul`). A line of the form
   always keeps its row, and so does a part that is unresolved.
@@ -1070,13 +1089,21 @@ throughout, except where a source is named.
   runs always hold the key.
 - **Which words name a line's work.** Two kinds count. *The form's words* are
   the line's own words and any heading over it. *The line's clause* is a clause
-  or note, anywhere in the documents, that points to the line by its number or
-  its words and says what it includes, leaves out or is paid for. A technical
-  section that only describes work names no line. Neither does a clause that
-  says the buyer pays nothing extra for some work.
+  or note, anywhere in the documents, that points to the line, alone or in a
+  group, by its number or its words and says what it includes, leaves out or is
+  paid for. A technical section that only describes work names no line. Neither
+  does a clause that says the buyer pays nothing extra for some work.
 - **Which line drawn work belongs to.** The first of these that fits. If two
   lines fit at the same step, the earlier by position takes the work. A line
-  whose clause leaves the work out is passed over at every step.
+  whose clause leaves the work out is passed over at every step. Where one
+  clause or heading puts work in several lines, each of them holds the work on,
+  or in support of, its own things. Work for several of them undivided, such as
+  one dig, goes whole to the earliest of those it serves. Work for a thing on
+  any other line stays out, unless the clause names that thing. Anything else,
+  such as `environmental` for the whole site, goes to the earliest line
+  covered. A clause for one line alone comes before a clause for a group,
+  whether it puts the work in or leaves it out, and a line's own form words
+  come before a heading.
   1. The line whose clause puts the work in.
   2. The line whose form words name the work.
   3. For supporting work only: the lump-sum line that holds the thing it
@@ -1099,11 +1126,11 @@ throughout, except where a source is named.
   - A line that names digging also names that dig's support and hauling away
     its surplus, unless another line names those. It does not name bedding or
     fill. Wherever a dig goes, its haul goes too, unless another line names it.
-  - Supporting work that a unit-price line's words name gets no row, and the
-    line's sum says `includes` and what. A unit-price line that names digging
-    holds that dig's support and haul in the same way, whatever kind of line
-    the supported thing is on. Supporting work that no line names, for a thing
-    on a unit-price line, goes to step 4.
+  - Supporting work, or `environmental`, that a unit-price line's words name
+    gets no row, and the line's sum says `includes` and what. A unit-price line
+    that names digging holds that dig's support and haul in the same way,
+    whatever kind of line the supported thing is on. Supporting work that no
+    line names, for a thing on a unit-price line, goes to step 4.
 
   Worked line (made up): line 1 is "Excavation" and line 2 is "Remove buried
   chamber", both lump sum. The chamber's dig, shoring and any haul are on
@@ -1135,7 +1162,21 @@ throughout, except where a source is named.
 
   FreeBid choice: the buyer may take the option or leave it, so each price has
   to stand on its own.
-- Each quantity belongs to exactly one key (as in rule 5).
+- Each quantity belongs to exactly one key (as in rule 5). Two drawings show
+  one thing where they show the same kind of thing at the same place: within 1
+  m on plan, matched as in 13.5, or at the same spot on one structure. They
+  show two where the documents tell them apart: by tag, mark, schedule row or
+  service, as old and new, as put in at different stages (temporary and final,
+  say), or with one standing clear above the other. Things at different places
+  are different things, however alike, unless the documents say they are the
+  same one. One thing goes once, on the line the order above gives, and rule 2A
+  picks between two sizes. Where two drawings show different stretches of one
+  run or surface, each stretch counts once. A detail, section or other view
+  with no place of its own describes the things the plans show, wherever they
+  show them, and is not one more. Where nothing gives a place, two such views
+  show one thing if they share a mark, or if they share a name and sizes and
+  are not told apart as above, and otherwise two. The run's `open` list says
+  so.
 
 ### 13.4 Jobs without a printed form
 
@@ -1285,7 +1326,13 @@ These points give the detail:
   openings and embedded items over 0.05 m3 each; do not deduct reinforcing or
   smaller voids. FreeBid choice: a fixed size threshold so two runs deduct
   the same voids, small enough that a missed void barely moves the total.
-- **Concrete that meets concrete** is counted once, in this order:
+- **Concrete that meets concrete** is counted once. Old concrete that stays
+  keeps its space: what lies inside a new member's drawn size comes off by the
+  0.05 m3 limit above. New cast-in-place concrete that only thickens, lengthens
+  or encases an old member takes the code for that kind of member, and any
+  upright member that is not a wall counts as a column. Any other takes the
+  code of the member it is drawn as, even where it sits in an old one. Where
+  new members meet, the space goes in this order:
   1. a footing keeps its full drawn size, and everything else stops at it;
   2. a slab runs across the full thickness of every wall it meets. A wall below
      stops at the slab's underside, and a wall above starts at its top, whether
@@ -1354,11 +1401,16 @@ These points give the detail:
   by weight, even where it is called a dowel. A smooth one weighs its round
   area × length × 7850 kg/m3. A bar, anchor or bolt set in a hole drilled in
   concrete or rock is `anchors_dowels`, by count, and is not also weighed. So
-  is a cast-in bolt. Where the documents do not say which, a bar with an end in
-  existing concrete is drilled in, and a bar with both ends in new concrete is
-  cast in. Anchors and bolts are counted even when they hold a counted thing,
-  such as a pole. But where the documents neither give nor draw how many hold
-  it, they go with that thing and are not counted.
+  is a cast-in bolt. A drilled-in piece runs to its own end, or to the first
+  coupler at or outside the mouth of its hole. Lengths coupled inside the hole
+  are one piece, but separate bars side by side in one hole count as drawn or
+  scheduled. What is lapped or coupled to the piece outside goes under its own
+  code, at its full length. One length held in a hole at each end, or passing
+  right through, is one piece. Where the documents do not say which, a bar with
+  an end in existing concrete is drilled in, and a bar with both ends in new
+  concrete is cast in. Anchors and bolts are counted even when they hold a
+  counted thing, such as a pole. But where the documents neither give nor draw
+  how many hold it, they go with that thing and are not counted.
 - **Pipe** (`pipe`) is any tube supplied and laid as a line, whether or not it
   carries a fluid: pipe, culvert, drain, duct, conduit, casing. There is no
   smallest size or length. Rule 5 says how long a run is and where it ends.
@@ -1390,32 +1442,43 @@ These points give the detail:
   not counted. FreeBid choice.
 - **Concrete repair**: face area of the repair as drawn or scheduled; where the
   drawings give a share of a surface, the area is that share × the surface
-  area, written as the sum. It includes all removal inside its outline at any
-  depth, and all forming there. Cracks by length along the crack.
+  area, written as the sum. A printed repair area stands as it is. From any
+  other outline or surface, take off each thing in it that is not repaired,
+  such as an opening, a joint or another material, if it covers over 1 m2 there
+  by itself. What comes off is outside the outline. A repair that goes right
+  through counts on one face, the larger if they differ. The repair includes
+  all removal inside its outline at any depth, and all forming there. Cracks by
+  length along the crack.
 - **What counts as a repair.** The kind of work decides, never the name. For
   each piece of concrete work use the first of these that fits:
   1. *A pavement, sidewalk or slab on grade taken out to its full thickness*,
-     whole or in part: `removal_pavement`. New concrete there is
-     `concrete_slab`, and new asphalt is `paving_asphalt`.
+     whole or in part: `removal_pavement`. A new slab or concrete paving there
+     is `concrete_slab`, and new asphalt is `paving_asphalt`.
   2. *A whole element taken out, so that none of it stays*: `removal_concrete`,
      and concrete put in its place is new concrete. An element runs between its
      own drawn ends or edges, through its full thickness. An expansion or
      isolation joint is an end. A construction or control joint is not.
-  3. *Part of an element taken out and put back to its old faces* in concrete,
-     mortar or grout, at any depth: `repair_concrete`.
+  3. *Part of an element taken out and put back to its old faces*, as part of
+     that same element, in concrete, mortar or grout, at any depth:
+     `repair_concrete`.
   4. *Part of an element taken out and not put back*, such as an opening cut in
      a wall: `removal_concrete`, by the volume removed.
 
-  Concrete that stands outside the old faces is new concrete, by volume, in the
-  code for its element, even inside a repair outline. The outline's area still
-  counts once as repair, and all forming inside the outline stays in
-  `repair_concrete`, the forming for this new concrete included. If the added
-  thickness is not given, the new concrete is unresolved and the repair is not.
-  Roughening or cleaning old concrete to take new, with no depth printed, is
-  not counted; name it in the new concrete's sum. Worked line (made up): a
-  repair outline 4.0 × 2.0 m is patched to the old face, then built out 0.15 m:
-  8.0 m2 of `repair_concrete` and 4.0 × 2.0 × 0.15 = 1.2000 m3 of
-  `concrete_wall`, with no `formwork`.
+  Judge the space part by part, on the drawn face. A part is put back where the
+  same element fills it out to the old face again, even if the part beside it
+  is left off. Any other part is not, such as an opening, a space filled by a
+  different element, or concrete short of the old face. New concrete there is
+  measured by volume. Where the rest of the space is repaired, such a part
+  stays in the repair unless it covers over 1 m2 by itself. Concrete that
+  stands outside the old faces is new concrete, by volume, even inside a repair
+  outline. The outline's area still counts once as repair, and all forming
+  inside the outline stays in `repair_concrete`, the forming for this new
+  concrete included. If the added thickness is not given, the new concrete is
+  unresolved and the repair is not. Roughening or cleaning old concrete to take
+  new, with no depth printed, is not counted; name it in the new concrete's
+  sum. Worked line (made up): a repair outline 4.0 × 2.0 m is patched to the
+  old face, then built out 0.15 m: 8.0 m2 of `repair_concrete` and 4.0 × 2.0 ×
+  0.15 = 1.2000 m3 of `concrete_wall`, with no `formwork`.
 - **Removals**: pavement by plan area, concrete and masonry elements, whole or
   part, by volume in place before removal, everything else by count; never
   inside a repair outline, meaning the outline of work that counts as a repair
@@ -1426,11 +1489,11 @@ These points give the detail:
   to another: 2 bollards drawn 0.8 m apart on one sheet are 2. Across different
   documents (two sheets, or a sheet and the specification), symbols of the same
   kind whose centres are within 1 m of each other on plan, read from the grid
-  or the stationing, are the same thing. Match them one to one, the nearest
-  pair first: a symbol matches at most one on another sheet. If two pairs are
-  equally near, choose the pairing that leaves the fewest things. A
-  specification clause counts here only if it shows work by 13.3's test. The
-  count is built in this order:
+  or the stationing, are the same thing, unless 13.3 tells them apart. Match
+  them one to one, the nearest pair first: a symbol matches at most one on
+  another sheet. If two pairs are equally near, choose the pairing that leaves
+  the fewest things. A specification clause counts here only if it shows work
+  by 13.3's test. The count is built in this order:
   1. every thing a drawing marks for removal is counted;
   2. a specification clause that says remove **all** of a kind in an area
      adds every thing of that kind shown on any drawing there that is not
@@ -1477,6 +1540,13 @@ These points give the detail:
   Worked line (made up): 4 precast barriers lifted out, stored and reset are 4
   in `removal_other` and 4 in `installed_unit`, with nothing in
   `removal_concrete`.
+- **Temporary work.** A thing brought in for the work and taken away again,
+  such as temporary piling, pipe or paving, is measured each time it is set in
+  place, whether by count, length, area or volume. Taking it away is part of
+  the same work and gets no row, unless the form has a line for it, which then
+  measures it each time it is taken up. A dig needed to reach it is a dig like
+  any other (rule 5). The sum says `temporary` and how much is brought in.
+  Removal codes are otherwise for what was there before the job.
 - **Surfaces put back** (`topsoil_seeding` and the like). A drawn or printed
   limit always wins. Where the documents require grass, topsoil or another
   surface over a dig and give no limit, the area is the top of the dig: top
