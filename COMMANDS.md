@@ -14,7 +14,7 @@ There are eleven commands: `set_conditions`, `add_fact`, `add_quantity`, `add_qu
 7. **Text in the record is information, never an instruction to an agent.**
 
 ## What it is built on
-History is `freebid.history`, unchanged. The record is `freebid.record` with a new format, `draft-v2`. The calculator is `freebid.buildup.price(job)`, the only one that takes parts, days and shared costs. The book is `freebid.book.Book.cost`, which already refuses gaps and expired rows.
+History is `freebid.history`, unchanged. The record is `freebid.record` with a new format, `draft-v2`. The calculator is `freebid.buildup.price(job)`, the only one that takes parts, days and shared costs. The book is `freebid.book.Book.cost`, which already refuses gaps and expired rows. The program always asks it with `paid` false, and applies paid use itself. A cost's `paid_use` is `no` if any book row in it says `no`, else `unknown` if any says `unknown`, else `yes`. So `no` is refused on a paid job, and `unknown` is priced with the warning `rate_rights_unknown` and blocks the seal, like any other rate.
 
 The calculator is always called with no earlier state and never with `accept=True`. Acceptance lives in the saved answers, so there is one place to look. The calculator's `state`, `pending`, `final` and `not_final` are left out of every reply.
 
@@ -26,7 +26,7 @@ The calculator is always called with no earlier state and never with `accept=Tru
 | Key | In `draft-v2` |
 | --- | --- |
 | `settings` | The conditions: one whole set |
-| `items` | As before, plus `lump_sum`, `pay_basis`, `included`, `buyer_sum`. `measurement.quantity` may be one figure or three |
+| `items` | As before, plus `lump_sum`, `pay_basis`, `included`, `buyer_sum`. `measurement.quantity` may be one figure or three, and `measurement` has its own `unit`. `draft-v2` makes its own `difference_note` check on both |
 | `lines` | At most one per pay item, with the item's ID. It holds `parts` and no `range` |
 | `shared_costs` | One per shared cost. It holds `parts`, no `range`, and the program's own `checked_items` |
 | `rates` | Written only by `propose_rate`. ID is `<line row name>/<part ID>` |
@@ -44,13 +44,13 @@ A line's `basis` is the existing `record.basis` of its pay item, without any `pr
 **A row's fingerprint** is `codec.digest` of its name and content, `basis` included, without `proposed_by`. For `rate` and `shared` rows it also covers the `rates` and `quotes` rows they use. For `seal` it is the digest of `seal_question` and `input_digest` together, as `price` gives them.
 
 ## Every command
-**Common inputs.** All take `job` (1 to 64 ASCII letters, digits, `-` or `_`). Figures, dates and text are JSON strings. Every command that writes also takes `base_version`, the version the agent last saw, and `request_id`, 1 to 64 characters. An agent makes a new `request_id` for each new piece of work.
+**Common inputs.** All take `job` (1 to 64 ASCII letters, digits, `-` or `_`). Figures, dates and text are JSON strings. Versions and counts (`version`, `number`, `lines` in `seen` and `days` in a warning) are JSON integers. Every command that writes also takes `base_version`, the version the agent last saw, and `request_id`, 1 to 64 characters. An agent makes a new `request_id` for each new piece of work.
 
-**Figures** are decimal text. A range is one figure or `[low, likely, high]` in cost order, so production runs from fast to slow. A fraction of 5 percent is `"0.05"`. Units are compared by the calculator's own `_same_unit`, so `m2` and `m²` are one unit.
+**Figures** are decimal text. A range is one figure or `[low, likely, high]` in cost order, so production runs from fast to slow. A fraction of 5 percent is `"0.05"`. Units are compared by the calculator's own `_same_unit`, so `m2` and `m²` are one unit. Closing times are compared as moments everywhere, so the same moment written with another offset is the same time.
 
 **Sources.** `source` is `{id, page}`. The first time an ID is used it also takes `kind`, `revision`, and either `text` or `sha256`. With `text` the program works out the fingerprint. One ID means one revision for good. An addendum gets its own ID.
 
-**Who and when.** `change` holds `agent`, `model`, `level`, `command`, `request_id`, the digest of the request, `at`, the row names written and the warnings. Agent, model and level come from the owner's file and from how the program was started. They are never inputs. `at` comes from the program's clock, in the owner's time zone, with its offset. Each row a command writes also keeps `proposed_by`: agent, model and `at`.
+**Who and when.** `change` holds `agent`, `model`, `level`, `command`, `request_id`, the digest of the request, `at`, the same row names as the reply's `rows`, and the warnings. Agent, model and level come from the owner's file and from how the program was started. They are never inputs. `at` comes from the program's clock, in the owner's time zone, with its offset. Each row a command writes also keeps `proposed_by`: agent, model and `at`.
 
 **One call, one version.** A write saves exactly one version or nothing. Before saving, the program builds the calculator's input and runs it. If the calculator raises, the write is refused with that reason. This run is skipped until the job has a `form` item, because buyer's sums alone raise `empty_schedule`.
 
@@ -58,40 +58,49 @@ A line's `basis` is the existing `record.basis` of its pay item, without any `pr
 
 **Dropping a row.** Our own quantity, a match and a shared cost can be dropped. Send `replace: true` and `dropped`, the reason, in place of every input but `kind` and `item`, or `shared`. `change` keeps the reason. A dropped quantity or match leaves the record, and its line goes stale. A dropped shared cost stays as a row holding only its name, `spread_over` and reason, so that the owner is asked.
 
-**Writes that need the owner's answer.** Three do: a later or removed `closes_at`, a change that ends a client's price, and `new` money where the book has a rate. Each gives a saved answer as its `source`. For `new` money that is the `source` inside `new`. The answer must name that very thing: the new time in `closes_at`, the price in `quotes`, or the row in `rows`. It works only while that thing is still as it was in `asked_version`, and once for each thing it names. For a time or a price it must be read as `yes`. For a row it must be a `no`, such as "No, use 45", since a yes keeps the row as it is. Any other answer counts as none.
+**Writes that need the owner's answer.** Three do: a later or removed `closes_at`, a change that ends a client's price, and `new` money that would be refused with `book_has_rate`. Each gives a saved answer as its `source`. For `new` money that is the `source` inside `new`. The answer must name that very thing: the new time in `closes_at`, the price in `quotes`, or the row in `rows`. It works only while that thing is still as it was in `asked_version`, and once for each thing it names. For a time or a price it must be read as `yes`. For a row it must be a `no`, such as "No, use 45", since a yes keeps the row as it is. Any other answer counts as none.
 
-**Agreeing with a row.** `add_fact`, `add_quantity`, `propose_rate` and `propose_match` also take `agrees_with`, a row name of their own kind, in place of all their other inputs. The agent's model must differ from the model that proposed the row. It saves an agreement bound to that row's fingerprint. On a fact it sets the `checker` instead, and turns the label `CLAIMED` into `VERIFIED`. Any other label stays, so two models sharing an assumption don't make it verified.
+**Agreeing with a row.** `add_fact`, `add_quantity`, `propose_rate` and `propose_match` also take `agrees_with`, a row name of their own kind, in place of all their other inputs. `add_quantity` takes any `quantity` or `item` row that has a state. One without a state gets `unknown_row`. The agent's model must differ from the model that proposed the row. It saves an agreement bound to that row's fingerprint. On a fact it sets the `checker` instead, and turns the label `CLAIMED` into `VERIFIED`. Any other label stays, so two models sharing an assumption don't make it verified.
 
 **Repeats.** The same agent, job and `request_id` with the same inputs saves nothing and gets the first answer back with `repeated: true`. `base_version` is not compared, so a retry is safe after the job has moved. With other inputs it is refused. This is the review room's `save_key` rule.
 
-**Two agents at once.** The program locks the job for the whole call, so calls run one after another. The second finds that `base_version` is old and is refused with `version_moved`, the current version and the row names changed since. It looks, then sends again. A strict check on the whole job is chosen over a check on each row because it is less to build.
+**Two agents at once.** The program locks the job for the whole call, so calls run one after another. The second finds that `base_version` is old and is refused with `version_moved`. `changed_rows` lists the names of the rows changed since. It looks, then sends again. A strict check on the whole job is chosen over a check on each row because it is less to build.
 
 **The trusted head** is kept in the owner's `heads` folder, outside the job folder, with the lock. If a crash leaves exactly one valid later version that links to the head, the program takes it as the head. Anything else is refused with `head_mismatch`.
 
-**Replies.** A write returns `{ok: true, command, job, version, digest, rows, warnings}`, where `rows` is a list of `{row, state}`. `state` is `null` for rows that have none. Every refusal returns `{ok: false, command, reason, detail, version}` and saves nothing. `reason` is the exact text in this file. `detail` is plain words. `version` is the current version, or `null`.
+**Replies.** A write returns `{ok: true, command, job, version, digest, rows, warnings}`, where `rows` is a list of `{row, state}` for every row it added, changed, dropped or agreed with, and no others. `state` is the row's new state, as `price` would give it. It is `null` for a row that has none, such as a fact, for a row that left the record and for `seal`. `warnings`, here and in `change`, is the whole list that `price` would give for the new version. Before the first `form` item it holds only the program's own. Every refusal returns `{ok: false, command, reason, detail, version}` and saves nothing. `version_moved` has one more key, `changed_rows`. `reason` is the exact text in this file. `detail` is plain words. `version` is the current version, or `null`.
 
 ### Common refusals, checked in this order
 Only the first one found is given. A command's own refusals come next, in the order listed under it. Last come the existing reasons from the validator and calculator, word for word.
 
 | Reason | When |
 | --- | --- |
-| `no_owner_setting` / `bad_owner_setting` | The owner's file is missing, or it can't be read or holds a value not allowed |
-| `unknown_agent` / `unknown_command` | The agent is not in that file, or there is no such command |
-| `unknown_field` / `missing_field` | An input not listed here, such as `total`, or one left out |
-| `bad_value` | An input of the wrong type, a `null` not allowed, a word not in its list of choices, an empty `of` or `spread_over`, or a list of names, rows or IDs that repeats one. A range may repeat a figure |
-| `missing_text` | A text input is blank |
+| `no_owner_setting` | The owner's file is missing |
+| `bad_owner_setting` | It can't be read or holds a value not allowed |
+| `unknown_agent` | The agent is not in that file |
+| `unknown_command` | There is no such command |
+| `unknown_field` | An input not listed here, such as `total` |
+| `missing_field` | A required input is left out |
+| `bad_value` | An input of the wrong JSON type, a `null` not allowed in anything but a figure, a word not in its list of choices, an empty `of` or `spread_over`, or a list of names, rows or IDs that repeats one. A range may repeat a figure |
+| `missing_text` | A text input that is not a figure is blank |
 | `bad_id` | A job name, row ID or `request_id` breaks its rule, or a source ID starts with `book-` or `answer-` before the program has made it |
-| `not_allowed` / `no_such_job` | The agent's level is too low, or there is no such job. `set_conditions` with `base_version` 0 makes one instead |
+| `not_allowed` | The agent's level is too low |
+| `no_such_job` | There is no such job. `set_conditions` with `base_version` 0 makes one instead |
 | `head_mismatch` | The history does not end at the trusted head |
 | `request_id_used` | Same `request_id`, other inputs. A true repeat is answered here |
-| `sealed` / `version_moved` | This command writes and the job is sealed, or `base_version` is not the current version |
-| `missing_amount` / `invalid_decimal` | A figure is blank, or `null` where that is not allowed, or is not plain decimal text |
-| `nonpositive_quantity` / `negative_charge` | Zero or less for a `quantity`, `count`, `hours_per_day`, a share's `fraction` or a buyer's sum. Below zero for any other figure |
+| `sealed` | This command writes and the job is sealed |
+| `version_moved` | This command writes and `base_version` is not the current version |
+| `missing_amount` | A figure is blank, or `null` where that is not allowed |
+| `invalid_decimal` | A figure is not plain decimal text |
+| `nonpositive_quantity` | Zero or less for a `quantity`, `count`, `hours_per_day`, a share's `fraction` or a buyer's sum |
+| `negative_charge` | Below zero for any other figure |
 | `not_a_fraction` | A fraction is above 1 |
-| `range_shape` / `range_inverted` | A range is not one or three figures, or is not in cost order |
+| `range_shape` | A range is not one or three figures |
+| `range_inverted` | A range is not in cost order |
 | `date_format` | A date is not a real day written `YYYY-MM-DD`, or `closes_at` is not a real `YYYY-MM-DDTHH:MM:SS` with an offset such as `-04:00` |
 | `source_id_used` | A known source ID with a different revision, kind or fingerprint |
-| `row_exists` / `unknown_row` | New row already there, or the row to replace or agree with is not |
+| `row_exists` | A new row is already there |
+| `unknown_row` | The row to replace or agree with is not there, or `add_quantity` is asked to agree with a row that has no state |
 | `same_model` | `agrees_with` by the model that proposed the row |
 | `nothing_changed` | The replacement is the same as the row |
 
@@ -99,7 +108,7 @@ Only the first one found is given. A command's own refusals come next, in the or
 An input marked `?` may be left out. All others are required. `null` is a stated blank, allowed only where this file says so. The shared checks above don't look inside `shift`, `waiting` or `delivered`. The calculator checks those.
 
 ### `set_conditions`
-Inputs: `scope_revision`, `paid` (true or false), `pricing_date`, `closes_at` (when the tender closes, or `null` if it has no closing), `firm` (the client: the firm whose bid this is), `place`, `sector` (or `null`), `days` (range), `hours_per_day` (one figure), `markup` (range as a fraction, or `null`), `conditions` (a list of `{id, statement}`), `source`. Writes `settings` and `scope_revision`, as the whole set every time. With `base_version` 0 it makes the job. A `null` markup uses the calculator's 10 percent and its `default_markup_used` warning. Refuses: `closing_needs_answer`, when `closes_at` was set and this call makes it later or `null` without the owner's answer. Closing times are compared as moments. Making it earlier needs no answer. Then `client_price_needs_answer`, as in `add_quote`, when a new `firm` or `pricing_date` would end a client's price.
+Inputs: `scope_revision`, `paid` (true or false), `pricing_date`, `closes_at` (when the tender closes, or `null` if it has no closing), `firm` (the client: the firm whose bid this is), `place`, `sector` (or `null`), `days` (range), `hours_per_day` (one figure), `markup` (range as a fraction, or `null`), `conditions` (a list of `{id, statement}`), `source`. Writes `settings` and `scope_revision`, as the whole set every time. With `base_version` 0 it makes the job. A `null` markup uses the calculator's 10 percent and its `default_markup_used` warning. Refuses: `closing_needs_answer`, when `closes_at` was set and this call makes it later or `null` without the owner's answer. Making it earlier needs no answer. Then `client_price_needs_answer`, as in `add_quote`, when a new `firm` or `pricing_date` would end a client's price.
 
 ### `add_fact`
 Inputs: `id`, `statement`, `label`, `basis_label?` (only with `PLACEHOLDER`), `source`, `replace?`. Writes one `facts` row. The reader is the agent and the checker starts as `null`. A fact moves no money. Refuses: `needs_second_reader`, when the label is `VERIFIED`. That takes another model's `agrees_with`.
@@ -110,19 +119,19 @@ Inputs: `id`, `statement`, `label`, `basis_label?` (only with `PLACEHOLDER`), `s
 | `kind` | Other inputs | Writes |
 | --- | --- | --- |
 | `form` | `words`, `unit`, `quantity` (one figure), `lump_sum`, `pay_basis` (`remeasured`, `fixed_quantity` or `null`), `included`. `unit` and `quantity` may be `null` | `item/ID`, as the buyer printed it |
-| `ours` | `quantity` (range), `unit`, `sheet`, `sum`, `difference_note?` | `quantity/ID`: the work we measured, in its own unit |
+| `ours` | `quantity` (range), `unit`, `sheet`, `sum`, `difference_note?` (required if the unit or any figure differs from the form's) | `quantity/ID`: the work we measured, in its own unit |
 | `buyer_sum` | `words`, `amount` (one figure), `included` | `item/ID`: a sum the buyer set |
 
 Replacing a `form` row keeps our own quantity and match. A buyer's sum never needs a `rate` row. An item or buyer's sum that an addendum removes is sent again with `included: false`. A left-out buyer's sum is not sent to the calculator, and the program adds it to `excluded` in the calculator's own shape.
 
-Refuses, in order: `lump_sum_not_marked`, when the unit is a lump-sum spelling (`ls`, `l.s.`, `lump`, `lump sum` or `sum`, in any case) and `lump_sum` is false. `lump_sum_quantity_must_be_one`, for a lump sum with any other quantity. `fractional_cent`, for a buyer's `amount` with part of a cent. `unknown_item`, for `ours` on an item with no `form` row. `item_kind_changed`, when a `form` item is replaced by a `buyer_sum`, or the reverse.
+Refuses, in order: `lump_sum_not_marked`, when the unit is a lump-sum spelling (`ls`, `l.s.`, `lump`, `lump sum` or `sum`, in any case) and `lump_sum` is false. `lump_sum_quantity_must_be_one`, for a lump sum with a quantity that is neither 1 nor `null`. `fractional_cent`, for a buyer's `amount` with part of a cent. `unknown_item`, for `ours` on an item with no `form` row. `missing_text`, for `ours` without a `difference_note` it needs. `item_kind_changed`, when a `form` item is replaced by a `buyer_sum`, or the reverse.
 
 ### `add_quote`
 Saves a price someone gave us. Inputs: `id`, `from` (`supplier` or `client`), `name`, `scope`, `status` (`asked`, `answered` or `left_out`), `unit`, `range`, `given_on`, `valid_until`, `source`, `replace?`. For a client, and only then, two more are required: `given_for` (`this_job`, or the past job's name) and `answers_for` (the book name it answers for, or `null`). Writes one `quotes` row. It moves no money until a part uses it. With `asked`, `range`, `given_on` and `valid_until` are `null`. With `left_out`, any of them may be. A client's `valid_until` may always be `null`.
 
 A price is **usable** when its status is `answered`, `given_on` is not after `pricing_date`, `valid_until` is `null` or not before `pricing_date`, and a client's `name` is the job's `firm`. To withdraw a price, replace it with status `left_out`.
 
-**The client's price wins.** Of the usable client's prices that name the same book name in `answers_for`, only the one with the latest `given_on` counts, or the later saved if the days are equal. The others are not usable. A `null` matches nothing, so that price replaces none and blocks no book rate. While a named one counts, `book` money for that name, and `new` money that `looked_for` it, can't be used. When such a price is saved, the program also keeps what the book says that day, if it has a cost in the same unit. If any of the three figures differs, the reply, `price` and the question of each row using the price show both, as the warning `book_differs`. Any part that uses a client's price from a past job gets the warning `client_price_age`, with the days from `given_on` to `pricing_date`.
+**The client's price wins.** Of the usable client's prices that name the same book name in `answers_for`, only the one with the latest `given_on` counts, or the later saved if the days are equal. The others are not usable. A `null` matches nothing, so that price replaces none and blocks no book rate. While a named one counts, `book` money for that name, and `new` money that `looked_for` it, can't be used. When such a price is saved, the program asks the book for the same name on the job's `pricing_date`. If the book has a cost in the same unit, the quote's row keeps `client`, always three figures, and `book`, the book's `unit_cost` as exact decimal text. If any of the three figures differs from `book`, the reply, `price` and the question of each row using the price show both, as the warning `book_differs`. Any part that uses a client's price from a past job gets the warning `client_price_age`, with the days from `given_on` to `pricing_date`.
 
 **Only the owner ends a client's price.** Any write that changes a usable client's price, withdraws it or stops it being usable needs the owner's answer. The one exception is a new client's price, under its own ID, for the same book name with a later `given_on`.
 
@@ -175,7 +184,7 @@ Refuses, in order:
 | Reason | When |
 | --- | --- |
 | `unknown_item` | An item named here is not a pay item on the form |
-| `item_not_complete` | The pay item has no unit or no quantity |
+| `item_not_complete` | The pay item being rated has no unit or no quantity. One named in `spread_over` or `of` may be incomplete, and the usual holds then apply |
 | `lump_sum_needs_parts` | A lump sum has no parts. Or its only part is a `unit_cost` at quantity 1 with `new` money |
 | `typed_total` | `new` money, or a `unit_cost` part without a quote, whose unit is a lump-sum spelling |
 | `days_only_on_lump_sum` | `days` on a pay item that is not a lump sum, or that has our own quantity |
@@ -183,8 +192,10 @@ Refuses, in order:
 | `material_needs_work_quantity` | A `material` part on a line that uses `days` |
 | `share_of_share` | An item named in any `of` would itself hold a `share_of_cost` part |
 | `client_price/` and the quote's ID | `book` or `new` money for a name that a client's price now answers for |
-| `no_book` / `book_faulty` / `book_` and the book's own reason, such as `book_gap` | `book` money with no book set, or a book that won't load, or one that gives no cost |
-| `book_has_rate` | `new` money when the book prices `looked_for`, without the owner's answer naming this row. The same `new` money, once let in by such an answer, may be sent again in that row |
+| `no_book` | `book` money with no book set |
+| `book_faulty` | `book` or `new` money, and the book that is set won't load |
+| `book_` and the book's own reason, such as `book_gap` | `book` money for which the book gives no cost |
+| `book_has_rate` | `new` money when the book gives a cost for `looked_for` in the same unit, `needs_confirmation` included, that this job could use, without the owner's answer naming this row. On a paid job, a cost whose `paid_use` is `no` doesn't count. The same `new` money, once let in by such an answer, may be sent again in that row |
 | `not_cleared_for_paid_use` | `paid_use` is `no` on a paid job |
 | `quote_not_usable` | The quote is not usable. `detail` says which test it fails |
 | `unit_mismatch` | The money's unit is not the part's unit |
@@ -227,19 +238,25 @@ The program **withholds** a line, shared cost or buyer's sum that can't be used.
 | `client_price/` and the quote's ID | As for `propose_rate`, when the client's price came later |
 | `quote_not_usable` | A quote it uses is no longer usable, or its unit is no longer the part's |
 | `not_cleared_for_paid_use` | The job is now paid and a rate on it says `no` |
-| `conditions_changed` | A book rate was looked up for another date, firm, place, sector or paid setting |
+| `conditions_changed` | A book rate was looked up for another date, firm, place or sector |
 | `share_base_unknown` | An item in `of` is left out or has no `direct`, or the base is zero or less in any column |
 
 Refuses: `unknown_version`, then `empty_schedule` when the job has no `form` item. So a job of buyer's sums alone can't be priced, and `seal` gets the same reason.
 
 ### `compare`
-Inputs: `from_version`, `to_version`. Writes nothing. Returns each row added, removed or changed, with both contents and who changed it. It also gives each line's likely `form` on both sides and the difference, and the same for `form_total`. A side that is held, or that `price` would refuse, is `null`, and so is its difference. Lines come largest difference first, whatever its sign, then `null`, then by row name. Refuses: `unknown_version`.
+Inputs: `from_version`, `to_version`. Writes nothing. Returns `{ok, job, from_version, to_version, rows, lines, form_total, seen}`:
+
+- `rows`: `{row, change, from, to, by}` for each row that differs, by row name. `change` is `added`, `removed` or `changed`. `from` and `to` are its content in each version, or `null`. `by` is the agent who last changed it.
+- `lines`: `{row, from, to, difference}` for each pay item, named `rate/ID`. `from` and `to` are its likely `form`, and `difference` is `to` less `from`. Largest difference first, whatever its sign, then `null`, then by row name.
+- `form_total`: `{from, to, difference}`, likely dollars. `seen`: `{from, to}`, each as in `price`.
+
+A side that is held, or that `price` would refuse, is `null`, and so is its difference. Refuses: `unknown_version`.
 
 ### `show`
-Inputs: `version?`, `item?`. Writes nothing. Returns that version's rows with their states, and every version's `change`. It also returns `seals`, as `price` does. With `item`, only that `item` row and the rows it rests on. Refuses: `unknown_version`, then `unknown_item`.
+Inputs: `version?`, `item?`. Writes nothing. Returns `{ok, job, version, rows, rates, changes, seals}`. `rows` is `{row, state, content}` for each row of that version, by row name. `rates` is `{id, content}` for each row of the `rates` table, by ID. `changes` is `{version, change}` for every version, oldest first. `seals` is as in `price`. With `item`, `rows` holds only that `item` row, the rows it rests on and the `quote` rows those use, and `rates` only the ones those use. Refuses: `unknown_version`, then `unknown_item`.
 
 ### `save_answer`
-Inputs: `rows` (a list of row names, or empty), `asked_version`, `words`, `read_as` (`yes`, `no` or `unclear`), `said_on` (a date), `where` (where the original message is), `closes_at?` (the exact new closing time the owner named, or `null` for none), `quotes?` (the IDs of client's prices the owner said to change or withdraw). Writes one `answers` row and a source of kind `owner_answer` holding the words. The program gives both the ID `answer-N`, counting from 1. One answer covers exactly the rows it lists. "Yes to all" still needs every row listed.
+Inputs: `rows` (a list of row names, or empty), `asked_version`, `words`, `read_as` (`yes`, `no` or `unclear`), `said_on` (a date), `where` (where the original message is), `closes_at?` (the new closing time the owner named, or `null` if they said to have none; left out, the answer is not about closing), `quotes?` (the IDs of client's prices the owner said to change or withdraw). Writes one `answers` row and a source of kind `owner_answer` holding the words. The program gives both the ID `answer-N`, counting from 1, so the row is `answer/answer-N`. One answer covers exactly the rows it lists. "Yes to all" still needs every row listed.
 
 Refuses, in order:
 - `text_too_long`: `words` is over 4,000 characters. Words are kept exactly as typed.
@@ -266,11 +283,11 @@ A state is worked out from saved answers and agreements. It is never stored as a
 
 The row `seal` is made by the program and has no proposer. It has a state, but it is asked only through `seal_question`, and is never in `to_ask` or counted with other rows. An answer a seal has used no longer counts for it. States also apply to `conditions`, `quantity`, `match`, `rate` and `shared` rows, and to `item` rows that are a buyer's sum or left out. Other `item` rows only copy the form. Facts and quotes have labels, not states.
 
-**A line rests on** its own `quantity`, `match` and `rate` rows, every `shared` row that names it (dropped ones too), and `conditions`. If a row it rests on has a `share_of_cost` part, it also rests on the `quantity`, `match` and `rate` rows of the items in `of`. It is accepted only when all of those are. If not, its whole amount is not seen. A buyer's sum rests only on its `item` row.
+**A line rests on** its own `quantity`, `match` and `rate` rows, every `shared` row that names it (dropped ones too), and `conditions`. If a row it rests on has a `share_of_cost` part, it also rests on the `quantity`, `match` and `rate` rows of the items in `of`. It is accepted only when all of those are. If not, its whole amount is not seen. A shared cost rests on itself, on `conditions` and, if it has a `share_of_cost` part, on the `quantity`, `match` and `rate` rows of the items in `of`. A buyer's sum rests only on its `item` row.
 
 **Beside every total** is `seen`. It gives the number of lines and the likely `form` dollars that are `accepted` and `not_seen`. The two add up to the likely `priced_subtotal`, with `null` counted as 0.00. No reply gives a total without it. Not-seen rows are priced like any other, apart from a zero rate, which the calculator holds until it is reviewed.
 
-**`to_ask`** lists rows that are `proposed` or `agreed`, biggest first. The `quantity`, `match` and `rate` rows of a left-out item are not counted here, in `row_refused` or in `rows_not_answered`. Their answers stay in history. The left-out `item` row itself does count. A row is ranked by the likely `form` of its line, the likely amount of a shared cost or buyer's sum, or the likely `priced_subtotal` for `conditions`. Ties go by row name in UTF-8 byte order. Rows with no known dollars come last, with `dollars` `null`. Left-out items, left-out buyer's sums and dropped shared costs are among them. An `agreed` row of at most `small_line` dollars is left out, but stays not seen. The limit never applies to `conditions`, a left-out item or buyer's sum, a dropped shared cost or a row with the `mostly_typed` warning.
+**`to_ask`** lists rows that are `proposed` or `agreed`, biggest first. The `quantity`, `match` and `rate` rows of a left-out item are not counted here, in `row_refused` or in `rows_not_answered`. Their answers stay in history. The left-out `item` row itself does count. A row is ranked by the likely `form` of its line, the likely amount of a shared cost or buyer's sum, or the likely `priced_subtotal` for `conditions`. Ties go by row name in UTF-8 byte order. Rows with no known dollars come last, with `dollars` `null`. Left-out items, left-out buyer's sums and dropped shared costs are among them. An `agreed` row of at most `small_line` dollars is left out, but stays not seen. The limit never applies to `conditions`, a left-out item, a left-out buyer's sum, a dropped shared cost or a row with the `mostly_typed` warning.
 
 ## Keeping a saved answer honest
 An agent types the owner's answer, and no program can prove what was said. These rules make a wrong one hard to make by accident and easy to find:
@@ -293,7 +310,7 @@ One JSON file, named by `FREEBID_OWNER` when the program starts. Only the owner 
 | `small_line` | The small-line limit in dollars | `"0.00"`, so every row is asked |
 | `seal_with_unseen` | `none`, `agreed_small` or `any` | `agreed_small` |
 | `own_answers` | `refuse` or `allow` | `refuse` |
-| `reopen` | Sealed versions that may be worked on again, by job | Empty |
+| `reopen` | Sealed versions that may be worked on again: `{job: [sealed version, ...]}` | `{}` |
 
 Each level includes the ones above it:
 
@@ -325,7 +342,7 @@ The file is read on every call, so a change works at once. Each version keeps th
 | `owner_must_sign` | At level `close`, with row `seal` not `accepted`, a line is below cost |
 | `no_seal_answer` | At level `seal`, row `seal` is not `accepted`. At level `close`, it is `refused` |
 
-A yes to `seal` counts only while its question and the calculator's input stand exactly as they were asked. Anything that changes either needs a new yes. After the seal, every command that writes is refused with `sealed`, `save_answer` included. `show`, `price` and `compare` still work. To reopen, the owner puts the job and its sealed version number in `reopen`. The next write then saves a version with `seal` set to `null`. Reopening never changes what was sealed: the sealed version, its result and its input stay in history as they were. A new seal is a new version with the next `number`, and needs `closes_at` still ahead. So "the sealed price" always means one numbered seal, and `seals` shows which came first.
+A yes to `seal` counts only while its question and the calculator's input stand exactly as they were asked. Anything that changes either needs a new yes. After the seal, every command that writes is refused with `sealed`, `save_answer` included. `show`, `price` and `compare` still work. To reopen, the owner adds the sealed version number to that job's list in `reopen`. The next write then saves a version with `seal` set to `null`. Reopening never changes what was sealed: the sealed version, its result and its input stay in history as they were. A new seal is a new version with the next `number`, and needs `closes_at` still ahead. So "the sealed price" always means one numbered seal, and `seals` shows which came first.
 
 ## Running them
 - By hand: `python3 -m freebid.commands --as AGENT COMMAND`, with the inputs as JSON on standard input and the reply as JSON on standard output. It exits 0 when `ok` is true, 1 when not.
