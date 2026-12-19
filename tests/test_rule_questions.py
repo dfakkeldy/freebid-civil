@@ -1874,7 +1874,11 @@ class DecidingSentences(unittest.TestCase):
                 "included, is measured by itself, "
                 "by volume, under a concrete code. A new thing keeps its own code and quantity, and "
                 "what lies inside the concrete comes off by the 0.05 m3 limit above. The order for counting pieces does not "
-                "change this. Grout and mortar are not concrete here."),
+                "change this. What counts as a repair (below) stays a repair, in an old precast element too. Grout and mortar "
+                "are not concrete here."),
+        (PARTS, "Weigh a run with no hole on it as any other run, and work each of the rest by these steps:"),
+        (PARTS, "Lengths coupled inside the hole are one piece, but separate bars side by side in one hole count as "
+                "drawn or scheduled."),
         (PARTS, "Bars in it are still `reinforcing`. Outside the shell, or above the cut-off, it is measured by itself."),
         (PARTS, "what fills the hollow inside it, such as a pipe bollard, and the base and the shaped floor (benching) of a "
                 "manhole, catch basin or chamber that is itself counted, such as a precast one."),
@@ -1898,7 +1902,8 @@ class DecidingSentences(unittest.TestCase):
         # Bars with a drilled-in piece
         (PARTS, "L is the whole run, end to end. At an end in a hole it goes to the bottom of the bar there, with no cover "
                 "taken off. Drilled-in pieces are counted in `anchors_dowels` and the rest is weighed in `reinforcing`. Where "
-                "laps or couplers are drawn or scheduled on it, they split it into the pieces drawn, laps included, and each piece is a run of its own."),
+                "laps, or couplers at or outside the mouth of a hole, are drawn or scheduled on it, they split it into "
+                "the pieces drawn, laps included, and each piece is a run of its own."),
         (PARTS, "Rule 2A gives the embedment, scaling included. If nothing gives it, work L without it. The count stands, and "
                 "the weight is unresolved only if that leaves some to weigh."),
         (PARTS, "goes under its own code, at its full length, its lap included."),

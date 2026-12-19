@@ -1422,9 +1422,10 @@ These points give the detail:
   new or old, such as a pile, pipe, post or steel beam, precast ones included,
   is measured by itself, by volume, under a concrete code. A new thing keeps
   its own code and quantity, and what lies inside the concrete comes off by the
-  0.05 m3 limit above. The order for
-  counting pieces does not change this. Grout and mortar are not concrete here.
-  FreeBid choice: a volume stays in sight, not hidden in a count or a weight.
+  0.05 m3 limit above. The order for counting pieces does not change this. What
+  counts as a repair (below) stays a repair, in an old precast element too.
+  Grout and mortar are not concrete here. FreeBid choice: a volume stays in
+  sight, not hidden in a count or a weight.
   There are three exceptions and no others, and each holds only where the other
   thing is itself measured on this job, not where it is old and stays as it is:
   1. *Inside a bearing pile's shell*, between its cut-off level and its toe,
@@ -1542,12 +1543,13 @@ These points give the detail:
 - **A bar run with a drilled hole on it.** L is the whole run, end to end. At
   an end in a hole it goes to the bottom of the bar there, with no cover taken
   off. Drilled-in pieces are counted in `anchors_dowels` and the rest is
-  weighed in `reinforcing`. Where laps or couplers are drawn or scheduled on
-  it, they split it into the pieces drawn, laps included, and each piece is a
-  run of its own. P is the length of the piece in a hole: the one given,
-  printed or worked only from printed figures, such as embedment + projection,
-  or else a full stock bar, 12 m. An embedment alone does not give it. Work
-  each run by these steps:
+  weighed in `reinforcing`. Where laps, or couplers at or outside the mouth of a
+  hole, are drawn or scheduled on it, they split it into the pieces drawn, laps
+  included, and each piece is a run of its own. P is the length of the piece in
+  a hole: the one given, printed or worked only from printed figures, such as
+  embedment + projection, or else a full stock bar, 12 m. An embedment alone
+  does not give it. Weigh a run with no hole on it as any other run, and work
+  each of the rest by these steps:
   1. Pick one hole: first those with a given piece length, the longer piece
      first; then a drilled end; then the hole whose middle is nearest to an end
      of the run. If two are equal, take the left one on the drawing, or the
