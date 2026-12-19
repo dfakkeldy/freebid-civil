@@ -1,0 +1,174 @@
+{
+  "id": "copper-creek",
+  "paid": false,
+  "markup_rate": null,
+  "sources": [
+    {
+      "id": "src-wait",
+      "revision": "r1",
+      "text": "Invented terms W2: 15 min free, then 120.00/h billed in started 15-min blocks.",
+      "sha256": "a08323ba1009146b9a78c58dfd6fc7b714db293d36de0c27160c8d022abbf73e"
+    },
+    {
+      "id": "src-pit",
+      "revision": "r1",
+      "text": "Invented pit sheet P2: grey gravel from north pit.",
+      "sha256": "fa2a97d8a416f8a0f36c33b3ea2e3666732243787dedf2b8f1dbdad4bf309614"
+    },
+    {
+      "id": "src-road",
+      "revision": "r1",
+      "text": "Invented haul map R2: 12.5 km from north pit to copper creek.",
+      "sha256": "eda98d5bc19e4b089705f7254ddd3841ca1a1a60e330ac7e4125cc7b01ff7054"
+    }
+  ],
+  "items": {
+    "1": {
+      "allocation_id": "1",
+      "words": "Pour curb",
+      "pay_quantity": "50",
+      "unit": "m",
+      "pay_basis": "fixed_quantity",
+      "included": true,
+      "price_basis": "build_up",
+      "activity": {
+        "quantity": "50",
+        "unit": "m",
+        "production_per_hour": [
+          "10",
+          "8",
+          "6"
+        ]
+      },
+      "shift": {
+        "hours": "8",
+        "round_up_to_shifts": "0.5"
+      },
+      "resources": [
+        {
+          "id": "op",
+          "kind": "hourly",
+          "count": "1",
+          "rate_per_hour": "44",
+          "burden_rate": "0"
+        },
+        {
+          "id": "truck-wait",
+          "kind": "waiting",
+          "events": [
+            "2",
+            "3",
+            "4"
+          ],
+          "minutes_each": [
+            "20",
+            "35",
+            "50"
+          ],
+          "terms": {
+            "free_minutes": "15",
+            "charge": "started_block",
+            "block_minutes": "15",
+            "rate_per_hour": "120.00"
+          },
+          "terms_ref": "src-wait"
+        }
+      ]
+    },
+    "2": {
+      "allocation_id": "2",
+      "words": "Place gravel",
+      "pay_quantity": "80",
+      "unit": "t",
+      "pay_basis": "fixed_quantity",
+      "included": true,
+      "price_basis": "build_up",
+      "activity": {
+        "quantity": "80",
+        "unit": "t",
+        "production_per_hour": [
+          "25",
+          "20",
+          "16"
+        ]
+      },
+      "resources": [
+        {
+          "id": "op",
+          "kind": "hourly",
+          "count": "1",
+          "rate_per_hour": "44",
+          "burden_rate": "0"
+        },
+        {
+          "id": "gravel",
+          "kind": "delivered",
+          "source_ref": "src-pit",
+          "distance_ref": "src-road",
+          "distance_km": "12.5",
+          "stone_per_t": [
+            "14.00",
+            "15.00",
+            "16.50"
+          ],
+          "selection_per_t": "0.00",
+          "loading_per_t": "2.00",
+          "transport_per_t_km": "0.20",
+          "grades": [
+            {
+              "id": "base",
+              "needed_t": "80",
+              "loss_rate": [
+                "0.02",
+                "0.04",
+                "0.06"
+              ],
+              "premium_per_t": "0.00",
+              "premium_includes": []
+            }
+          ]
+        }
+      ]
+    },
+    "3": {
+      "allocation_id": "3",
+      "words": "Temporary gate",
+      "pay_quantity": "1",
+      "unit": "lump sum",
+      "pay_basis": null,
+      "included": false,
+      "price_basis": null,
+      "resources": []
+    }
+  },
+  "optional_items": {},
+  "buyer_fixed": {
+    "F1": {
+      "words": "Utility locate",
+      "amount": "450.00"
+    }
+  },
+  "shared_costs": {
+    "sup": {
+      "words": "Site supervision",
+      "covered_by": null,
+      "targets": [
+        "1",
+        "2"
+      ],
+      "targets_checked": true,
+      "days": "3",
+      "hours_per_day": "8",
+      "resources": [
+        {
+          "id": "lead",
+          "kind": "hourly",
+          "count": "1",
+          "rate_per_hour": "50",
+          "burden_rate": "0.10"
+        }
+      ]
+    }
+  },
+  "takes_no_shared_cost": {}
+}

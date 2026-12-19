@@ -2,7 +2,10 @@
 
 import hashlib
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+
+
+DEPTH = 100  # Lists and objects inside each other. No record comes near it.
 
 
 def require(ok, reason):
@@ -30,8 +33,20 @@ def _invalid_number(_):
 def decode(raw, *, legacy=False):
     if isinstance(raw, bytes):
         raw = raw.decode("utf-8")
-    return json.loads(raw, object_pairs_hook=_pairs, parse_constant=_invalid_number,
-                      parse_float=Decimal if legacy else _invalid_number)
+    try:
+        value = json.loads(raw, object_pairs_hook=_pairs, parse_constant=_invalid_number,
+                           parse_float=Decimal if legacy else _invalid_number)
+    except InvalidOperation:
+        raise ValueError("number_too_large") from None
+    except RecursionError:
+        raise ValueError("too_deep") from None
+    level = [value]
+    for _ in range(DEPTH + 1):
+        level = [row for row in level if isinstance(row, (dict, list))]
+        if not level:
+            return value
+        level = [child for row in level for child in (row.values() if isinstance(row, dict) else row)]
+    raise ValueError("too_deep")
 
 
 def _validate(value):
