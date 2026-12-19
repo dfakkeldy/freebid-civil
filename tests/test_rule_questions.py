@@ -1871,18 +1871,18 @@ class DecidingSentences(unittest.TestCase):
         (PARTS, "Words that give the pieces together one name, as one item, wherever they are printed: a callout, note, "
                 "legend, schedule, title, price form or specification."),
         (PARTS, 'Kinds joined by "and", commas or a slash, with no one name over them, are only a list:'),
-        (PARTS, "These name no whole: a structure, building or part of one, a place, a pipe system or run, a group of kinds "
-                'such as "furniture", a kind of work, a view, the name of just one of the pieces (a title that is also one '
+        (PARTS, 'These name no whole: a structure, building or part of one, even before "with", a place, a pipe system or '
+                'run, a group of kinds such as "furniture", a kind of work, a view, the name of just one of the pieces (a title that is also one '
                 "piece's callout), and any words that leave it unclear."),
         (PARTS, "A title covers what its view draws. Other words cover the pieces they list, point to or bracket, or, if they "
                 "do none of these, the pieces of that item wherever they are drawn. New and old pieces are never one whole. Of "
                 "two wholes, one inside the other, use the larger."),
         (PARTS, "A piece that 13.3 tells apart, by place, as old and new or by stage, counts by itself. A piece that the "
                 "documents neither say nor draw is fixed to another is not joined."),
-        (PARTS, "**An accessory** of a thing this job puts in or takes out is part of that thing, and is never counted alone, "
+        (PARTS, "**An accessory** of a thing this job puts in or takes out is part of that thing, however that thing is measured, and is never counted alone, "
                 "even with its own name, tag or schedule row. An old manhole that stays, or a chamber cast in place, is "
                 "no such thing: a new cover on it is 1."),
-        (PARTS, "Neither are supports for pipe, duct or cable, or anchors, bolts and dowels set in concrete or rock (below)."),
+        (PARTS, "Neither are a sign, a gate or hatch in a weighed piece, supports for pipe, duct or cable, or anchors, bolts and dowels set in concrete or rock (below)."),
         (PARTS, "a beam, girder, column, prop, brace or truss;"),
         (PARTS, "Where a specification clause or a schedule gives one number of a kind of new thing and the drawings show "
                 "another for the same place, count both by the steps above and use the larger, for each kind by itself."),

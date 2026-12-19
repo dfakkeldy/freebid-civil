@@ -1,5 +1,5 @@
 {
-  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text, and for fourteen more (r1 to r9 and s1 to s5), written from the rulings. The questions t1 to t14 are the fourth round, also written from its rulings. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json.",
+  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text, and for fourteen more (r1 to r9 and s1 to s5), written from the rulings. The questions t1 to t14 are the fourth round, also written from its rulings. The questions v1 to v5 came after it. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json.",
   "cases": [
     {
       "id": "q1-a",
@@ -14225,6 +14225,442 @@
         "item_1": "8"
       },
       "wrong_why": "Converted the unit-price weight line to a count in each because no unit weight was printed, instead of leaving it null and unresolved in kg."
+    },
+    {
+      "id": "v1-a",
+      "question": "v1",
+      "rulings": ["1"],
+      "facts": "Printed form has one lump-sum line item_1 ('Parcel kiosks'). Drawing A-14 shows 6 new ready-made painted steel parcel kiosks installed in a courtyard. Specification Section 10 55 00 states: 'Install ready-made ceramic tile panels (0.80 m by 0.50 m on two exterior faces of each kiosk) on site.'",
+      "ask": "Give the installed_unit, coating_steel and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "6.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "6"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "6.0000", "unit": "each", "kind": "drawing"},
+        "item_1/coating_steel": {"quantity": "4.8000", "unit": "m2", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "6",
+        "item_1/coating_steel": "6 * 2 * 0.80 * 0.50"
+      },
+      "wrong_why": "Measured the ready-made ceramic tile panels in coating_steel as a site coat instead of treating them as a solid layer that goes with the new counted kiosks wherever fixed on."
+    },
+    {
+      "id": "v1-b",
+      "question": "v1",
+      "rulings": ["1"],
+      "facts": "Printed form has two lump-sum lines: item_1 ('North precast aquarium tank') and item_2 ('South precast aquarium tank'). Drawing C-18 shows two identical new precast concrete aquarium tanks, one on item_1 and one on item_2, each 4.00 m by 2.50 m in inside plan and 2.00 m high. Specification Section 07 13 00 contains two clauses: 'Provide plastic sheet waterproofing lining on all four inner walls of the north precast aquarium tank' and 'Install plastic sheet waterproofing lining on all four inner walls of the south precast aquarium tank in the field.'",
+      "ask": "Give the installed_unit and coating_concrete part rows for item_1 and item_2, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"},
+        "item_2/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"},
+        "item_2/coating_concrete": {"quantity": "26.0000", "unit": "m2", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "1",
+        "item_2/installed_unit": "1",
+        "item_2/coating_concrete": "2 * (4.00 + 2.50) * 2.00"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"},
+        "item_1/coating_concrete": {"quantity": "26.0000", "unit": "m2", "kind": "drawing"},
+        "item_2/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"},
+        "item_2/coating_concrete": {"quantity": "26.0000", "unit": "m2", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1",
+        "item_1/coating_concrete": "2 * (4.00 + 2.50) * 2.00",
+        "item_2/installed_unit": "1",
+        "item_2/coating_concrete": "2 * (4.00 + 2.50) * 2.00"
+      },
+      "wrong_why": "Measured coating_concrete on item_1 as if 'Provide' put the plastic sheet waterproofing lining on at the site, instead of measuring it only on item_2 where 'in the field' appears."
+    },
+    {
+      "id": "v1-c",
+      "question": "v1",
+      "rulings": ["1"],
+      "facts": "Printed form has one lump-sum line item_1 ('Workshop benches'). Drawing A-21 shows 5 new ready-made steel workshop workbenches, each with a flat steel top 2.00 m long by 0.80 m wide. Specification Section 12 35 00 states: 'Fix 6 mm neoprene rubber mat sheets over the steel tops of all 5 workbenches after installation.'",
+      "ask": "Give the installed_unit, coating_steel and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "5.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "5"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "5.0000", "unit": "each", "kind": "drawing"},
+        "item_1/coating_steel": {"quantity": "8.0000", "unit": "m2", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "5",
+        "item_1/coating_steel": "5 * 2.00 * 0.80"
+      },
+      "wrong_why": "Treated the neoprene mat sheets as a site-applied coat because 'after installation' appeared, instead of recognizing a solid layer on new installed_unit items has no row."
+    },
+    {
+      "id": "v1-d",
+      "question": "v1",
+      "rulings": ["1"],
+      "facts": "Printed form has one lump-sum line item_1 ('Yard gates'). Drawing C-24 shows 3 new ready-made steel vehicle gates, each a solid steel plate leaf 3.20 m wide by 1.50 m high. Specification Section 09 91 00 states: 'Apply two coats of alkyd enamel paint to both faces of all 3 steel vehicle gates after installation.'",
+      "ask": "Give the installed_unit and coating_steel part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "3.0000", "unit": "each", "kind": "drawing"},
+        "item_1/coating_steel": {"quantity": "28.8000", "unit": "m2", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "3",
+        "item_1/coating_steel": "3 * 2 * 3.20 * 1.50"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "3.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "3"
+      },
+      "wrong_why": "Omitted coating_steel even though liquid alkyd enamel is a wet coat and 'after installation' places its application after the gates are set."
+    },
+    {
+      "id": "v1-e",
+      "question": "v1",
+      "rulings": ["1"],
+      "facts": "Printed form has one lump-sum line item_1 ('Relocated sorting counters'). Drawing A-38 requires unbolting 3 existing steel mail-sorting counters whole, storing them undamaged during floor work, and reinstalling all 3 in the refurbished room. Specification Section 12 32 00 states: 'Fix new 5 mm solid rubber mat sheets (2.40 m by 0.80 m each) over the tops of all 3 reinstalled counters after installation.'",
+      "ask": "Give the removal_other, installed_unit, coating_steel and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {"quantity": "3.0000", "unit": "each", "kind": "drawing"},
+        "item_1/installed_unit": {"quantity": "3.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/removal_other": "3",
+        "item_1/installed_unit": "3"
+      },
+      "wrong": {
+        "item_1/removal_other": {"quantity": "3.0000", "unit": "each", "kind": "drawing"},
+        "item_1/installed_unit": {"quantity": "3.0000", "unit": "each", "kind": "drawing"},
+        "item_1/open": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/removal_other": "3",
+        "item_1/installed_unit": "3",
+        "item_1/open": "1"
+      },
+      "wrong_why": "Added an open row for the rubber mat sheets on the reinstalled counters instead of treating a solid layer on a put-back installed_unit item like one on a new item."
+    },
+    {
+      "id": "v2-a",
+      "question": "v2",
+      "rulings": ["2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Trail drinking fountains'). Drawing L-18 shows 9 new precast concrete drinking fountains installed along a park path. Fixed directly to each fountain are 2 fitted stainless-steel splash shields over the basin side rims and 1 cast-bronze ornamental rosette screwed to the front face, each called out on the detail.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "9.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "9"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "36.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "9 + 9 * 2 + 9"
+      },
+      "wrong_why": "Counted the protective splash shields and decorative bronze rosettes separately instead of treating them as accessories of each fountain."
+    },
+    {
+      "id": "v2-b",
+      "question": "v2",
+      "rulings": ["2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Bike-repair stations'). Drawing L-22 shows 4 new ready-made steel bicycle-repair stands installed at separate trailheads, with no overarching assembly name or schedule row. Bolted to the front column of each stand is 1 new aluminium instruction sign showing repair directions, called out separately on the drawing.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "8.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "4 + 4"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "4.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "4"
+      },
+      "wrong_why": "Treated the bolted instruction signs as accessories that mark the repair stands instead of counting each sign on its own."
+    },
+    {
+      "id": "v2-c",
+      "question": "v2",
+      "rulings": ["2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Plaza information kiosks'). Drawing L-25 shows 5 new ready-made steel information kiosks installed around a square (no overarching assembly name or tags). Bolted to each kiosk are: (1) 2 cast-iron corner bumper guards fitted to the kiosk frame corners; and (2) 1 steel litter bin bolted to the side post of the kiosk, each called out on the drawing.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "10.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "5 + 5"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "5.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "5"
+      },
+      "wrong_why": "Treated the bolted litter bins as accessories of the kiosks even though each litter bin serves its own purpose apart from the kiosk."
+    },
+    {
+      "id": "v3-a",
+      "question": "v3",
+      "rulings": ["3"],
+      "facts": "Printed form has one lump-sum line item_1 ('Depot fixtures'). Drawing A-27 shows 4 new fibreglass boxes along the yard wall, each carrying the callout 'salt/sand bin', and 3 new wall-mounted electric units in the entry room, each carrying the callout 'boot/glove dryer'. None has an individual tag or schedule row.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "7.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "4 + 3"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "14.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "4 * 2 + 3 * 2"
+      },
+      "wrong_why": "Split 'salt/sand bin' and 'boot/glove dryer' at the slash into two items each even though the words before and after each slash share the noun that follows."
+    },
+    {
+      "id": "v3-b",
+      "question": "v3",
+      "rulings": ["3"],
+      "facts": "Printed form has one lump-sum line item_1 ('Walkway amenities'). Drawing L-29 shows 5 locations along a riverside walk; at each location a single rectangular outline carries the callout 'fountain/planter' (a drinking fountain and a precast planter, no individual outlines, tags or schedule rows).",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "10.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "5 * 2"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "5.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "5"
+      },
+      "wrong_why": "Counted 'fountain/planter' as 1 unit per location instead of 2 even though 'fountain' and 'planter' are two nouns that each name a separate thing."
+    },
+    {
+      "id": "v3-c",
+      "question": "v3",
+      "rulings": ["3"],
+      "facts": "Printed form has one lump-sum line item_1 ('Washroom accessories'). Drawing A-30 shows two sets of new untagged fixtures: 3 wall-mounted dispensers each labelled 'soap/lotion dispenser', and 4 washroom stations each drawn as one combined outline labelled 'sink/dryer' (a wall sink and an electric hand dryer).",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "11.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "3 + 4 * 2"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "7.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "3 + 4"
+      },
+      "wrong_why": "Treated 'sink/dryer' as a single item like 'soap/lotion dispenser', instead of counting the two separate nouns in 'sink/dryer' as 2 per station."
+    },
+    {
+      "id": "v4-a",
+      "question": "v4",
+      "rulings": ["4", "2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Park field office'). Drawing A-32 carries the note 'One prefabricated timber field office with wooden veranda' and shows two joined ready-made prefabricated timber units with no tags or schedule rows, each with its own drawing callout: 'Prefabricated timber field office' and 'Prefabricated wooden veranda'.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "2.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Treated 'field office with wooden veranda' as a single named whole because 'with' followed it, ignoring that a building names no whole even before 'with'."
+    },
+    {
+      "id": "v4-b",
+      "question": "v4",
+      "rulings": ["4", "2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Garden storage buildings'). Drawing A-34 carries the note '2 prefabricated timber garden sheds with potting annexes' and shows two identical joined pairs of ready-made prefabricated timber units (no tags or schedule rows), with separate callouts pointing to each 'Prefabricated garden shed' (2) and each 'Prefabricated potting annex' (2).",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "4.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "2 + 2"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "2.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "2"
+      },
+      "wrong_why": "Collapsed each shed and its potting annex into 1 unit because of 'with', instead of counting all 4 called-out pieces since a building names no whole."
+    },
+    {
+      "id": "v4-c",
+      "question": "v4",
+      "rulings": ["4", "2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Luggage lockers'). Drawing E-19 carries the note '3 ready-made steel luggage lockers with steel rain hoods' and shows 3 steel luggage lockers, each with a bolted steel rain hood over its front face (no tags or schedule rows; callouts label 'Steel luggage locker' and 'Steel rain hood').",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "3.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "3"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "6.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "3 + 3"
+      },
+      "wrong_why": "Split each steel luggage locker and its protective steel rain hood into 2 units even though a steel luggage locker is not a building and the hood is an accessory."
+    },
+    {
+      "id": "v4-d",
+      "question": "v4",
+      "rulings": ["4"],
+      "facts": "Printed form has one lump-sum line item_1 ('Park office kit'). Drawing A-36 shows a ready-made prefabricated timber park office joined directly to a prefabricated timber deck, with only one combined note pointing to the joined pair: 'One prefabricated timber park office with timber deck.' Neither piece has a tag, mark, schedule row or individual callout anywhere in the documents.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {"quantity": "2.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong_why": "Counted 2 units even though neither joined piece has a mark, schedule row or callout of its own, so the joined unnamed pieces count as 1."
+    },
+    {
+      "id": "v5-a",
+      "question": "v5",
+      "rulings": ["5", "2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Service walkway'). Drawing S-31 shows 1 new elevated steel service walkway built of 2 steel stringers (6.00 m long each, 25.0 kg/m), steel walkway grating (6.00 m by 1.20 m, 35.0 kg/m2) and tubular steel handrails with posts (printed weight 68.0 kg). Fixed to the walkway handrail ends are 4 cast-bronze rail end caps, and hinged in the walkway entrance is 1 ready-made steel self-closing safety gate (printed weight 25.0 kg).",
+      "ask": "Give the steel and installed_unit part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/steel": {"quantity": "0.6200", "unit": "t", "kind": "drawing"},
+        "item_1/installed_unit": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/steel": "(2 * 6.00 * 25.0 + 6.00 * 1.20 * 35.0 + 68.0) / 1000",
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/steel": {"quantity": "0.6450", "unit": "t", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/steel": "(2 * 6.00 * 25.0 + 6.00 * 1.20 * 35.0 + 68.0 + 25.0) / 1000"
+      },
+      "wrong_why": "Weighed the safety gate into steel as an accessory of the walkway instead of counting the gate in installed_unit while leaving only the 4 bronze rail end caps out."
+    },
+    {
+      "id": "v5-b",
+      "question": "v5",
+      "rulings": ["5", "1"],
+      "facts": "Printed form has one lump-sum line item_1 ('Roof support beams'). Drawing S-32 shows 3 new steel roof beams (each 5.00 m long, 45.0 kg/m). Lying flat against the underside of each beam flange at its two bearing ends are 2 neoprene elastomeric bearing pads (0.30 m by 0.25 m by 20 mm thick, 3.0 kg each, 6 pads total).",
+      "ask": "Give the steel, installed_unit and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/steel": {"quantity": "0.6750", "unit": "t", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/steel": "3 * 5.00 * 45.0 / 1000"
+      },
+      "wrong": {
+        "item_1/steel": {"quantity": "0.6750", "unit": "t", "kind": "drawing"},
+        "item_1/open": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/steel": "3 * 5.00 * 45.0 / 1000",
+        "item_1/open": "1"
+      },
+      "wrong_why": "Added an open row for the neoprene bearing pads even though parts that only lie on or against a weighed steel member have no row."
+    },
+    {
+      "id": "v5-c",
+      "question": "v5",
+      "rulings": ["5"],
+      "facts": "Printed form has one lump-sum line item_1 ('Compressor support frame'). Drawing S-33 shows 1 new structural steel frame carrying a rooftop air compressor, built of 4 vertical steel legs (1.50 m long each, 18.0 kg/m) and 4 horizontal steel rails (2.00 m long each, 18.0 kg/m). Fixed inside and spanning the two open side bays between the steel frame members are 2 clear polycarbonate safety guard panels (1.90 m by 1.30 m by 8 mm thick each).",
+      "ask": "Give the steel, installed_unit and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/steel": {"quantity": "0.2520", "unit": "t", "kind": "drawing"},
+        "item_1/open": {"quantity": "1.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/steel": "(4 * 1.50 + 4 * 2.00) * 18.0 / 1000",
+        "item_1/open": "1"
+      },
+      "wrong": {
+        "item_1/steel": {"quantity": "0.2520", "unit": "t", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/steel": "(4 * 1.50 + 4 * 2.00) * 18.0 / 1000"
+      },
+      "wrong_why": "Omitted open by treating the polycarbonate safety guard panels as accessories of the weighed steel frame, even though parts that fill or span the space between the metal are never accessories."
+    },
+    {
+      "id": "v5-d",
+      "question": "v5",
+      "rulings": ["5", "2"],
+      "facts": "Printed form has one lump-sum line item_1 ('Copper supply line'). Drawing M-14 shows 24.0 m of new 100 mm copper supply pipe installed along a corridor wall, with 6 decorative cast-bronze escutcheon rings clamped around the pipe where it passes through partition sleeves.",
+      "ask": "Give the pipe and installed_unit part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/pipe": {"quantity": "24.0000", "unit": "m", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/pipe": "24.0"
+      },
+      "wrong": {
+        "item_1/pipe": {"quantity": "24.0000", "unit": "m", "kind": "drawing"},
+        "item_1/installed_unit": {"quantity": "6.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/pipe": "24.0",
+        "item_1/installed_unit": "6"
+      },
+      "wrong_why": "Counted the 6 bronze escutcheon rings in installed_unit because the pipe is measured by length, instead of letting accessories go with their thing however it is measured."
+    },
+    {
+      "id": "v5-e",
+      "question": "v5",
+      "rulings": ["5", "2"],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Loading bay concrete wall') and item_2 ('Precast yard planters'). Drawing S-35 shows: on item_1, a new cast-in-place concrete wall 6.00 m long, 2.50 m high and 0.30 m thick standing on an existing footing, with 2 vertical steel C150x19.3 corner-protection channels (19.3 kg/m, 2.50 m long each) bolted onto its two outer vertical corners; and on item_2, 2 new precast concrete yard planters, each fitted with 4 vertical steel C150x19.3 corner-protection channels (19.3 kg/m, 1.00 m long each) bolted onto its four outer vertical corners.",
+      "ask": "Give the concrete_wall, steel and installed_unit part rows for item_1 and item_2, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {"quantity": "4.5000", "unit": "m3", "kind": "drawing"},
+        "item_1/steel": {"quantity": "0.0965", "unit": "t", "kind": "drawing"},
+        "item_2/installed_unit": {"quantity": "2.0000", "unit": "each", "kind": "drawing"}
+      },
+      "working": {
+        "item_1/concrete_wall": "6.00 * 2.50 * 0.30",
+        "item_1/steel": "2 * 2.50 * 19.3 / 1000",
+        "item_2/installed_unit": "2"
+      },
+      "wrong": {
+        "item_1/concrete_wall": {"quantity": "4.5000", "unit": "m3", "kind": "drawing"},
+        "item_2/installed_unit": {"quantity": "2.0000", "unit": "each", "kind": "drawing"}
+      },
+      "wrong_working": {
+        "item_1/concrete_wall": "6.00 * 2.50 * 0.30",
+        "item_2/installed_unit": "2"
+      },
+      "wrong_why": "Omitted item_1/steel as if the steel channels were absorbed into the cast-in-place concrete wall, instead of weighing a listed steel piece when its thing is neither counted nor weighed."
     }
   ]
 }
