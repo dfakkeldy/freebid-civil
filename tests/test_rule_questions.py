@@ -955,7 +955,8 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertEqual((a, b, c), (slab, wall, run))
         self.assertEqual(four(D(slab) * D(wall) * D(run)), shared)
         self.assertEqual(code, "concrete_slab")
-        self.assertIn("runs across the full thickness of every wall it meets", HOW["concrete_slab"])
+        self.assertIn("runs across the full thickness of every new wall it meets, unless a joint is drawn and labelled there. At "
+                      "an old wall, rule 13.5 on fill that carries on past the old face decides.", HOW["concrete_slab"])
         self.assertIn("gives way to every new slab it meets", HOW["concrete_wall"])
 
     def test_repair_worked_line(self):
@@ -1068,7 +1069,8 @@ class FormulasInTheCodeLists(unittest.TestCase):
             "2700 kg/m3); t = kg / 1000.",
         ],
         "coating_steel": [
-            "Section perimeter x length, plus both faces of plates, for every face the drawings say is coated.",
+            "Section perimeter x length, plus both faces of plates, for every face the documents require to be coated, a "
+            "specification clause counting by rule 13.3's test.",
         ],
         "sheet_piling": [
             "Length along the wall centre line x height from top to toe as drawn, for sheet piling the documents "
@@ -1340,7 +1342,9 @@ class NineMoreChoices(unittest.TestCase):
         (PARTS, "One length held in a hole at each end, or passing right through, is one piece."),
         (PARTS, "take off each thing in it that is not repaired, such as an opening, a joint or another "
                 "material, if it covers over 1 m2 there by itself."),
-        (PARTS, "A repair that goes right through counts on one face, the larger if they differ."),
+        (PARTS, "A repair that goes right through runs between two opposite faces and counts on one of them, the one "
+                "with the larger repaired area. Where a strip along any edge of a wall, or its end, is taken off "
+                "through its thickness, those two are its side faces, never that edge or end."),
         (LINES, "each of them holds the work on, or in support of, its own things."),
         (LINES, "goes whole to the earliest of those it serves. Work for a thing on any other line stays "
                 "out, unless the clause names that thing."),
@@ -1382,6 +1386,574 @@ class NineMoreChoices(unittest.TestCase):
         area = {size: D(str(trench_area(size))) for size in (pipe, meter)}
         filled = sum((area[meter] if D(1) <= step * k < D(2) else area[pipe]) * step for k in range(400))
         self.assertEqual(four(zone - filled), "2.7403")
+
+
+class BarsInHoles(unittest.TestCase):
+    """A run with drilled holes on it: the rule's steps, against bars laid out by position.
+
+    A hole is (start, end, kind, given): where it lies on the run, whether it holds the "near" or "far" end of the run or
+    the run goes "through" it, and the length the documents give for the piece in it, or None.
+    """
+
+    def setUp(self):
+        self.stock = D(find(self, r"each piece is a run of its own\. P is the length of the piece in a hole: the one given, printed or worked only from "
+                            r"printed figures, such as embedment \+ projection, or else a full stock bar, " + NUM + r" m\. An "
+                            r"embedment alone does not give it\.", PARTS))
+        steps = numbered(PARTS, "- **A bar run with a drilled hole on it.**")
+        self.assertEqual(len(steps), 3)
+        find(self, r"^Pick one hole: first those with a given piece length, the longer piece first; then a drilled "
+             r"end; then the hole whose middle is nearest to an end of the run\. If two are equal, take the left one on the "
+             r"drawing, or the lower one if neither is farther left\.$", steps[0])
+        self.assertIn("Where a hole is longer than its piece and the run goes on past it, nothing settles the run: both its "
+                      "rows are unresolved (13.7).", flat(PARTS))
+        short, self.left = find(
+            self, r"^If P is L or more, the run is one piece: count 1 and weigh nothing\. So with no piece length given, a run of " +
+            NUM + r" m or less is one piece, even with both ends drilled\. If P is less than L, count 1 and take the "
+            r"piece off\. At a drilled end it starts at the bottom of the hole and leaves one run, (L − P \+ lap) long\. At a hole the run "
+            r"passes through, it sits as the documents say, or else with its middle at the middle of the hole, or as near to "
+            r"that as keeps the whole piece inside the run\. It leaves a run on each side, each with its own lap, and nothing on "
+            r"a side it reaches the end of\. The lap to it is never more than what sticks out of its last hole on that side: if "
+            r"less sticks out, the rest starts at the mouth of the hole\.$", steps[1])
+        self.assertEqual((D(short), self.stock), (D(12), D(12)))
+        find(self, r"^Each run that is left is a run of its own\. If a hole is still on it, start again at step 1\. If not, "
+             r"weigh it as any other run\. One piece counts once, however many holes it passes through, and those holes are "
+             r"then done with\.$", steps[2])
+        self.laps = find(self, r"gets n = ceil\((\(L − 12\) ÷ \(12 − lap\))\) laps", PARTS)
+
+    def by_rule(self, run, lap, holes=()):
+        """Count and metres weighed, by the steps. Every run that is left is measured from its own start."""
+        if not holes:
+            return 0, run + max(0, ceil(formula(self.laps.replace("−", "-"), L=run, lap=lap))) * lap
+        given = [hole for hole in holes if hole[3]]
+        ends = [hole for hole in holes if hole[2] != "through"]
+        if given:
+            hole = max(given, key=lambda h: (h[3], -h[0]))
+        else:
+            hole = min(ends or holes, key=lambda h: (min(h[0] + h[1], 2 * run - h[0] - h[1]) if not ends else 0, h[0]))
+        piece = hole[3] or self.stock
+        if piece >= run:
+            return 1, D(0)
+        if hole[1] - hole[0] > piece:
+            return None, None  # nothing settles the run
+        at = {"near": D(0), "far": run - piece,
+              "through": min(max((hole[0] + hole[1] - piece) / 2, D(0)), run - piece)}[hole[2]]
+        passed = [h for h in holes if h == hole or at <= h[0] and h[1] <= at + piece]
+        out = min(h[0] for h in passed) - at, at + piece - max(h[1] for h in passed)
+        count, weighed = 1, D(0)
+        for bare, sticks, before in ((at, out[0], True), (run - at - piece, out[1], False)):
+            if bare:
+                rest = formula(self.left.replace("−", "-"), L=bare + piece, P=piece, lap=min(lap, max(sticks, D(0))))
+                moved = D(0) if before else run - rest
+                still = [(a - moved, b - moved, kind, length) for a, b, kind, length in holes
+                         if (a, b, kind, length) not in passed and (a < at) == before]
+                more, metres = self.by_rule(rest, lap, still)
+                if more is None:
+                    return None, None
+                count, weighed = count + more, weighed + metres
+        return count, weighed
+
+    @staticmethod
+    def laid_out(run, lap, holes):
+        """The same run laid out: every bar as (start, end, drilled in), at its place on the run."""
+        bars, spans = [], [(D(0), run)]
+        while spans:
+            start, end = spans.pop()
+            open_ = [(a, b, kind, given) for a, b, kind, given in holes
+                     if (a < end and start < b or a == b == {"near": start, "far": end}.get(kind))  # or no depth given
+                     and not any(held and s <= a and b <= e for s, e, held in bars)]
+            if not open_:
+                while end - start > 12:
+                    bars.append((start, start + 12, False))
+                    start += 12 - lap
+                bars.append((start, end, False))
+                continue
+            if end - start <= 12 and not any(given for *_, given in open_):
+                bars.append((start, end, True))
+                continue
+            a, b, kind, given = sorted(open_, key=lambda h: (
+                (0, -h[3]) if h[3] else (1, 0) if h[2] != "through"
+                else (2, min((h[0] + h[1]) / 2 - start, end - (h[0] + h[1]) / 2)), h[0]))[0]
+            size = given or D(12)
+            if size >= end - start:
+                bars.append((start, end, True))  # cut to fit
+                continue
+            first = {"near": start, "far": end - size, "through": (a + b - size) / 2}[kind]
+            first = end - size if first + size > end else max(first, start)
+            last = first + size
+            bars.append((first, last, True))
+            if first > start:
+                mouth = min([h[0] for h in holes if first <= h[0] and h[1] <= last] + [a])
+                spans.append((start, max(first, min(first + lap, mouth))))
+            if last < end:
+                mouth = max([h[1] for h in holes if first <= h[0] and h[1] <= last] + [b])
+                spans.append((min(last, max(last - lap, mouth)), end))
+        return sorted(bars)
+
+    def check(self, run, lap, holes):
+        """Lay the bars, check the layout on its own, then compare the count and the weight with the steps."""
+        bars = self.laid_out(run, lap, holes)
+        reach = D(0)
+        for start, end, _ in bars:
+            self.assertLessEqual(start, reach)  # no gap anywhere on the run
+            reach = max(reach, end)
+        self.assertEqual((bars[0][0], reach), (0, run))
+
+        def join(bar, after):
+            """The lap a bar gives on one side: the lap, or what sticks out of a drilled-in piece's last hole if less."""
+            start, end, held = bar
+            mouths = [b for a, b, *_ in holes if start < b <= end] if after else [a for a, *_ in holes if start <= a < end]
+            return min(lap, end - max(mouths) if after else min(mouths) - start) if held and mouths else lap
+
+        for bar in bars:
+            start, end, held = bar
+            for at_end, after, laps in ((start == 0, False, [(o, o[1] - start) for o in bars if o[0] < start]),
+                                        (end == run, True, [(o, end - o[0]) for o in bars if o[1] > end])):
+                if held:  # two drilled-in pieces stay where their holes put them, so they may lap by more
+                    self.assertTrue(at_end or any(
+                        size >= min(join(o, not after), join(bar, after)) if o[2] else size == join(bar, after)
+                        for o, size in laps))
+                else:
+                    self.assertTrue(at_end or any(size == join(o, not after) for o, size in laps))
+        for start, end, held in bars:
+            self.assertTrue(held or end - start <= 12)
+            self.assertFalse(not held and any(a < end and start < b for a, b, *_ in holes))  # only counted pieces in a hole
+        self.assertEqual(self.by_rule(run, lap, holes),
+                         (sum(held for *_, held in bars), sum((e - s for s, e, held in bars if not held), D(0))))
+
+    def test_known_answers(self):
+        near, far, through = "near", "far", "through"
+        for run, lap, holes, count, weighed in (  # invented: kind, hole's length, its middle if passed through, given piece
+                ("10", "1.0", [(near, ".3", 0, None)], 1, "0"), ("12", "1.0", [(near, ".3", 0, None), (far, ".3", 0, None)], 1, "0"),
+                ("12.01", "1.0", [(near, ".3", 0, None)], 1, "1.01"), ("20", "1.0", [(near, ".3", 0, None)], 1, "9"),
+                ("20", "1.0", [(near, ".3", 0, None), (far, ".3", 0, None)], 2, "0"), ("30", "1.0", [], 0, "32"),
+                ("30", "1.0", [(far, ".3", 0, None)], 1, "20"),
+                ("30", "1.0", [(near, ".3", 0, None), (far, ".3", 0, None)], 2, "8"),
+                ("1.4", "0.6", [(near, ".3", 0, "1.5")], 1, "0"), ("1.5", "0.6", [(near, ".3", 0, "1.5")], 1, "0"),
+                ("8", "0.6", [(near, ".3", 0, "1.5")], 1, "7.1"), ("20", "0.6", [(far, ".3", 0, "1.5")], 1, "19.7"),
+                ("20", "0.6", [(near, ".3", 0, "1.5"), (far, ".3", 0, "1.5")], 2, "18.8"),
+                ("20", "0.6", [(near, ".3", 0, "1.5"), (far, ".3", 0, None)], 2, "7.7"),
+                ("8", "0.6", [(near, ".3", 0, None), (far, ".3", 0, "1.5")], 2, "0"),
+                ("2.2", "0.6", [(near, ".3", 0, "1.5"), (far, ".3", 0, "1.5")], 2, "0"),
+                ("2.8", "0.6", [(near, ".3", 0, "1.5"), (far, ".3", 0, "3.0")], 1, "0"),
+                # less sticks out than the lap: a short piece, and a stock bar in a deep hole
+                ("10", "1.0", [(near, ".3", 0, "0.5")], 1, "9.7"), ("20", "1.0", [(near, "11.5", 0, None)], 1, "8.5"),
+                # no embedment found: L is worked without it, and the end still counts as drilled
+                ("7.8", "0.8", [(near, "0", 0, None)], 1, "0"), ("16", "0.8", [(near, "0", 0, None)], 1, "4.8"),
+                ("16", "0.8", [(far, "0", 0, None)], 1, "4.8"), ("30", "1.0", [(near, "0", 0, None), (far, "0", 0, None)], 2, "8"),
+                # holes the run goes through: one, one near an end, one 12 m piece through two, then two pieces
+                ("20", "0.6", [(through, ".2", "4", "1.5")], 1, "20.3"),
+                ("20", "0.6", [(through, ".2", "0.5", "1.5")], 1, "19.7"),
+                ("30", "1.0", [(through, ".2", "14", None), (through, ".2", "16", None)], 1, "20"),
+                ("40", "1.0", [(through, ".2", "8", None), (through, ".2", "30", None)], 2, "20")):
+            run = D(run)
+            holes = [(*{near: (D(0), D(size)), far: (run - D(size), run),
+                        through: (D(at) - D(size) / 2, D(at) + D(size) / 2)}[kind], kind, piece and D(piece))
+                     for kind, size, at, piece in holes]
+            with self.subTest(run=run, holes=holes):
+                self.assertEqual(self.by_rule(run, D(lap), holes), (count, D(weighed)))
+                self.check(run, D(lap), holes)
+
+    def test_a_drawn_coupler_splits_the_run(self):
+        """A coupler 0.5 m from a drilled end, then 24.5 m with no lap drawn: two runs, worked one by one."""
+        dowel, size = (D(0), D("0.5"), "near", None), D("0.3")
+        for holes, count, weighed in (([], 1, "26.5"), ([(D("24.5") - size, D("24.5"), "far", None)], 2, "14.5")):
+            with self.subTest(holes=holes):
+                pieces = [self.by_rule(D("0.5"), D(1), [dowel]), self.by_rule(D("24.5"), D(1), holes)]
+                self.assertEqual(tuple(map(sum, zip(*pieces))), (count, D(weighed)))
+
+    def test_a_hole_longer_than_its_piece(self):
+        deep, plain = (D(0), D("12.5"), "near", None), (D("29.7"), D(30), "far", None)
+        for holes in ([deep], [deep, plain], [(D(0), D(1), "near", D("0.9"))], [(D(8), D(9), "through", D("0.9"))]):
+            with self.subTest(holes=holes):
+                self.assertEqual(self.by_rule(D(30), D(1), holes), (None, None))
+        self.assertEqual(self.by_rule(D("12.5"), D(1), [(D(0), D("12.5"), "near", D(13))]), (1, 0))
+
+    def test_every_mix_of_ends_and_holes(self):
+        """Every pair of ends with no hole, one or two between them, at each edge, then runs drawn at random."""
+        ends = [None] + [(D(size), piece and D(piece)) for size, piece in (
+            (".3", None), ("11.5", None), (".3", ".5"), (".3", "1.5"), (".9", "4"), (".3", "12"), (".3", "13"))]
+        lengths = ["1", "1.5", "3", "8", "11.99", "12", "12.01", "13", "23", "23.01", "24", "35", "50"]
+        between = [[], [(".5", ".2", None)], [(".5", ".4", ".5")], [(".2", ".3", "1.5")],
+                   [(".3", ".2", None), (".6", ".4", None)], [(".3", ".4", ".6"), (".8", ".2", None)],
+                   [(".4", ".2", "2"), (".45", ".2", "2")]]
+        jobs = [(D(run), D(lap), near, far, [(D(at) * D(run), D(size), piece and D(piece)) for at, size, piece in holes])
+                for run in lengths for lap in (".6", "1") for near in ends for far in ends for holes in between]
+        rng = random.Random(1812)
+
+        def any_piece(size):
+            return rng.choice((None, size + D(rng.randint(0, 400)) / 100, size + D(rng.randint(0, 60)) / 100))
+
+        for _ in range(6000):
+            run = D(rng.choice((1200, 1201, 2300, rng.randint(50, 1400), rng.randint(1200, 6000)))) / 100
+            near, far = [rng.choice((None, (size, any_piece(size)))) for size in
+                         (D(rng.choice((rng.randint(5, 90), rng.randint(5, 1190)))) / 100 for _ in range(2))]
+            jobs.append((run, D(rng.randint(30, 140)) / 100, near, far, [
+                (D(rng.randint(0, int(run * 100))) / 100, size, any_piece(size))
+                for size in (D(rng.randint(5, 90)) / 100 for _ in range(rng.randint(0, 4)))]))
+        worked = set()
+        for run, lap, near, far, middles in jobs:
+            holes = [(D(0), near[0], "near", near[1])] if near else []
+            holes += [(at - size / 2, at + size / 2, "through", piece) for at, size, piece in middles]
+            holes = sorted(holes + ([(run - far[0], run, "far", far[1])] if far else []))
+            if any(a < 0 or b > run for a, b, *_ in holes) or any(one[1] >= two[0] for one, two in zip(holes, holes[1:])):
+                continue  # the holes don't fit on the run, or run into one another
+            with self.subTest(run=run, lap=lap, holes=holes):
+                self.check(run, lap, holes)
+            worked.add((near and bool(near[1]), far and bool(far[1]), min(len(middles), 2), run > 12))
+        self.assertEqual(len(worked), 3 * 3 * 3 * 2)  # every mix was really worked, at both sizes of run
+
+    def test_worked_line_with_both_ends_drilled(self):
+        lap, run, a, stock, b, first, c, stock2, d, second, count, weighed = find(
+            self, r"lap " + NUM + r" m, no piece length given: a " + NUM + r" m run with both ends drilled leaves " + NUM + r" − " +
+            NUM + r" \+ " + NUM + r" = " + NUM + r" m, then " + NUM + r" − " + NUM + r" \+ " + NUM + r" = " + NUM + r" m, so count "
+            r"(\d) and weigh " + NUM + r" m", PARTS)
+        self.assertEqual((a, b, c, d, weighed), (run, lap, first, lap, second))
+        self.assertEqual((D(stock), D(stock2)), (self.stock, self.stock))
+        size, L = D("0.3"), D(run)
+        self.assertEqual(self.by_rule(L, D(lap), [(D(0), size, "near", None), (L - size, L, "far", None)]),
+                         (int(count), D(weighed)))
+
+    def test_worked_line_with_a_piece_right_through_its_hole(self):
+        (lap, piece, run, size, hole, half, half_hole, out, a, b, near, c, d, far, count, x, y, z, weighed) = find(
+            self, r"lap " + NUM + r" m, P " + NUM + r" m: a " + NUM + r" m run passes through a hole " + NUM + r" m long whose "
+            r"middle is " + NUM + r" m from one end\. Only " + NUM + r" − " + NUM + r" = " + NUM + r" m sticks out each side, so "
+            r"the sides are " + NUM + r" − " + NUM + r" = " + NUM + r" m and " + NUM + r" − " + NUM + r" = " + NUM + r" m\. The "
+            r"second is over 12 m and takes a lap, so count (\d) and weigh " + NUM + r" \+ " + NUM + r" \+ " + NUM + r" = " + NUM +
+            r" m", PARTS)
+        L, at, own = D(run), D(hole), D(size) / 2
+        self.assertEqual((D(half), D(half_hole), D(b), D(d)), (D(piece) / 2, own, own, own))
+        self.assertLess(D(out), D(lap))
+        self.assertEqual((a, D(c), x, y, z), (hole, L - at, near, far, lap))
+        self.assertEqual(self.by_rule(L, D(lap), [(at - own, at + own, "through", D(piece))]), (int(count), D(weighed)))
+
+
+class ConcreteRoundOtherThings(unittest.TestCase):
+    """New concrete with a new pile, pipe, post or steel member: three exceptions, then its code."""
+
+    def setUp(self):
+        self.steps = numbered(PARTS, "- **The code for that concrete.**")
+        up, flat_ = find(self, r"an upright plate with its height and its plan length both over (\d+) times its thickness is "
+                         r"`concrete_wall`, a flat plate with both plan sizes over (\d+) times its depth is `concrete_slab`, "
+                         r"and anything else is `concrete_frame`\.", self.steps[3])
+        self.assertEqual({up, flat_}, {find(self, r"Exactly (\d+) times is not over\.", PARTS)})
+        self.times = int(up)
+
+    def shape(self, thick, *sizes, upright):
+        """Step 4 for concrete that the other thing neither ends in nor stands on."""
+        if all(D(size) > self.times * D(thick) for size in sizes):
+            return "concrete_wall" if upright else "concrete_slab"
+        return "concrete_frame"
+
+    def test_three_exceptions_in_order(self):
+        exceptions = numbered(PARTS, "- **New concrete in, on or round another new thing**")
+        self.assertEqual([place(self, exceptions, words) for words in (
+            "*Inside a bearing pile's shell*, between its cut-off level and its toe", "*Part of a thing counted by `each`*",
+            "*A holding block with no size at all*")], [0, 1, 2])
+        words = find(self, r"There are (\w+) exceptions and no others:", PARTS)
+        self.assertEqual({"three": 3}[words], len(exceptions))
+        self.assertIn("It is in `piles`, by length, and the sum gives its volume.", exceptions[0])
+        self.assertIn("If the documents neither print nor draw any size of it, it goes with the thing it holds",
+                      exceptions[2])
+
+    def test_steps_are_in_order(self):
+        self.assertEqual([place(self, self.steps, words) for words in (
+            "A rule names the code", "It lies over the heads of piles, bearing or sheet",
+            "The documents give the concrete itself a member's name.", "It has no such name.")], [0, 1, 2, 3])
+        self.assertEqual(self.steps[1], "It lies over the heads of piles, bearing or sheet (they end inside it with its concrete "
+                         "above them, or it sits on top of them), and the documents call it a cap or a beam, or give it no "
+                         "member's name: `concrete_footing`. Concrete only round the sides of a pile, even level with its "
+                         "top, does not fit here.")
+
+    def test_the_names_are_the_codes_own_words(self):
+        """The whole set for each code, so that no name can be dropped, added or moved."""
+        words = {part["code"]: part["words"].lower() for part in json.loads(
+            (ROOT / "rules" / "lump_sum_parts.json").read_text(encoding="utf-8"))["parts"]}
+
+        def names(text):
+            return {name.rstrip("s") for name in re.split(r", | and ", text.strip().lower())}
+
+        named = [(code, names(text)) for text, code in re.findall(r"([A-Za-z ,]+) are `(concrete_\w+)`", self.steps[2])]
+        self.assertEqual(named, [
+            (code, names(text.removeprefix("cast-in-place concrete ").removesuffix(" above the footing")))
+            for code, text in words.items() if code.startswith("concrete_")])
+        self.assertIn("If two names give two codes, the first of these wins.", self.steps[2])
+
+    def test_plates_and_the_worked_line(self):
+        thick, high, long, times, a, limit, b, c, code = find(
+            self, r"one body with no name, " + NUM + r" m thick, " + NUM + r" m high and " + NUM + r" m long, is cast round six "
+            r"upright vent pipes that run on above and below it, clear of the ground\. (\d+) × " + NUM + r" = " + NUM + r" m, and " + NUM + r" and " + NUM + r" are both over it, so it is `(\w+)`", PARTS)
+        self.assertEqual((int(times), a, D(limit), b, c), (self.times, thick, self.times * D(thick), high, long))
+        self.assertEqual(self.shape(thick, high, long, upright=True), code)
+        for thick, sizes, upright, want in (  # invented
+                ("0.9", ("4", "0.9"), True, "concrete_frame"), ("0.15", ("5", "8"), False, "concrete_slab"),
+                ("0.5", ("2.0", "9"), True, "concrete_frame"), ("0.5", ("2.01", "9"), True, "concrete_wall")):
+            with self.subTest(thick=thick, sizes=sizes):
+                self.assertEqual(self.shape(thick, *sizes, upright=upright), want)
+
+
+class FillThatCarriesOn(unittest.TestCase):
+    """A part taken out of an old element whose fill goes on past the old face as new work."""
+
+    def setUp(self):
+        self.limit = D(find(self, r"such a part stays in the repair unless it covers over " + NUM + r" m2 by itself\.", PARTS))
+        self.assertIn("Where nothing else on that face is repaired, the part is never a repair, however small.", flat(PARTS))
+        self.face = {"larger": max, "smaller": min}[find(
+            self, r"judge each face on its own, and count the repair on the face where the repaired area is (\w+)\.", PARTS)]
+        self.bend = int(find(self, r"in the same line or plane, a bend of under (\d+) degrees included\.", PARTS))
+
+    def one_face(self, cut, member):
+        """Repaired area on one face, and whether the member's part stays in the repair."""
+        stays = cut > member and member <= self.limit
+        return (cut if stays else cut - member), stays
+
+    def test_a_different_member_runs_in(self):
+        wide, high, out, deep, a, b, c, gone, d, e, long, pedestal, w, h, part, f, g, patch, i, j, short, cut_back = find(
+            self, r"a pedestal " + NUM + r" × " + NUM + r" m, " + NUM + r" m long above an old machine base, runs " + NUM + r" m into it\. "
+            r"In a pocket cut to its own size, " + NUM + r" × " + NUM + r" × " + NUM + r" = " + NUM + r" m3 is "
+            r"`removal_concrete`, the pedestal is " + NUM + r" × " + NUM + r" × " + NUM + r" = " + NUM + r" m3, and there is no "
+            r"repair\. In a pocket " + NUM + r" × " + NUM + r" m, filled round the pedestal to the old face, the pedestal's " + NUM +
+            r" m2 stays in the repair: " + NUM + r" × " + NUM + r" = " + NUM + r" m2 of `repair_concrete`, no "
+            r"`removal_concrete`, and a pedestal of " + NUM + r" × " + NUM + r" × " + NUM + r" = " + NUM + r" m3", PARTS)
+        self.assertEqual((a, b, c, d, e, f, g, i, j, short), (wide, high, deep, wide, high, w, h, wide, high, out))
+        member = D(wide) * D(high)
+        self.assertEqual(D(part), member)
+        self.assertEqual(self.one_face(member, member), (0, False))
+        self.assertEqual((four(member * D(deep)), D(long)), (gone, D(out) + D(deep)))
+        self.assertEqual(four(member * D(long)), pedestal)
+        area, stays = self.one_face(D(w) * D(h), member)
+        self.assertEqual((four(area), stays), (patch, True))
+        self.assertEqual(four(member * D(out)), cut_back)
+
+    def test_a_cut_right_through_with_a_member_in_part_of_its_depth(self):
+        for cut, member, deep, repair, gone in (  # invented: front face has the member, the back is all filled
+                ("3.0", "1.4", "0.25", "3.0", "0.35"), ("0.20", "0.20", "0.25", "0.20", "0.05"),
+                ("3.0", "1.0", "0.25", "3.0", "0")):
+            with self.subTest(cut=cut, member=member):
+                front, stays = self.one_face(D(cut), D(member))
+                back, _ = self.one_face(D(cut), D(0))
+                self.assertEqual(self.face(front, back), D(repair))
+                self.assertEqual(0 if stays else D(member) * D(deep), D(gone))
+        self.assertIn("The member's part is outside the repair's outline: it is `removal_concrete`, by volume, unless it "
+                      "stays in the repair on its own face.", flat(PARTS))
+
+    def test_the_same_element_needs_both_points(self):
+        self.assertIn("it is the same element only if both of these are true: the new work outside would take the concrete "
+                      "code for the old element's kind of member; and it is a layer on the old element's face, or goes on from its end, edge or "
+                      "top in the same line or plane", flat(PARTS))
+
+        def put_back(old, new, bend):
+            return old == new and bend < self.bend
+
+        self.assertTrue(put_back("concrete_wall", "concrete_wall", 0))
+        self.assertTrue(put_back("concrete_wall", "concrete_wall", 44))
+        self.assertFalse(put_back("concrete_wall", "concrete_wall", 45))
+        self.assertFalse(put_back("concrete_wall", "concrete_frame", 0))
+
+
+class NamesInTheDocuments(unittest.TestCase):
+    """What a clause's name reaches, and which printed words name a whole."""
+
+    def test_a_name_must_be_the_same_or_narrower(self):
+        sewer, kind, broad, name = find(
+            self, r"\"([^\"]+)\" is a (\w+)\. - \*Neither\*, so the thing does not count: a broader name, such as \"(\w+)\" for "
+            r"\"([^\"]+)\"", LINES)
+        clause, heading, drawn = find(
+            self, r"So \"label all (cables)\" under \"(Fibre Cables)\" does not reach a (copper cable)\.", LINES)
+        kinds = {"sewer": {"pipe"}}  # what the documents' own words make certain
+
+        def words(text):
+            found = {word.rstrip("s") for word in text.lower().split()}
+            return found.union(*(kinds.get(word, set()) for word in found))
+
+        def passes(clause, printed, limit=""):
+            return words(clause) | words(limit) <= words(printed)
+
+        self.assertTrue(passes(kind, sewer))
+        self.assertFalse(passes(name, broad))
+        self.assertTrue(passes(clause, drawn))
+        self.assertFalse(passes(clause, drawn, heading))
+
+    def test_a_place_with_nothing_of_that_name_is_unresolved(self):
+        kind, out, zero = find(
+            self, r"Where it passes by a named place, or as the job's own summary, and nothing there has such a name, its work is "
+            r"still shown\. Unless the clause itself gives the quantity, the part is then (\w+) \(13\.7\), never (left out) and "
+            r"never (zero)\.", LINES)
+        row = {"item": "item_5/coating_concrete", "words": "coat masonry walls", "unit": "m2", "quantity": None,
+               "kind": kind, "sheet": "section 09", "sum": "not measured: no masonry wall drawn there"}
+        runs = example_runs(self)
+        for run in runs:
+            run["items"].append(dict(row))
+        result = score(runs)
+        self.assertEqual((kind, result["same"], result["pass"]), ("unresolved", True, False))
+        runs[1]["items"].pop()
+        self.assertFalse(score(runs)["same"])  # left out
+        runs[1]["items"].append(dict(row, kind="drawing", quantity="0", sum="0"))
+        self.assertFalse(score(runs)["pass"])  # zero
+
+    def test_which_words_name_a_whole(self):
+        dropped = re.findall(r'"(\w+)"', find(self, r"In a title, first drop words such as (.+?), and any number or scale\.",
+                                              PARTS))
+        links = re.findall(r'"([\w ]+)"', find(self, r"A name followed by (.+?) or a colon and a list names a whole", PARTS))
+        whole = find(self, r"names a whole: \"([^\"]+)\"", PARTS)
+        only_list = find(self, r"are only a list: \"([^\"]+)\"", PARTS)
+        ones = find(self, r"built or removed: \"one ([^\"]+)\", \"one ([^\"]+)\"\.", PARTS)
+        group = find(self, r"a group of kinds such as \"(\w+)\"", PARTS)
+        self.assertEqual((len(dropped), len(links)), (5, 4))
+
+        def names_a_whole(words, pieces=()):
+            words = " ".join(word for word in words.lower().split() if word not in dropped)
+            name = re.split(r":| (?:%s) " % "|".join(sorted(links, key=len, reverse=True)), words)[0].strip()
+            return not re.search(r",|/| and ", name) and group not in name and name not in pieces
+
+        for words in (whole, *ones, "Typical Football Goal Detail", "Football goal: post, crossbar and net"):
+            with self.subTest(words=words):
+                self.assertTrue(names_a_whole(words))
+        for words in (only_list, "Posts, Crossbars and Nets", "Miscellaneous Furniture"):
+            with self.subTest(words=words):
+                self.assertFalse(names_a_whole(words))
+        self.assertFalse(names_a_whole("Crossbar Detail", pieces=("crossbar",)))
+
+
+class DecidingSentences(unittest.TestCase):
+    """The rest of what these points settle: each sentence stands once, in the rule that uses it."""
+
+    SENTENCES = (
+        # A clause, and what it is about
+        (LINES, '"where encountered" and "as directed" do not.'),
+        (LINES, "Neither does a clause that only says how such work is done, that leaves open whether it is done at all, or "
+                "that only asks for paper, such as shop drawings;"),
+        (LINES, '"At all locations" is not a named place, and neither is a part of the thing itself, such as "at the '
+                'hinges".'),
+        (LINES, "A clause in the job's own description or summary of the work always passes this point."),
+        (LINES, "**Which drawn things count for the second point.** A clause that names no place passes by a thing only if "
+                "at least one thing that it works on, is placed on, builds or installs is on the drawings, in a schedule or on "
+                "the price form, under the same name or a narrower one."),
+        (LINES, "*Same*: the noun matches, and so does every word for material, type, or old or new. Line type or a legend may "
+                "show old or new. Plurals, other spellings and abbreviations match."),
+        (LINES, "Another word matches only where the documents say the two mean the same."),
+        (LINES, 'Words for condition or extent, such as "damaged", need not match: they leave only the quantity open.'),
+        (LINES, "*Narrower*: all the documents' words for the thing, taken together, make it certain that it is one of that kind."),
+        (LINES, "a different name, however alike the things look; a thing with no words; any doubt."),
+        (LINES, "*Headings* over the clause, up to the section title, add to the name where they name a kind of thing or a "
+                "material: the thing must be one of that kind, or be on or part of one."),
+        (LINES, "A heading adds nothing if it names only work, a trade or a part of the specification, or names what the "
+                "clause itself builds, installs or applies. This holds even where the contract says headings are only for "
+                "convenience."),
+        (LINES, "A clause that passes covers every thing with the same or a narrower name, in any place it names, and nothing "
+                "else."),
+        (LINES, "Cross it out and judge the words that are left. Size, number, product, method, layout or design left open "
+                "changes neither point:"),
+        (LINES, "Whether the work is done, left open, fails the first point. What it is done to, or where, left open, fails "
+                "the second, if nothing else in the clause passes it."),
+        (LINES, "Where a missing detail then stops the quantity, the part is unresolved (13.7). Where it does not, measure "
+                "the part and name the detail in the sum."),
+        (LINES, "Where different choices of it would give different codes, the work fits no code yet: it goes in "
+                "`<line key>/open`, and the sum says what is missing."),
+        # Counting
+        (PARTS, "A schedule row is a row of a table with a column for at least a mark or a quantity. A callout, a legend name, "
+                "or a number that only points to a note is not a mark, however often it is repeated."),
+        (PARTS, "But where the documents name a whole or a set (below), first take out each piece with a mark of its own (step "
+                "2). Among the rest, which have no mark of their own, the pieces that are joined to one another are one thing, "
+                "and their number goes in the sum. Pieces that are not joined count one each."),
+        (PARTS, "A callout of its own somewhere else does not take a piece out of the whole."),
+        (PARTS, "Words that give the pieces together one name, as one item, wherever they are printed: a callout, note, "
+                "legend, schedule, title, price form or specification."),
+        (PARTS, 'Kinds joined by "and", commas or a slash, with no one name over them, are only a list:'),
+        (PARTS, "These name no whole: a structure, building or part of one, a place, a pipe system or run, a group of kinds "
+                'such as "furniture", a kind of work, a view, the name of just one of the pieces (a title that is also one '
+                "piece's callout), and any words that leave it unclear."),
+        (PARTS, "A title covers what its view draws. Other words cover the pieces they list, point to or bracket, or, if they "
+                "do none of these, the pieces of that item wherever they are drawn. New and old pieces are never one whole. Of "
+                "two wholes, one inside the other, use the larger."),
+        (PARTS, "A piece that 13.3 tells apart, by place, as old and new or by stage, counts by itself. A piece that the "
+                "documents neither say nor draw is fixed to another is not joined."),
+        # Concrete round other things
+        (PARTS, "round another new thing** that is not cast-in-place concrete, such as a pile, pipe, post or steel beam, precast "
+                "ones included, is measured by itself, "
+                "by volume, under a concrete code. The other thing keeps its own code and quantity, and "
+                "what lies inside the concrete comes off by the 0.05 m3 limit above. The order for counting pieces does not "
+                "change this. Grout and mortar are not concrete here."),
+        (PARTS, "Weigh a run with no hole on it as any other run, and work each of the rest by these steps:"),
+        (PARTS, "Lengths coupled inside the hole are one piece, but separate bars side by side in one hole count as "
+                "drawn or scheduled."),
+        (PARTS, "Bars in it are still `reinforcing`. Outside the shell, or above the cut-off, it is measured by itself."),
+        (PARTS, "what fills the hollow inside it, such as a pipe bollard, and the base and the shaped floor (benching) of a "
+                "manhole, catch basin or chamber that is itself counted, such as a precast one."),
+        (PARTS, "A chamber cast in place is not counted, so its base, walls and roof are concrete, each under its own code. Nor "
+                "is a steel member measured by weight, so its fill is measured by itself. So is a plinth standing on a "
+                "chamber's floor."),
+        (PARTS, "concrete that only holds one counted thing, one fence or rail run, or one pipe in place"),
+        (PARTS, "it goes with the thing it holds, and that thing's sum names it."),
+        (PARTS, "A rule names the code, as rule 5 does for tubes cast into concrete in a trench and for a layer under a base."),
+        (PARTS, "A block drawn to scale has sizes. If some sizes are given but not all, it is measured by itself and "
+                "unresolved (13.7)."),
+        (PARTS, "Judge it alone, as if the other thing's space were concrete too, by the first of these that fits:"),
+        (PARTS, 'Words for the other thing do not count: in "column encasement", the column is the steel. Nor do words such as '
+                "encasement, jacket, collar, surround, fill, infill, plug, block and base."),
+        (PARTS, "If it rests on ground, rock, fill or granular material, and the other thing ends in it or stands on it, it is "
+                "`concrete_footing`, and so is a block cast between a pipe and the ground. If not, an upright plate"),
+        (PARTS, "Where a size varies, use its average. One continuous body of it is one member, however many things are "
+                "inside. If rule 2A does not give a size the plate tests need, the code is `concrete_frame` and the volume is "
+                "unresolved."),
+        (PARTS, "none against earth, existing concrete, or a new thing not cast in place, such as a pile or steel decking."),
+        # Bars with a drilled-in piece
+        (PARTS, "L is the whole run, end to end. At an end in a hole it goes to the bottom of the bar there, with no cover "
+                "taken off. Drilled-in pieces are counted in `anchors_dowels` and the rest is weighed in `reinforcing`. Where "
+                "laps, or couplers at or outside the mouth of a hole, are drawn or scheduled on it, they split it into "
+                "the pieces drawn, laps included, and each piece is a run of its own."),
+        (PARTS, "Rule 2A gives the embedment, scaling included. If nothing gives it, work L without it. The count stands, and "
+                "the weight is unresolved only if that leaves some to weigh."),
+        (PARTS, "goes under its own code, at its full length, its lap included."),
+        # Coatings and repairs
+        (PARTS, "**Coatings**: area of the faces the documents require to be coated, a specification clause counting by 13.3's "
+                "test; for steel, section perimeter × length."),
+        (PARTS, "One continuous cut is one space. Judge it part by part, on the drawn face."),
+        (PARTS, "The rest is every part of the space that is put back, whatever new work stands outside it."),
+        (PARTS, "New concrete in a part that stays has no volume of its own there: a new member's volume then starts at the "
+                "old face."),
+        (PARTS, "If the size of the cut is not given, what needs it is unresolved, and the new concrete outside the old faces "
+                "is not."),
+        (PARTS, "**Where the fill carries on past the old face as other new work**, it is the same element only if"),
+        (PARTS, "Where a cut goes right through and a new member is set into only part of its depth, judge"),
+        (PARTS, "The part is then put back, and the new concrete starts at the old face. If either is not true, or the "
+                "documents do not settle it, the new work is a different element running into the old one."),
+        (PARTS, "Carry its drawn outline straight on from the old face into the space, or use its edges where they are drawn "
+                "there. Inside that outline the part is not put back: unless the 1 m2 limit keeps it in the repair, the old "
+                "concrete is `removal_concrete`, and the new member's volume runs on into the space. What is filled to the old "
+                "face round it is put back."),
+        (PARTS, "One placement or two makes no difference. But at a joint at the old face that is both drawn and labelled as "
+                "one, the new work stops, and all that is filled inside is put back."),
+    )
+
+    def test_each_deciding_sentence_stands_once(self):
+        for rule, sentence in self.SENTENCES:
+            with self.subTest(sentence=sentence[:60]):
+                self.assertEqual(flat(rule).count(sentence), 1)
+                self.assertEqual(flat(TEXT).count(sentence), 1)
+
+    def test_the_code_list_says_the_same(self):
+        for code, words in (
+                ("repair_concrete", "The space of a different new member run into the old element is a repair only where it "
+                                    "stays in one by the 1 m2 limit."),
+                ("repair_concrete", "Face area of the repair as drawn or scheduled, on one of the two opposite faces where it "
+                                    "goes right through."),
+                ("removal_other", "Otherwise count by rule 13.5's order for what counts as one thing. Count only symbols"),
+                ("coating_concrete", "Net area of the surface the documents require to be treated, a specification clause "
+                                     "counting by rule 13.3's test."),
+                ("removal_concrete", "such as the space of a different new member run into it."),
+                ("concrete_frame", "runs on into it, unless that part stays in a repair (rule 13.5)."),
+                ("concrete_footing", "Concrete in, on or round any other new thing is measured by itself, with three "
+                                     "exceptions, and its own name or shape picks the code (rule 13.5)."),
+                ("formwork", "Faces cast against earth, existing concrete or a new thing not cast in place get none."),
+                ("reinforcing", "On a run with a drilled hole, the drilled-in pieces are counted in anchors_dowels, not weighed, and "
+                                "come off before any laps are worked (rule 13.5)."),
+                ("anchors_dowels", "and so is the rest of a run beyond its drilled-in piece (rule 13.5)."),
+                ("piles", "with the volume of any concrete inside the shell between cut-off and toe: only that concrete goes with "
+                          "the pile."),
+                ("installed_unit", "Concrete that fills a counted unit goes with it, and so do the base and benching of a "
+                                   "counted manhole or chamber.")):
+            with self.subTest(code=code):
+                self.assertIn(words, HOW[code])
 
 
 def trench_area(size):

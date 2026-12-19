@@ -1,5 +1,5 @@
 {
-  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text, and for nine more (r1 to r9), written from the rulings. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json.",
+  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text, and for fourteen more (r1 to r9 and s1 to s5), written from the rulings. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json.",
   "cases": [
     {
       "id": "q1-a",
@@ -7154,6 +7154,2380 @@
         "item_1/granular": "(0.6 + 2 * 0.3) * (0.15 + 0.6 + 0.3) * 6.0 - math.pi * (0.6 / 2) ** 2 * 6.0 - math.pi * (0.8 / 2) ** 2 * 1.0"
       },
       "wrong_why": "Deducted the full 6.0 m pipe volume and the coupling's gross cylinder volume, taking off the 1.0 m of pipe inside the coupling twice."
+    },
+    {
+      "id": "s1-b",
+      "question": "s1",
+      "rulings": [
+        "s1a",
+        "s1b",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Canopy steelwork'). Drawing S-2 shows 6 new vertical hollow structural steel (HSS) building columns, each 3.50 m tall, 0.25 m by 0.25 m outside with 10 mm wall thickness and published mass 72.1 kg/m, bolted to existing steel base plates on an existing concrete slab. The hollow interior of each HSS column (0.23 m by 0.23 m inside for the full 3.50 m height) is filled with cast-in-place concrete noted only as 'column infill concrete', open at the flat horizontal top, with no reinforcing bars inside.",
+      "ask": "Give the steel, formwork and any concrete part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/steel": {
+          "quantity": "1.5141",
+          "unit": "t",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "1.1109",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/steel": "6 * 3.5 * 72.1 / 1000",
+        "item_1/concrete_frame": "6 * 0.23 * 0.23 * 3.5"
+      },
+      "wrong": {
+        "item_1/steel": {
+          "quantity": "1.5141",
+          "unit": "t",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/steel": "6 * 3.5 * 72.1 / 1000"
+      },
+      "wrong_why": "Omitted the concrete fill inside structural steel columns weighed in steel, treating them like counted bollards or bearing piles."
+    },
+    {
+      "id": "s1-c",
+      "question": "s1",
+      "rulings": [
+        "s1a",
+        "s1b"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Bus depot electrical pull chamber'). Drawing E-104 shows 1 new precast concrete rectangular electrical pull chamber (precast base, riser walls, roof slab, cast-iron frame and cover) installed as one unit beneath a bus depot yard. Inside the chamber, two new cast-in-place concrete works are drawn with printed dimensions: (1) sloped floor benching totalling 0.62 m3 shaped along the floor edges around the cable pull trough; and (2) a rectangular concrete stand 1.50 m long, 0.90 m wide and 0.40 m high standing on the flat precast floor to carry a switchgear cabinet supplied under another contract, labelled only 'cabinet plinth'.",
+      "ask": "Give the installed_unit and any concrete part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "0.5400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1",
+        "item_1/concrete_frame": "1.5 * 0.9 * 0.4"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Folded the freestanding cabinet plinth into the counted precast chamber along with the benching instead of measuring the plinth as concrete_frame."
+    },
+    {
+      "id": "s1-d",
+      "question": "s1",
+      "rulings": [
+        "s1a",
+        "s1b",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Valve chamber and yard bollards'). Drawing C-2 shows: (1) one new cast-in-place concrete valve chamber built of a 3.00 m by 2.40 m by 0.30 m thick base slab, four walls 0.25 m thick running 2.20 m clear from the top of the base slab to the underside of the roof slab (outer plan 3.00 m by 2.40 m), and a solid 3.00 m by 2.40 m by 0.25 m thick roof slab; and (2) four new prefabricated steel pipe bollards (0.15 m outside diameter, 6 mm wall thickness, 2.00 m total length), each filled inside its hollow steel tube with cast-in-place concrete over its full 2.00 m length, and each embedded 0.80 m deep into a cylindrical cast-in-place concrete footing 0.45 m in diameter and 1.00 m deep resting in earth.",
+      "ask": "Give the installed_unit and all concrete part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "2.7962",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "5.3900",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "1.8000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "4",
+        "item_1/concrete_footing": "3.0 * 2.4 * 0.3 + 4 * math.pi * (0.45 / 2) ** 2 * 1.0",
+        "item_1/concrete_wall": "(3.0 * 2.4 - (3.0 - 2 * 0.25) * (2.4 - 2 * 0.25)) * 2.2",
+        "item_1/concrete_slab": "3.0 * 2.4 * 0.25"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "0.6362",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 4",
+        "item_1/concrete_footing": "4 * math.pi * (0.45 / 2) ** 2 * 1.0"
+      },
+      "wrong_why": "Counted the cast-in-place chamber as 1 installed_unit instead of measuring its base slab, walls and roof slab under concrete codes."
+    },
+    {
+      "id": "s1-f",
+      "question": "s1",
+      "rulings": [
+        "s1a",
+        "s1b",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Guide post foundations'). Drawing C-4 shows two new hollow square steel guide posts (0.25 m by 0.25 m outside, 8 mm steel wall thickness, sealed hollow interior with no concrete inside), each set vertically in its own new cast-in-place concrete block resting in earth: Post 1 embeds 0.80 m into a concrete block 0.50 m by 0.50 m by 1.00 m deep; Post 2 embeds 0.96 m into a concrete block 0.50 m by 0.50 m by 1.20 m deep.",
+      "ask": "Give all concrete part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_footing": {
+          "quantity": "0.4900",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_footing": "0.5 * 0.5 * 1.0 + (0.5 * 0.5 * 1.2 - 0.25 * 0.25 * 0.96)"
+      },
+      "wrong": {
+        "item_1/concrete_footing": {
+          "quantity": "0.5500",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_footing": "0.5 * 0.5 * 1.0 + 0.5 * 0.5 * 1.2"
+      },
+      "wrong_why": "Did not deduct Post 2's 0.06 m3 outside volume (hollow interior included) from its concrete footing."
+    },
+    {
+      "id": "s1-h",
+      "question": "s1",
+      "rulings": [
+        "s1a",
+        "s1b",
+        "D2"
+      ],
+      "facts": "On a lump-sum tender form, line item_1 ('Timber-yard drying shed supports') includes two separate new cast-in-place concrete members shown on Sheet F-22 over new driven treated-timber bearing piles (each 0.28 m diameter): first, a square member 2.10 m by 2.10 m in plan and 0.90 m high labelled 'Header cap', cast over a cluster of 4 timber piles whose heads project 0.25 m up into its underside with 0.65 m of concrete above them; second, a rectangular member 6.50 m by 4.80 m in plan and 0.35 m thick labelled 'Storage floor slab', cast directly on top of a grid of 9 timber piles whose heads end flush against its underside.",
+      "ask": "Give all concrete part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_footing": {
+          "quantity": "3.9690",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "10.9200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_footing": "2.1 * 2.1 * 0.9",
+        "item_1/concrete_slab": "6.5 * 4.8 * 0.35"
+      },
+      "wrong": {
+        "item_1/concrete_frame": {
+          "quantity": "3.9690",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "10.9200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_frame": "2.1 * 2.1 * 0.9",
+        "item_1/concrete_footing": "6.5 * 4.8 * 0.35"
+      },
+      "wrong_why": "Coded the Header cap over pile heads as concrete_frame and the Storage floor slab as concrete_footing, reversing the pile-cap naming rule."
+    },
+    {
+      "id": "s1-i",
+      "question": "s1",
+      "rulings": [
+        "s1a",
+        "s1b",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Composite bridge concrete'). Drawing S-4 (plan 1:100) and Drawing S-5 (detail 1:20), both current issue, show two new cast-in-place concrete elements cast around or onto new structural steel, both clear of the ground: Element 1 is a single continuous concrete body 0.40 m thick, 2.00 m high and 9.00 m long cast around four new solid 0.15 m by 0.15 m vertical steel columns that run on above and below it, labelled only 'Steel column encasement'; Element 2 is a 4.00 m by 8.00 m by 0.25 m thick concrete member cast on top of new flat steel decking, labelled 'Pier cap' on S-4 and 'Deck slab' on S-5.",
+      "ask": "Give all concrete part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_wall": {
+          "quantity": "7.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "8.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_wall": "0.4 * 2.0 * 9.0",
+        "item_1/concrete_frame": "4.0 * 8.0 * 0.25"
+      },
+      "wrong": {
+        "item_1/concrete_frame": {
+          "quantity": "7.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "8.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_frame": "0.4 * 2.0 * 9.0",
+        "item_1/concrete_slab": "4.0 * 8.0 * 0.25"
+      },
+      "wrong_why": "Used 'column' from 'Steel column encasement' to pick concrete_frame, and picked concrete_slab over concrete_frame from the larger-scale sheet."
+    },
+    {
+      "id": "s1-j",
+      "question": "s1",
+      "rulings": [
+        "s1b"
+      ],
+      "facts": "Lump-sum bid line item_1 ('Weaving-mill acoustic ballast and duct collars') covers three separate new cast-in-place concrete bodies shown on Drawing A-61 inside a textile weaving mill, all clear of the ground: Zone P, labelled 'ductwork collar', is 0.35 m thick, 1.40 m high and 4.20 m long, cast round two new vertical 140 mm OD aluminum fume-extraction ducts that continue above and below it; Zone Q, labelled 'acoustic ballast fill', rests flat on new cross-laminated timber roof panels with plan dimensions 1.80 m by 6.40 m, tapering uniformly in depth from 0.22 m along one 6.40 m edge to 0.54 m along the opposite edge; Zone R, labelled 'grating base', rests flat on new structural fiberglass equipment grating with plan dimensions 0.72 m by 3.90 m and uniform depth 0.18 m.",
+      "ask": "Give all concrete part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_frame": {
+          "quantity": "2.5634",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "4.3776",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_frame": "0.35 * 1.4 * 4.2 + 0.72 * 3.9 * 0.18",
+        "item_1/concrete_slab": "((0.22 + 0.54) / 2) * 1.8 * 6.4"
+      },
+      "wrong": {
+        "item_1/concrete_wall": {
+          "quantity": "2.0580",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "4.3776",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "0.5054",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_wall": "0.35 * 1.4 * 4.2",
+        "item_1/concrete_frame": "((0.22 + 0.54) / 2) * 1.8 * 6.4",
+        "item_1/concrete_slab": "0.72 * 3.9 * 0.18"
+      },
+      "wrong_why": "Treated exact 4-to-1 ratios on Zones P and R as plates and tested tapered Zone Q against its 0.54 m maximum depth instead of its 0.38 m average."
+    },
+    {
+      "id": "s1-k",
+      "question": "s1",
+      "rulings": [
+        "s1a",
+        "s1b",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Mezzanine deck'). Drawing S-6 shows a new cast-in-place concrete layer 0.20 m deep, 0.85 m wide and 10.00 m long (labelled only 'concrete fill') cast directly onto permanent flat galvanized steel decking supported by steel beams clear of the ground. All four vertical perimeter edges (0.20 m high) require forming; the top surface is flat and horizontal.",
+      "ask": "Give the formwork and any concrete part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_slab": {
+          "quantity": "1.7000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/formwork": {
+          "quantity": "4.3400",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/concrete_slab": "0.85 * 10.0 * 0.2",
+        "item_1/formwork": "2 * (0.85 + 10.0) * 0.2"
+      },
+      "wrong": {
+        "item_1/concrete_slab": {
+          "quantity": "1.7000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/formwork": {
+          "quantity": "12.8400",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/concrete_slab": "0.85 * 10.0 * 0.2",
+        "item_1/formwork": "2 * (0.85 + 10.0) * 0.2 + 0.85 * 10.0"
+      },
+      "wrong_why": "Included the soffit cast directly against permanent steel decking in formwork."
+    },
+    {
+      "id": "s1-l",
+      "question": "s1",
+      "rulings": [
+        "s1b",
+        "2A",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Museum atrium hanger encasement'). Drawing S-304 (marked 'Not to Scale') shows a new cast-in-place concrete surround (labelled only 'concrete collar') cast around a vertical structural steel skylight hanger frame inside a museum atrium, clear of the ground, where the steel hanger continues above and below it. Drawing S-304 prints thickness 0.25 m and height 1.80 m, but no plan length is printed anywhere in the documents and no scaled view shows it.",
+      "ask": "Give any concrete or open part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/concrete_frame": {
+          "quantity": null,
+          "unit": "m3",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1/open": {
+          "quantity": null,
+          "unit": "each",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Placed the unnamed collar in open instead of concrete_frame unresolved when a size needed by the plate tests is missing."
+    },
+    {
+      "id": "s2-a",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wall tie bars'). Drawing S-1 shows two separate straight horizontal 20M reinforcing bar runs (nominal diameter 19.5 mm, 2.355 kg/m; general notes print no lap length, no laps or couplers are drawn, and no dowel projection or piece length is given): Run A extends 0.40 m into a drilled hole in an existing abutment and runs through 11.65 m of new concrete wall (printed cover 0.05 m at the far free end); Run B extends 0.40 m into a drilled hole in the existing abutment and runs through 11.90 m of new concrete wall (printed cover 0.05 m at the far free end).",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "2.4257",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "1 + 1",
+        "item_1/reinforcing": "(0.4 + 11.9 - 0.05 + math.ceil((0.4 + 11.9 - 0.05 - 12) / (12 - 40 * 0.0195)) * (40 * 0.0195) - 12) * 2.355"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "1 + 1"
+      },
+      "wrong_why": "Omitted the 0.40 m embedment when computing run length L, making Run B 11.85 m and leaving nothing weighed."
+    },
+    {
+      "id": "s2-b",
+      "question": "s2",
+      "rulings": [
+        "s2"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Bridge deck splice bars'). Drawing S-2 shows two straight 25M bar runs (3.925 kg/m, printed lap 0.90 m in general notes): Run A has a 25M bar embedded 0.50 m in a drilled hole in an existing pier to a scheduled mechanical coupler right at the mouth of the hole, coupled to two scheduled 25M bars (8.00 m long and 7.40 m long, with a 0.90 m drawn lap between them); Run B has a drawn 25M dowel (0.45 m embedded in a drilled hole plus 1.15 m projection, total 1.60 m) lapped 0.90 m with a single drawn 11.80 m long 25M bar.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "106.7600",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "1 + 1",
+        "item_1/reinforcing": "(8.0 + 7.4 + 11.8) * 3.925"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "61.6225",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "1 + 1",
+        "item_1/reinforcing": "((0.5 + 8.0 + 7.4 - 0.9) + math.ceil(((0.5 + 8.0 + 7.4 - 0.9) - 12) / (12 - 0.9)) * 0.9 - 12 + 11.8) * 3.925"
+      },
+      "wrong_why": "Deducted a 12 m stock bar from Run A instead of stopping the counted dowel at the scheduled coupler at the mouth of the hole."
+    },
+    {
+      "id": "s2-c",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "D1"
+      ],
+      "facts": "Lump-sum item_1 ('Rolling-mill column vertical reinforcement') on the bid form covers straight vertical 35M flexural bars (7.850 kg/m; general notes print a 1.50 m lap length, and no laps or couplers are drawn on the runs) shown on Drawing ST-41 and Detail D-11 in a steel-rolling mill. Group 1 is 1 vertical bar run 16.40 m end-to-end inside a new press-pit crane column, with its lower end set in a drilled hole in an existing concrete mat footing (Detail D-11 prints 0.70 m embedment and 1.65 m projection) and a free top end inside the new column cap. Group 2 is 2 parallel vertical bar runs inside a new concrete equipment-tower leg, each 18.50 m end-to-end between a drilled hole in the existing mat footing below and a drilled hole in an existing overhead concrete transfer girder above, where Detail D-11 prints 0.70 m embedment and 1.65 m projection at both ends.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "421.1525",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "1 + 2 * 2",
+        "item_1/reinforcing": "((16.4 - (0.7 + 1.65) + 1.5) + math.ceil(((16.4 - (0.7 + 1.65) + 1.5) - 12) / (12 - 1.5)) * 1.5 + 2 * ((18.5 - 2 * (0.7 + 1.65) + 2 * 1.5) + math.ceil(((18.5 - 2 * (0.7 + 1.65) + 2 * 1.5) - 12) / (12 - 1.5)) * 1.5)) * 7.85"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "46.3150",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "1 + 2 * 2",
+        "item_1/reinforcing": "(16.4 - 12 + 1.5) * 7.85"
+      },
+      "wrong_why": "Treated the drilled ends as full 12 m stock bars instead of using the printed 2.35 m piece length (embedment plus projection)."
+    },
+    {
+      "id": "s2-d",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "D1"
+      ],
+      "facts": "Under lump-sum line item_1 ('Foundry stub-column and rooftop curb continuity'), Drawing ST-47 with Details D-14 and D-15 shows straight 30M reinforcing runs (5.495 kg/m; general notes print a 1.25 m lap, and no laps or couplers are drawn) in a metal foundry. Installation 1 comprises 2 parallel vertical runs inside a new concrete infill stub-column, each 2.45 m end-to-end between drilled holes in an existing concrete foundation plinth below and an existing concrete crane corbel above: Detail D-14 at the lower plinth prints 0.62 m embedment and 2.13 m projection (2.75 m total), while Detail D-15 at the upper corbel prints 0.52 m embedment and 1.48 m projection (2.00 m total). Installation 2 is 1 horizontal run 17.35 m end-to-end inside a new concrete rooftop parapet curb between drilled holes in an existing concrete chimney stack and an existing concrete penthouse column: the chimney detail prints 0.58 m embedment and 1.47 m projection (2.05 m total), whereas the penthouse column detail prints only 0.54 m embedment with no projection or piece length.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "31.8710",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "2 * 1 + 1 + 1",
+        "item_1/reinforcing": "(17.35 - (0.58 + 1.47) + 1.25 - 12 + 1.25) * 5.495"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "6.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "94.8437",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "2 * 2 + 2",
+        "item_1/reinforcing": "((17.35 - (0.58 + 1.47) - 0.54 + 1.25) + math.ceil(((17.35 - (0.58 + 1.47) - 0.54 + 1.25) - 12) / (12 - 1.25)) * 1.25) * 5.495"
+      },
+      "wrong_why": "Took the shorter 2.00 m piece off Installation 1 first (counting 4 dowels) and treated the penthouse column's 0.54 m embedment alone as a piece length on Installation 2."
+    },
+    {
+      "id": "s2-e",
+      "question": "s2",
+      "rulings": [
+        "s2"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Long tie bars'). Drawing S-5 shows two separate straight 25M bar runs (3.925 kg/m, printed lap 0.80 m in general notes, no laps drawn and no piece lengths given, only 0.45 m embedment at each drilled end): Run A has total end-to-end length 23.20 m with drilled holes at both ends; Run B has total end-to-end length 27.00 m with drilled holes at both ends.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "18.0550",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "2 + 2",
+        "item_1/reinforcing": "(27.0 + math.ceil((27.0 - 12) / (12 - 0.8)) * 0.8 - 2 * 12) * 3.925"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "112.2550",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "1 + 1",
+        "item_1/reinforcing": "((23.2 + math.ceil((23.2 - 12) / (12 - 0.8)) * 0.8 - 12) + (27.0 + math.ceil((27.0 - 12) / (12 - 0.8)) * 0.8 - 12)) * 3.925"
+      },
+      "wrong_why": "Deducted only one 12 m stock bar per run instead of two when both ends are in drilled holes."
+    },
+    {
+      "id": "s2-f",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "13.3",
+        "D1"
+      ],
+      "facts": "The price schedule carries one lump-sum line, item_1 ('Lecture-hall seating-stringer longitudinal steel'). Sheet ST-52 shows 7 parallel straight sloped 10M flexural runs (0.785 kg/m; general notes print a 0.55 m lap) inside a new cast-in-place concrete stepped-seating stringer in a university lecture hall. Each run is 21.80 m long end-to-end, anchored 0.32 m into drilled holes in an existing concrete lower-foyer footing at its bottom end and 0.32 m into drilled holes in an existing concrete upper-concourse girder at its top end. No laps or couplers are drawn and no dowel piece lengths are printed.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "14.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "7 * 2"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "7.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "56.8733",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "7 * 1",
+        "item_1/reinforcing": "7 * (21.8 - 12 + 0.55) * 0.785"
+      },
+      "wrong_why": "Counted only 1 dowel per stringer run and weighed the excess over 12 m instead of taking two 12 m stock bars (leaving zero weighed and no reinforcing row)."
+    },
+    {
+      "id": "s2-g",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Ski lodge hearth-wall dowels'). Drawing S-211 shows 8 straight 20M reinforcing bars (2.355 kg/m, printed lap 0.80 m in general notes), each extending from a drilled hole in an existing concrete chimney core inside a ski lodge through 7.85 m of new concrete hearth slab (printed cover 0.05 m at the far free end). No embedment depth is printed or drawn to scale anywhere in the documents, and no laps or piece lengths are given.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "8"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "8.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": null,
+          "unit": "kg",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "8"
+      },
+      "wrong_why": "Added an unresolved reinforcing row for missing embedment even though working L without embedment (7.80 m) leaves no length to weigh."
+    },
+    {
+      "id": "s2-h",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Long wall dowels'). Drawing S-8 shows 4 straight 20M reinforcing bars (2.355 kg/m, printed lap 0.80 m in general notes), each extending from a drilled hole in an existing pier through 16.05 m of new concrete (printed cover 0.05 m at the far free end). No embedment depth is printed or drawn to scale anywhere in the documents, and no laps or piece lengths are given.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "45.2160",
+          "unit": "kg",
+          "kind": "unresolved"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "4",
+        "item_1/reinforcing": "4 * ((16.05 - 0.05) + math.ceil(((16.05 - 0.05) - 12) / (12 - 0.8)) * 0.8 - 12) * 2.355"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "45.2160",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "4",
+        "item_1/reinforcing": "4 * ((16.05 - 0.05) + math.ceil(((16.05 - 0.05) - 12) / (12 - 0.8)) * 0.8 - 12) * 2.355"
+      },
+      "wrong_why": "Wrote the worked reinforcing subtotal without embedment as kind drawing instead of marking reinforcing unresolved."
+    },
+    {
+      "id": "s2-i",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "D1"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Deep rock ties and wall pass-throughs'). Drawing S-9 shows two separate 30M reinforcing bar installations (5.495 kg/m, printed lap 1.20 m in general notes, no laps drawn and no piece lengths given): Run A is one straight 30M bar embedded 11.40 m deep inside a drilled rock hole and continuing 5.60 m out into new concrete (cover already deducted, total end-to-end length 17.00 m); Run B is one straight 30M bar of total length 27.00 m with both ends in new concrete outside any hole, passing right through two drilled holes in existing 0.40 m thick cross-walls centred at 3.00 m and 19.00 m along the 27.00 m run.",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "67.0390",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "1 + 2",
+        "item_1/reinforcing": "((17.0 - 12.0 + (12.0 - 11.4)) + ((19.0 - 6.0) - (12.0 - 1.2) + 1.2) + (27.0 - (19.0 + 6.0) + 1.2)) * 5.495"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "129.6820",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "1 + 1",
+        "item_1/reinforcing": "((17.0 + math.ceil((17.0 - 12) / (12 - 1.2)) * 1.2 - 12) + (27.0 + math.ceil((27.0 - 12) / (12 - 1.2)) * 1.2 - 12)) * 5.495"
+      },
+      "wrong_why": "Used the full 1.20 m lap on Run A instead of capping it at the 0.60 m sticking out of the hole, and used only 1 stock bar for two holes 16 m apart on Run B."
+    },
+    {
+      "id": "s2-k",
+      "question": "s2",
+      "rulings": [
+        "s2"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Pier diaphragm tie bars'). Drawing S-11 shows 4 parallel straight 25M reinforcing bar runs (3.925 kg/m, printed lap 0.90 m in general notes, no laps or couplers drawn on the runs). Each run passes straight through a drilled hole in an existing 0.60 m thick concrete pier diaphragm into new concrete deck slabs on both sides: the west new slab extends 7.45 m west of the diaphragm and the east new slab extends 5.05 m east of the diaphragm, with 0.05 m printed cover at both outer free ends. A detail on S-11 prints the drilled-in through-dowel piece length as 2.60 m, centred on the diaphragm (0.60 m inside the drilled hole plus 1.00 m projecting out the west face and 1.00 m projecting out the east face).",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "191.5400",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "4",
+        "item_1/reinforcing": "4 * ((7.45 - 0.05 - 1.0 + 0.9) + (5.05 - 0.05 - 1.0 + 0.9)) * 3.925"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "177.4100",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "4",
+        "item_1/reinforcing": "4 * ((7.45 - 0.05 + 0.6 + 5.05 - 0.05) - 2.6 + 0.9) * 3.925"
+      },
+      "wrong_why": "Combined the remaining lengths on both sides into one run with a single lap instead of lapping each side separately to the through-dowel."
+    },
+    {
+      "id": "s2-l",
+      "question": "s2",
+      "rulings": [
+        "s2"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Pier stem through-ties'). Drawing S-12 shows 3 parallel straight 15M reinforcing bar runs (1.570 kg/m, printed lap 0.65 m in general notes, no laps or couplers drawn on the runs). Each run passes straight through a drilled hole in an existing 0.55 m thick concrete pier stem into new concrete on both sides: a new concrete bracket extends 1.15 m north of the pier stem and a new concrete slab extends 11.50 m south of the pier stem, with 0.05 m printed cover at both outer free ends. A detail on S-12 prints the drilled-in through-dowel piece length as 2.75 m, centred on the pier stem (0.55 m inside the drilled hole plus 1.10 m projecting out the north face and 1.10 m projecting out the south face).",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "51.8100",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "3",
+        "item_1/reinforcing": "3 * (11.5 - 0.05 - 1.1 + 0.65) * 1.57"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "54.8715",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "3",
+        "item_1/reinforcing": "3 * ((1.15 - 0.05 + 0.55 + 11.5 - 0.05) - 2.75 + 2 * 0.65) * 1.57"
+      },
+      "wrong_why": "Added a second lap on the north side even though the drilled-in piece already reaches the bar's north end with nothing left."
+    },
+    {
+      "id": "s2-m",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "D1"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Fabrication-shop crane-beam tie bars'). Drawing S-220 shows 2 parallel straight 25M reinforcing bar runs (3.925 kg/m, printed lap 1.00 m in general notes, no laps or couplers drawn and no piece lengths or dowel position printed) for an overhead crane beam in a steel-fabrication shop. Each run has total end-to-end length 19.00 m with both ends in new concrete outside any hole (cover already deducted), passing straight through a drilled hole in an existing 0.50 m thick concrete dividing wall centred at 8.00 m from the west end of the 19.00 m run (and 11.00 m from the east end).",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "70.6500",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "2",
+        "item_1/reinforcing": "2 * (((8.0 - 6.0) + 1.0) + (19.0 - (8.0 + 6.0) + 1.0)) * 3.925"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "62.8000",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "2",
+        "item_1/reinforcing": "2 * (19.0 + math.ceil((19.0 - 12) / (12 - 1.0)) * 1.0 - 12) * 3.925"
+      },
+      "wrong_why": "Added only one lap with the whole-run formula instead of centring the 12 m stock bar on the through-hole and lapping the separate remaining runs on both sides."
+    },
+    {
+      "id": "s2-n",
+      "question": "s2",
+      "rulings": [
+        "s2",
+        "D1"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Recreation centre balcony tie bars'). Drawing S-224 shows 4 parallel straight 20M reinforcing bar runs (2.355 kg/m, printed lap 0.85 m in general notes, no laps or couplers drawn on the runs) connecting a new interior balcony slab to an existing concrete stair-core wall in a community recreation centre. Each run has total end-to-end length 10.60 m, with one end embedded 0.50 m into a drilled hole in the existing stair-core wall and continuing 10.10 m into the new balcony slab (cover already deducted at the far free end). A detail on S-224 prints the drilled-in dowel piece length as 0.90 m (0.50 m embedment plus 0.40 m projection out of the hole).",
+      "ask": "Give the anchors_dowels and reinforcing part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "95.1420",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/anchors_dowels": "4",
+        "item_1/reinforcing": "4 * (10.6 - 0.9 + 0.4) * 2.355"
+      },
+      "wrong": {
+        "item_1/anchors_dowels": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/reinforcing": {
+          "quantity": "99.3810",
+          "unit": "kg",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/anchors_dowels": "4",
+        "item_1/reinforcing": "4 * (10.6 - 0.9 + 0.85) * 2.355"
+      },
+      "wrong_why": "Added the full 0.85 m lap instead of capping the lap at the 0.40 m projecting out of the hole."
+    },
+    {
+      "id": "s3-a",
+      "question": "s3",
+      "rulings": [
+        "s3a"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Building wall coatings'). Drawing A-1 shows two new walls with no coating note on the drawing: Wall W-1 (10.0 m long by 3.0 m high, one exposed face) is labelled 'wall W-1' on A-1 and listed in the Wall Schedule on Sheet S-1 as 'concrete block'; Wall W-2 (8.0 m long by 3.0 m high, one exposed face) is labelled 'wall W-2' on A-1 with no material printed anywhere in the documents. Specification Section 09 91 00 ('Painting and Coating') states: 'Apply two coats of elastomeric sealer to the exposed face of all masonry walls.'",
+      "ask": "Give the coating_concrete part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/coating_concrete": {
+          "quantity": "30.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/coating_concrete": "10.0 * 3.0"
+      },
+      "wrong": {
+        "item_1/coating_concrete": {
+          "quantity": "54.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/coating_concrete": "(10.0 + 8.0) * 3.0"
+      },
+      "wrong_why": "Included Wall W-2 even though its material is not printed and 'wall' is broader than 'masonry wall'."
+    },
+    {
+      "id": "s3-b",
+      "question": "s3",
+      "rulings": [
+        "s3a",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site utilities work'). Drawing C-1 shows two parallel unlabelled double lines 25.0 m long with no legend entry or text naming them, and one structure labelled only 'chamber' with no type printed anywhere. No other pipes or chambers appear in the documents. Specification Section 02 41 00 ('Demolition') states: 'Remove all abandoned storm pipes.' Specification Section 07 16 00 ('Waterproofing') states: 'Apply crystalline waterproofing to the interior walls of all valve chambers.'",
+      "ask": "Give any removal_other, coating_concrete or open part rows created by Sections 02 41 00 and 07 16 00 on item_1 (row key, quantity, unit, kind).",
+      "expect": {},
+      "working": {},
+      "wrong": {
+        "item_1/open": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/open": "1 + 1"
+      },
+      "wrong_why": "Created an item_1/open part row instead of writing no part row when clauses fail the second test."
+    },
+    {
+      "id": "s3-c",
+      "question": "s3",
+      "rulings": [
+        "s3a"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Steelwork finishes'). Drawing S-1 shows 4 new steel girders (each 6.0 m long with 1.50 m coated perimeter) labelled 'W410 steel beam' and shows no railings anywhere on the job. The contract general conditions state that specification section titles and headings are for convenience only. Specification Section 05 52 00 ('Metal Railings'), Clause 3.4 ('Execution'), states: 'Apply epoxy coating to all steel members.'",
+      "ask": "Give the coating_steel part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {},
+      "working": {},
+      "wrong": {
+        "item_1/coating_steel": {
+          "quantity": "36.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/coating_steel": "4 * 6.0 * 1.5"
+      },
+      "wrong_why": "Ignored the section heading 'Metal Railings' because the contract says headings are for convenience only."
+    },
+    {
+      "id": "s3-d",
+      "question": "s3",
+      "rulings": [
+        "s3a"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Walkway safety works'). Drawing C-1 shows an 18.0 m long concrete 'footpath' and no railing anywhere on the drawing; the legend on C-1 states: 'Footpath = Walkway'. Specification Section 05 52 13 ('Pipe and Tube Railings'), Clause 3.1 ('Installation'), states: 'Supply and install one continuous aluminum handrail run along the full length of the walkway (total weight 240 kg).'",
+      "ask": "Give the steel part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/steel": {
+          "quantity": "0.2400",
+          "unit": "t",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/steel": "240 / 1000"
+      },
+      "wrong": {},
+      "wrong_working": {},
+      "wrong_why": "Failed the clause because no railing was drawn or because C-1 used 'footpath' even though the legend equates it with 'walkway'."
+    },
+    {
+      "id": "s3-e",
+      "question": "s3",
+      "rulings": [
+        "s3a",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Botanical park pavilion removals'). Drawing L-105 shows 6 dashed-line posts labelled '150 mm cedar post', 4 solid-line posts labelled '150 mm cedar post', and 5 dashed-line posts labelled '150 mm galvanized steel post' around a park picnic pavilion; the drawing legend states: 'Dashed line = Existing; Solid line = New'. No demolition notes appear on L-105. Specification Section 02 41 19 ('Selective Demolition') states: 'Remove and dispose of all existing cedar posts.'",
+      "ask": "Give the removal_other part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {
+          "quantity": "6.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_other": "6"
+      },
+      "wrong": {
+        "item_1/removal_other": {
+          "quantity": "11.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_other": "6 + 5"
+      },
+      "wrong_why": "Included the 5 existing galvanized steel posts instead of matching all three words: existing, cedar and post."
+    },
+    {
+      "id": "s3-f",
+      "question": "s3",
+      "rulings": [
+        "s3a",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Car wash bay concrete repairs'). Drawing A-204 shows an existing cast-in-place concrete 'bay partition wall' 16.0 m long and 3.20 m high inside a commercial car wash, with no spalled, cracked or deteriorated areas marked on any drawing. Specification Section 03 01 30 ('Maintenance of Cast-in-Place Concrete') states: 'Chip out and patch all deteriorated areas of the existing concrete bay partition wall.'",
+      "ask": "Give the repair_concrete part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {},
+      "wrong_working": {},
+      "wrong_why": "Failed the clause because no deteriorated areas were marked on A-204 instead of passing it and leaving repair_concrete unresolved."
+    },
+    {
+      "id": "s3-g",
+      "question": "s3",
+      "rulings": [
+        "s3a",
+        "13.3",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Yard removals'). Drawing C-1 shows a site plan with a labelled area 'South Storage Yard' (no bollards drawn inside it) and shows no masonry sheds anywhere on the site. Specification Section 02 41 00 ('Demolition') contains two clauses: Clause 1 states 'Remove all existing timber bollards in the South Storage Yard'; Clause 2 states 'Demolish and remove all masonry sheds at all locations.'",
+      "ask": "Give the removal_other and removal_concrete part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {
+          "quantity": null,
+          "unit": "each",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1/removal_other": {
+          "quantity": null,
+          "unit": "each",
+          "kind": "unresolved"
+        },
+        "item_1/removal_concrete": {
+          "quantity": null,
+          "unit": "m3",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Treated 'at all locations' as a named place and created an unresolved removal_concrete row for undrawn masonry sheds."
+    },
+    {
+      "id": "s3-h",
+      "question": "s3",
+      "rulings": [
+        "s3b",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Loading bay works'). Drawing A-2 shows a concrete 'loading dock' 12.0 m long, with no bumpers or canopy drawn. Specification Section 11 13 00 ('Loading Dock Equipment') states: 'Supply and install three dock bumpers along the loading dock; bumper dimensions and rubber profile to be selected by the contractor.' Specification Section 05 12 00 ('Structural Steel Framing') states: 'Design, supply and install structural steel canopy framing (columns and roof beams) over the 12.0 m loading dock; steel member sections to be designed by the contractor.'",
+      "ask": "Give the installed_unit and steel part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/steel": {
+          "quantity": null,
+          "unit": "t",
+          "kind": "unresolved"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "3"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": null,
+          "unit": "each",
+          "kind": "unresolved"
+        },
+        "item_1/steel": {
+          "quantity": null,
+          "unit": "t",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Marked installed_unit unresolved because bumper dimensions were left open even though the count (3) is all the unit each needs."
+    },
+    {
+      "id": "s3-i",
+      "question": "s3",
+      "rulings": [
+        "s3b",
+        "D3"
+      ],
+      "facts": "Lump-sum bid line item_1 ('Laundry plinth surface treatments') covers work shown on Sheet A-48 inside a hospital laundry, where an existing cast-in-place 'concrete equipment plinth' (8.5 m by 4.2 m) is drawn with no coating, primer or sealer shown or noted. Specification Section 09 96 53 ('Elastomeric and Resin Coatings') contains two clauses: Clause A states 'Select and apply a chemical-resistant urethane coating to the concrete equipment plinth if the contractor decides equipment vibration or spillage warrants it'; Clause B states 'Deliver manufacturer product data sheets and adhesion test reports covering every penetrating concrete sealer applied to the concrete equipment plinth.'",
+      "ask": "Give the coating_concrete part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {},
+      "working": {},
+      "wrong": {
+        "item_1/coating_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Created an unresolved coating_concrete row from a clause leaving whether work is done to the contractor and a paper-only submittal clause."
+    },
+    {
+      "id": "s3-j",
+      "question": "s3",
+      "rulings": [
+        "s3b",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Site monuments and gauges'). No benchmark monuments or settlement gauges are drawn anywhere on the drawings. Specification Section 01 11 00 ('Summary of Work') states: 'Supply and install four permanent survey monuments on the site; exact dimensions to be chosen by the contractor.' Specification Section 31 09 00 ('Instrumentation') states: 'Install settlement gauges at locations to be chosen by the contractor.'",
+      "ask": "Give the installed_unit and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "4"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "4"
+      },
+      "wrong_why": "Passed the settlement-gauge clause ('at locations to be chosen') and marked installed_unit unresolved with subtotal 4."
+    },
+    {
+      "id": "s3-k",
+      "question": "s3",
+      "rulings": [
+        "s3b",
+        "13.3",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Horse barn hayloft props'). Drawing S-309 shows an existing 'timber hayloft beam' 14.0 m long inside a horse barn with no temporary props drawn. Specification Section 01 54 00 ('Construction Aids') states: 'Install temporary vertical props under the existing timber hayloft beam; the contractor shall design the props in either structural steel or timber and determine the number of props required.'",
+      "ask": "Give the steel and open part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/open": {
+          "quantity": null,
+          "unit": "each",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {
+        "item_1/steel": {
+          "quantity": null,
+          "unit": "t",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Placed the props in steel even though steel and timber fall under different codes, requiring item_1/open."
+    },
+    {
+      "id": "s3-l",
+      "question": "s3",
+      "rulings": [
+        "s3b",
+        "4",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Outfall trench'). Drawing C-1 shows a 15.0 m unpaved trench between open ends for a 300 mm OD pipe at 1.85 m invert depth, with nothing drawn to remain nearby and no wall, shoring, silt curtain, width, clearance, bedding, cover or slope noted on C-1. Specification Section 01 57 00 ('Environmental Controls') states: 'Supply and maintain a floating silt curtain of length and depth sized by the contractor.' Specification Section 31 23 00 ('Excavation') states: 'Design and install trench shoring for the outfall trench on Sheet C-1.'",
+      "ask": "Give the environmental and excavation_support part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/environmental": {
+          "quantity": "1.0000",
+          "unit": "lump sum",
+          "kind": "drawing"
+        },
+        "item_1/excavation_support": {
+          "quantity": "15.0000",
+          "unit": "m",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/environmental": "1",
+        "item_1/excavation_support": "15.0"
+      },
+      "wrong": {
+        "item_1/excavation_support": {
+          "quantity": null,
+          "unit": "m",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {},
+      "wrong_why": "Dropped environmental because no silt curtain or place was drawn, and marked contractor-designed shoring unresolved instead of 15.0 m."
+    },
+    {
+      "id": "s3-m",
+      "question": "s3",
+      "rulings": [
+        "s3a",
+        "13.3",
+        "13.7"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Treatment annex coatings'). Drawing A-3 shows a labelled structure 'West Treatment Annex' containing 2 drawn vessels labelled only 'holding tank' (each with 30.0 m2 of exterior wall surface), with no material printed anywhere in the documents and no coating notes on A-3. No other tanks appear anywhere in the documents. Specification Section 09 96 00 ('High-Performance Coatings') states: 'Apply two coats of polyurethane sealer to the exterior wall faces of all cast-in-place concrete tanks in the West Treatment Annex.'",
+      "ask": "Give the coating_concrete part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/coating_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "working": {},
+      "wrong": {},
+      "wrong_working": {},
+      "wrong_why": "Left coating_concrete out because no vessel in the West Treatment Annex carried a matching or narrower name, instead of passing the clause by the named place and marking the part unresolved."
+    },
+    {
+      "id": "s3-n",
+      "question": "s3",
+      "rulings": [
+        "s3a",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Filter building coatings'). Drawing A-4 shows a labelled structure 'East Filter Building' containing 2 drawn basins with no coating notes on A-4: Basin B-1 (36.0 m2 of interior wall surface) is labelled 'basin B-1' on A-4 and listed in the Basin Schedule on Sheet S-4 as 'cast-in-place concrete basin'; Basin B-2 (24.0 m2 of interior wall surface) is labelled 'basin B-2' on A-4 with no material printed anywhere in the documents. No other basins appear anywhere in the documents. Specification Section 07 18 00 ('Waterproofing Membranes') states: 'Apply elastomeric waterproofing coating to the interior wall faces of all concrete basins in the East Filter Building.'",
+      "ask": "Give the coating_concrete part row for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/coating_concrete": {
+          "quantity": "36.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/coating_concrete": "36.0"
+      },
+      "wrong": {
+        "item_1/coating_concrete": {
+          "quantity": "36.0000",
+          "unit": "m2",
+          "kind": "unresolved"
+        }
+      },
+      "wrong_working": {
+        "item_1/coating_concrete": "36.0"
+      },
+      "wrong_why": "Marked coating_concrete unresolved because Basin B-2 in the East Filter Building carried only a broader name, even though Basin B-1 matched there and settled the covered work."
+    },
+    {
+      "id": "s4-a",
+      "question": "s4",
+      "rulings": [
+        "s4a"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Park fixtures'). Three separate views on Drawing L-1 each show three new fabricated steel items welded or bolted directly together, where every item has its own callout and none has a tag, mark or schedule row: View 1, titled 'Typical Davit Crane Detail (Scale 1:20)', shows a 'mast', 'jib boom' and 'winch drum' joined together; View 2, titled 'Bench, Planter and Litter Bin Section (1:10)', shows a 'bench', 'planter' and 'litter bin' bolted directly together; View 3, titled 'Site Furnishings Elevation', shows a 'kiosk frame', 'map board' and 'solar light post' welded together.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "7.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 3 + 3"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1 + 1"
+      },
+      "wrong_why": "Treated the list title in View 2 and the group-of-kinds title ('Site Furnishings') in View 3 as naming one item each."
+    },
+    {
+      "id": "s4-b",
+      "question": "s4",
+      "rulings": [
+        "s4a"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Intake and river fixtures'). Drawing M-1 shows two new installations with no tags, marks or schedule rows, where each drawn piece carries its own callout: at the west bay (view titled only 'West Bay Section'), a 'trash screen', 'guide channel' and 'lifting beam' are bolted directly together, while Specification Section 11 21 00 states 'Intake screen unit: trash screen, guide channel and lifting beam, shop bolted'; at the east bay (view titled 'Navigation Buoy Set Detail'), four separate 'warning buoys' are each anchored independently to the riverbed with their own chains and are not joined to one another.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 4"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "3 + 1"
+      },
+      "wrong_why": "Ignored the specification's whole-item name for the west bay screen unit and counted the four separate unjoined buoys as 1 set."
+    },
+    {
+      "id": "s4-c",
+      "question": "s4",
+      "rulings": [
+        "s4a"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Bakery production equipment'). Drawing M-102 shows two new views in a commercial bakery with no tags, marks or schedule rows: View 1, titled 'Mixing Room Plan', shows a 'spiral dough mixer' and a 'flour sifter' bolted separately to the concrete floor of the mixing room (the room itself is paid on another line); View 2, titled 'Deck Oven Detail', shows a 'deck oven', an 'exhaust canopy' and a 'proofer cabinet' bolted directly to one another in a single stack, each carrying that exact callout in the view.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "5.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "2 + 3"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong_why": "Treated the room title 'Mixing Room' and the single-piece title 'Deck Oven' as naming whole assemblies."
+    },
+    {
+      "id": "s4-d",
+      "question": "s4",
+      "rulings": [
+        "s4a"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Screenings handling equipment'). Detail 1 on Sheet S-1, titled 'Screen Wash Press Assembly Detail', draws three new bolted sub-assemblies joined directly together into one machine, with no tags, marks or schedule rows: 'Inlet Hopper Assembly' (hopper and baffle), 'Screw Auger Assembly' (auger and trough) and 'Discharge Chute Assembly' (chute and damper), each sub-assembly and piece carrying its own callout in the detail.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1 + 1"
+      },
+      "wrong_why": "Counted the three inner named assemblies separately instead of using the larger outer assembly."
+    },
+    {
+      "id": "s4-e",
+      "question": "s4",
+      "rulings": [
+        "s4b"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Ticket dispenser'). Detail 1 on Sheet A-1, titled 'Ticket Dispenser Assembly Detail', shows four new pieces bolted directly together into one unit: a 'steel kiosk body', a 'card reader terminal', a 'receipt printer unit' and an 'illuminated header sign', none having a tag, mark or schedule row. On Sheet E-1 (site plan), the 'card reader terminal' carries a repeated callout 'Card reader terminal' and appears in the drawing legend under 'Card reader terminal'. On Sheet A-2, a hexagon bubble containing the number '4' points to the 'illuminated header sign' and refers to numbered General Note 4 ('Header sign shall be powder-coated').",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1 + 1"
+      },
+      "wrong_why": "Treated the repeated callout/legend entry on E-1 and the numbered note bubble on A-2 as marks separating those pieces from the assembly."
+    },
+    {
+      "id": "s4-f",
+      "question": "s4",
+      "rulings": [
+        "s4b"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Sampling cabinet'). Detail 1 on Sheet M-3, titled 'Water Sampling Cabinet Assembly Detail', shows four new pieces bolted directly together into one unit, each one bolted to all the others: a 'cabinet frame' (untagged, unscheduled); a 'dosing pump' tagged 'DP-1'; a 'flow sensor' listed in the Mechanical Equipment Schedule on M-3 (columns: Item, Quantity, Power; row: 'Flow sensor | 1 | 24V'); and a 'sample manifold' listed only in a Materials Table on M-3 (columns: Component, Material, Finish; row: 'Sample manifold | 316 stainless | brushed').",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "4.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1 + 1 + 1"
+      },
+      "wrong_why": "Counted the sample manifold separately from a Materials Table that has neither a mark column nor a quantity column."
+    },
+    {
+      "id": "s4-g",
+      "question": "s4",
+      "rulings": [
+        "s4b",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Chemical feed skid'). Detail 1 on Sheet M-4, titled 'Chemical Feed Skid Assembly Detail', shows a new 'skid base', a 'metering pump' and a 'calibration column' welded and bolted directly together (none tagged or scheduled). Bolted onto the metering pump is a sheet-metal safety guard tagged 'SG-1' that only covers and protects the metering pump. The detail's note reads 'Chemical feed skid complete with remote display panel and remote alarm horn'; neither the remote display panel nor the remote alarm horn is tagged, no view draws either one fixed to the skid, and no note states that either is attached to the skid.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "3.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong_why": "Counted tagged guard SG-1 separately and folded the two unjoined remote devices into the skid assembly."
+    },
+    {
+      "id": "s4-h",
+      "question": "s4",
+      "rulings": [
+        "s4b",
+        "13.3"
+      ],
+      "facts": "Printed form has two lines: lump-sum item_1 ('Fuel dispensing assembly') and unit-price item_2 ('Card payment terminal', printed unit 'each'). Detail 1 on Sheet M-5, titled 'Fuel Dispenser Assembly Detail', shows a new 'dispenser cabinet', a 'hose reel' and a 'card payment terminal' bolted directly together into one unit, none having a tag, mark or schedule row.",
+      "ask": "Give the installed_unit part row for item_1 and the line row for item_2 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1",
+        "item_2": "1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_2": {
+          "quantity": "0.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1",
+        "item_2": "0"
+      },
+      "wrong_why": "Absorbed the card payment terminal into item_1's assembly even though it has its own line item_2 on the price form."
+    },
+    {
+      "id": "s4-i",
+      "question": "s4",
+      "rulings": [
+        "s4b",
+        "13.3"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Gate control installation'). Stage 1 Plan C-1 shows a 'Gate Control Assembly' at the West Entrance comprising a new 'barrier arm unit' and a new 'loop controller cabinet' bolted directly together (no tags, marks or schedule rows). Stage 2 Plan C-2 shows a new 'traffic signal post' (also called out as part of 'Gate Control Assembly', with no tag, mark or schedule row) bolted onto the side of that loop controller cabinet during Stage 2 after paving is complete.",
+      "ask": "Give the installed_unit part row for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Merged the Stage 2 traffic signal post into the Stage 1 assembly even though it is installed at a different stage."
+    },
+    {
+      "id": "s4-j",
+      "question": "s4",
+      "rulings": [
+        "s4a",
+        "s4b",
+        "13.5",
+        "D5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Gymnasium scoreboard replacement'). Drawing A-305, titled 'Scoreboard Removal and Shot-Clock Additions', shows an existing masonry end wall in a high-school gymnasium where one existing wall-mounted scoreboard made of two bolted existing pieces ('main game-clock panel' and 'player-foul display panel', no tags or marks, referred to together in the demolition notes as 'Gymnasium Scoreboard Unit') is wholly removed and disposed of, while two new untagged 'digital shot-clock displays' are bolted separately 4.5 m apart (not touching each other) onto the remaining existing masonry wall.",
+      "ask": "Give the removal_other and installed_unit part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_other": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_other": "1",
+        "item_1/installed_unit": "1 + 1"
+      },
+      "wrong": {
+        "item_1/removal_other": {
+          "quantity": "2.0000",
+          "unit": "each",
+          "kind": "drawing"
+        },
+        "item_1/installed_unit": {
+          "quantity": "1.0000",
+          "unit": "each",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_other": "1 + 1",
+        "item_1/installed_unit": "1"
+      },
+      "wrong_why": "Split the bolted removed scoreboard unit into 2 pieces and merged two separate new shot-clock displays bolted only to the existing wall into 1."
+    },
+    {
+      "id": "s5-a",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Retaining wall extension'). Drawing S-1 shows an existing concrete retaining wall 0.35 m thick and 3.00 m high. Its last 0.80 m at the east end is broken out full thickness and poured monolithically in a single concrete placement with 5.00 m of new cast-in-place concrete retaining wall (0.35 m thick, 3.00 m high) extending straight on in the same line (no joint drawn or labelled at the old end face). The new 5.00 m wall rests on an existing concrete footing below with a flat horizontal top, so only its two vertical side faces and far vertical end face require forming.",
+      "ask": "Give the repair_concrete, removal_concrete, concrete_wall and formwork part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "2.4000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "5.2500",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/formwork": {
+          "quantity": "31.0500",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "0.8 * 3.0",
+        "item_1/concrete_wall": "0.35 * 3.0 * 5.0",
+        "item_1/formwork": "2 * 5.0 * 3.0 + 0.35 * 3.0"
+      },
+      "wrong": {
+        "item_1/removal_concrete": {
+          "quantity": "0.8400",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "6.0900",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/formwork": {
+          "quantity": "35.8500",
+          "unit": "m2",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_concrete": "0.8 * 0.35 * 3.0",
+        "item_1/concrete_wall": "0.35 * 3.0 * (0.8 + 5.0)",
+        "item_1/formwork": "2 * (0.8 + 5.0) * 3.0 + 0.35 * 3.0"
+      },
+      "wrong_why": "Treated the cut-back end as demolition and full new wall because it was poured in a single placement, instead of repair_concrete inside the old faces."
+    },
+    {
+      "id": "s5-b",
+      "question": "s5",
+      "rulings": [
+        "s5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Wing wall continuation'). Drawing S-2 shows an existing cast-in-place concrete retaining wall 0.60 m thick and 2.50 m high terminating at a vertical mitred end face. The last stretch of the existing wall is broken out full thickness (centre-line length 1.00 m; outer side face 1.10 m long, inner side face 0.90 m long) and cast again together with a new cast-in-place concrete wall (0.60 m thick, 2.50 m high, 4.00 m centre-line length past the old mitred end face) continuing at a 36.87-degree bend in plan, with no joint drawn or labelled at the old end face.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "2.7500",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "6.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "1.1 * 2.5",
+        "item_1/concrete_wall": "0.6 * 2.5 * 4.0"
+      },
+      "wrong": {
+        "item_1/removal_concrete": {
+          "quantity": "1.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "7.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/removal_concrete": "0.6 * 2.5 * 1.0",
+        "item_1/concrete_wall": "0.6 * 2.5 * (1.0 + 4.0)"
+      },
+      "wrong_why": "Treated a 36.87-degree bend (under 45 degrees) as a different member instead of carrying on the same wall with repair_concrete on the larger face."
+    },
+    {
+      "id": "s5-c",
+      "question": "s5",
+      "rulings": [
+        "s5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Angled wall turn'). Drawing S-3 shows an existing cast-in-place concrete retaining wall 0.40 m thick and 3.00 m high terminating at a vertical mitred end face. Its last 1.00 m along the centre line is broken out full thickness, and a new cast-in-place concrete wall (0.40 m thick, 3.00 m high, 5.00 m centre-line length past the old mitred end face) fills the entire cut-back space and turns at a 45-degree bend in plan, with no joint drawn or labelled at the old end face.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_concrete": {
+          "quantity": "1.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "7.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_concrete": "0.4 * 1.0 * 3.0",
+        "item_1/concrete_wall": "0.4 * (1.0 + 5.0) * 3.0"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "3.2485",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "6.0000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "(1.0 + 0.2 * (2 ** 0.5 - 1)) * 3.0",
+        "item_1/concrete_wall": "0.4 * 5.0 * 3.0"
+      },
+      "wrong_why": "Treated an exact 45-degree bend as under 45 degrees and measured the cut-back as repair_concrete."
+    },
+    {
+      "id": "s5-d",
+      "question": "s5",
+      "rulings": [
+        "s5"
+      ],
+      "facts": "On the tender schedule, lump-sum item_1 ('Concert-hall deck organ pier') covers work on Sheet ST-61 on an existing elevated cast-in-place structural concrete auditorium seating deck (0.42 m thick, not a slab on grade). A rectangular recess 0.48 m by 1.30 m in plan and 0.14 m deep is cut into the flat horizontal top face of the deck to receive a new cast-in-place concrete organ-console pier of the exact same 0.48 m by 1.30 m plan cross-section that rises 1.65 m vertically above the old deck top (no concrete is cut outside the pier footprint, and no joint is drawn or labelled at the old top face).",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_frame part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_concrete": {
+          "quantity": "0.0874",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "1.1170",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_concrete": "0.48 * 1.3 * 0.14",
+        "item_1/concrete_frame": "0.48 * 1.3 * (1.65 + 0.14)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "0.6240",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "1.0296",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "0.48 * 1.3",
+        "item_1/concrete_frame": "0.48 * 1.3 * 1.65"
+      },
+      "wrong_why": "Applied the 1 m2 limit to a 0.6240 m2 recess even though there is no surrounding repaired area for it to stay in."
+    },
+    {
+      "id": "s5-e",
+      "question": "s5",
+      "rulings": [
+        "s5"
+      ],
+      "facts": "Lump-sum item_1 ('Switchgear-hall column strip-footing connection') on the price form covers work on Sheet F-62 inside an electrical switchgear basement. Into one 3.20 m wide vertical side face of an existing cast-in-place concrete basement column (3.20 m wide by 1.40 m deep in plan), a 2.90 m wide by 2.10 m high rectangular zone is cut back 0.16 m deep at floor level (no joint drawn or labelled at the old face). Extending 4.40 m horizontally outward across compacted granular fill from the middle of that cut zone is a new cast-in-place concrete strip footing 1.60 m wide by 0.625 m high, while the surrounding cut zone round the strip footing is filled flush to the old column face with concrete.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_footing part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "6.0900",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "4.4000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "2.9 * 2.1",
+        "item_1/concrete_footing": "1.6 * 0.625 * 4.4"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "5.0900",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.1600",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "4.5600",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "2.9 * 2.1 - 1.6 * 0.625",
+        "item_1/removal_concrete": "1.6 * 0.625 * 0.16",
+        "item_1/concrete_footing": "1.6 * 0.625 * (4.4 + 0.16)"
+      },
+      "wrong_why": "Deducted a strip-footing cross-section of exactly 1.00 m2 from the repair even though 1 m2 is not over 1 m2."
+    },
+    {
+      "id": "s5-g",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "13.5"
+      ],
+      "facts": "The bid schedule has one lump-sum line, item_1 ('Sorting-plant base-slab conveyor columns'). Sheet F-81 shows an existing cast-in-place concrete machine-hall base slab (1.45 m wide, 11.0 m long, a concrete footing element) inside a regional recycling sorting plant, where one continuous 5.60 m long by 1.35 m wide zone is cut 0.18 m deep into the flat horizontal top face (no joints drawn or labelled). Standing vertically inside that single cut zone are 4 separate new cast-in-place cylindrical concrete conveyor columns, each 0.62 m in diameter, spaced 0.85 m clear apart, and rising 3.80 m above the old base-slab top; the remaining cut zone round all 4 columns is filled flush to the old top face with concrete.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_frame part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "7.5600",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "4.5890",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "5.6 * 1.35",
+        "item_1/concrete_frame": "4 * math.pi * (0.62 / 2) ** 2 * 3.8"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "6.3524",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.2174",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "4.8064",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "5.6 * 1.35 - 4 * math.pi * (0.62 / 2) ** 2",
+        "item_1/removal_concrete": "4 * math.pi * (0.62 / 2) ** 2 * 0.18",
+        "item_1/concrete_frame": "4 * math.pi * (0.62 / 2) ** 2 * (3.8 + 0.18)"
+      },
+      "wrong_why": "Summed all four 0.3019 m2 columns (1.2076 m2 total) against the 1 m2 limit instead of testing each column by itself."
+    },
+    {
+      "id": "s5-h",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "13.5",
+        "D8"
+      ],
+      "facts": "Lump-sum item_1 ('Observatory terrace perimeter upstands') on the tender form covers two separate existing elevated cast-in-place structural concrete terrace decks (not slabs on grade) on opposite wings of a university observatory shown on Sheet A-84: Terrace East and Terrace West. Each deck is 0.32 m thick, 4.20 m deep and 7.50 m long, and along the outer 7.50 m edge of each deck a 0.50 m wide strip is demolished right through the full 0.32 m thickness across the full 7.50 m length (leaving the inner 3.70 m depth intact). Along each edge, a new cast-in-place concrete perimeter parapet upstand 0.50 m thick and 7.50 m long rises 1.40 m vertically above the old deck top with its outer vertical face flush with the old outer edge: at Terrace East, a horizontal line is drawn along the old deck top face across the 0.50 m strip and explicitly labelled 'Isolation Jt.' (an isolation joint; the 0.50 m strip of Terrace East is recast flush to its old top, soffit and outer faces up to that joint, and the new 1.40 m upstand starts above it); at Terrace West, a horizontal line is drawn along the old deck top face where the upstand meets the deck with no joint label anywhere (and the new upstand runs down through the full 0.32 m deck thickness to finish flush with the old soffit).",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "3.7500",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "1.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "11.7000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "0.5 * 7.5",
+        "item_1/removal_concrete": "0.5 * 7.5 * 0.32",
+        "item_1/concrete_wall": "0.5 * 7.5 * 1.4 + 0.5 * 7.5 * (1.4 + 0.32)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "7.5000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "10.5000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "2 * 0.5 * 7.5",
+        "item_1/concrete_wall": "2 * 0.5 * 7.5 * 1.4"
+      },
+      "wrong_why": "Treated the unlabelled deck-top line at Terrace West as a joint like the labelled Isolation Jt. at Terrace East."
+    },
+    {
+      "id": "s5-i",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "D7"
+      ],
+      "facts": "Under lump-sum line item_1 ('Ceramic-plant mat-footing build-up and baffle upstand'), Sheet F-88 shows one continuous 6.20 m long by 2.60 m wide zone cut 0.19 m deep into the flat horizontal top face of an existing cast-in-place concrete mat footing (11.4 m long by 5.8 m wide, no joints drawn or labelled). Over the north 3.70 m length (3.70 m by 2.60 m), new cast-in-place concrete fills back to the old top face and adds a 0.22 m thick footing thickening layer over the old top face. Over the south 2.50 m length (2.50 m by 2.60 m), a new cast-in-place concrete furnace-baffle upstand 2.50 m long by 0.55 m thick rises 2.10 m vertically above the old top face along one edge, while the remaining 2.50 m long by 2.05 m wide cut strip beside it is filled flush to the old mat-footing top face with concrete.",
+      "ask": "Give the repair_concrete, removal_concrete, concrete_footing and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "14.7450",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.2613",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "2.1164",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "3.1488",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "3.7 * 2.6 + 2.5 * 2.05",
+        "item_1/removal_concrete": "2.5 * 0.55 * 0.19",
+        "item_1/concrete_footing": "3.7 * 2.6 * 0.22",
+        "item_1/concrete_wall": "2.5 * 0.55 * (2.1 + 0.19)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "16.1200",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "2.1164",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "2.8875",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.2 * 2.6",
+        "item_1/concrete_footing": "3.7 * 2.6 * 0.22",
+        "item_1/concrete_wall": "2.5 * 0.55 * 2.1"
+      },
+      "wrong_why": "Put the entire 6.20 m by 2.60 m cut top face into repair_concrete instead of splitting out the 1.3750 m2 baffle upstand zone."
+    },
+    {
+      "id": "s5-j",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "13.5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Apron and parapet replacement'). Drawing C-1 shows two works: (1) a 6.00 m by 3.00 m section of an existing 0.20 m thick concrete slab on grade is saw-cut and removed to its full 0.20 m thickness, and a new 0.20 m thick cast-in-place concrete slab on grade is poured across that 6.00 m by 3.00 m area plus a 2.00 m by 3.00 m extension in line; (2) an existing cast-in-place concrete parapet wall segment (0.30 m thick, 1.20 m high, 5.00 m long between two existing expansion joints) is demolished in its entirety down to the bridge deck (none of that segment stays) and replaced in the same line with a 7.00 m long, 0.30 m thick, 1.20 m high cast-in-place concrete parapet wall.",
+      "ask": "Give the repair_concrete, removal_pavement, removal_concrete, concrete_slab and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/removal_pavement": {
+          "quantity": "18.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "1.8000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "4.8000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "2.5200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_pavement": "6.0 * 3.0",
+        "item_1/removal_concrete": "5.0 * 0.3 * 1.2",
+        "item_1/concrete_slab": "(6.0 + 2.0) * 3.0 * 0.2",
+        "item_1/concrete_wall": "7.0 * 0.3 * 1.2"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "24.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "1.2000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "0.7200",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "6.0 * 3.0 + 5.0 * 1.2",
+        "item_1/concrete_slab": "2.0 * 3.0 * 0.2",
+        "item_1/concrete_wall": "2.0 * 0.3 * 1.2"
+      },
+      "wrong_why": "Treated full-depth slab-on-grade removal and whole-element removal between expansion joints as repairs because new concrete carried on in line."
+    },
+    {
+      "id": "s5-k",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "13.7"
+      ],
+      "facts": "The bid form lists one lump-sum line, item_1 ('Packaging-plant footing lengthening and granular chase'), covering two separate works on Sheet F-91. First, the south end of an existing cast-in-place concrete strip footing (1.25 m wide, 0.45 m deep) is cut back full cross-section an unstated distance (noted 'remove weathered end to solid aggregate', with no cut-back length printed or drawn to scale) and cast again monolithically with 4.80 m of new cast-in-place concrete strip footing (1.25 m wide, 0.45 m deep) carrying straight on in the same line past the old end face (no joint drawn or labelled). Second, a rectangular chase 3.40 m long, 0.72 m wide and 0.30 m deep is cut into the top face of an existing cast-in-place concrete conveyor-support girder (not a slab on grade) and filled flush to the old girder top with compacted crushed-stone granular (no concrete, mortar or grout placed in the chase).",
+      "ask": "Give the repair_concrete, removal_concrete, concrete_footing and granular part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": null,
+          "unit": "m2",
+          "kind": "unresolved"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.7344",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "2.7000",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/granular": {
+          "quantity": "0.7344",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/removal_concrete": "3.4 * 0.72 * 0.3",
+        "item_1/concrete_footing": "1.25 * 0.45 * 4.8",
+        "item_1/granular": "3.4 * 0.72 * 0.3"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "2.4480",
+          "unit": "m2",
+          "kind": "unresolved"
+        },
+        "item_1/concrete_footing": {
+          "quantity": "2.7000",
+          "unit": "m3",
+          "kind": "unresolved"
+        },
+        "item_1/granular": {
+          "quantity": "0.7344",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "3.4 * 0.72",
+        "item_1/concrete_footing": "1.25 * 0.45 * 4.8",
+        "item_1/granular": "3.4 * 0.72 * 0.3"
+      },
+      "wrong_why": "Marked concrete_footing unresolved despite known dimensions outside the old face, and treated the crushed-stone-filled chase as repair_concrete."
+    },
+    {
+      "id": "s5-l",
+      "question": "s5",
+      "rulings": [
+        "s5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Footing pocket and wall splice'). Drawing S-11 shows two works with no joints drawn or labelled: (1) a 2.60 m by 2.60 m area on the top of an existing concrete footing is chipped down 0.20 m deep, a new cast-in-place concrete column 1.20 m by 1.20 m in plan and 3.50 m high above the old footing top is cast into the centre of that chipped area, and the remaining chipped area around the column is filled flush to the old footing top with concrete; (2) the last 0.60 m of an existing concrete wall (0.30 m thick, 2.00 m high) is broken out full thickness, and a new cast-in-place concrete wall (0.30 m thick, 2.00 m high, 3.00 m centre-line length outside the old end face) fills the entire 0.60 m cut-back and continues past the old end face at a bend angle that is neither printed nor drawn to scale.",
+      "ask": "Give the repair_concrete, removal_concrete, concrete_frame and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "5.3200",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.6480",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "5.3280",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "2.1600",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "2.6 * 2.6 - 1.2 * 1.2",
+        "item_1/removal_concrete": "1.2 * 1.2 * 0.2 + 0.6 * 0.3 * 2.0",
+        "item_1/concrete_frame": "1.2 * 1.2 * (3.5 + 0.2)",
+        "item_1/concrete_wall": "0.3 * 2.0 * (3.0 + 0.6)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "6.5200",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.2880",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "5.3280",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "1.8000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "2.6 * 2.6 - 1.2 * 1.2 + 0.6 * 2.0",
+        "item_1/removal_concrete": "1.2 * 1.2 * 0.2",
+        "item_1/concrete_frame": "1.2 * 1.2 * (3.5 + 0.2)",
+        "item_1/concrete_wall": "0.3 * 2.0 * 3.0"
+      },
+      "wrong_why": "Treated the wall extension at an unknown bend angle as continuing in the same line instead of falling to demolition plus new wall."
+    },
+    {
+      "id": "s5-m",
+      "question": "s5",
+      "rulings": [
+        "s5"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Transfer slab column tie-in'). Drawing S-12 shows an existing elevated structural concrete transfer slab (12.0 m by 10.0 m in plan, 0.60 m thick, not a slab on grade). A rectangular cut 3.20 m by 2.50 m goes right through the full 0.60 m thickness of the slab, with no joint drawn or labelled at either face. A new cast-in-place concrete column 1.40 m by 1.10 m in plan extends 0.35 m deep into the top face at the centre of that cut and rises 4.00 m above the old top face. The bottom 0.25 m of slab thickness beneath the column is restored flush to the old soffit as slab concrete, and the remaining cut area around the column is restored full 0.60 m thickness flush to both old slab faces.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_frame part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "8.0000",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.5390",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "6.6990",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "3.2 * 2.5",
+        "item_1/removal_concrete": "1.4 * 1.1 * 0.35",
+        "item_1/concrete_frame": "1.4 * 1.1 * (4.0 + 0.35)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "6.4600",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.5390",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "6.6990",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "3.2 * 2.5 - 1.4 * 1.1",
+        "item_1/removal_concrete": "1.4 * 1.1 * 0.35",
+        "item_1/concrete_frame": "1.4 * 1.1 * (4.0 + 0.35)"
+      },
+      "wrong_why": "Used the smaller 6.46 m2 repaired area on the top face instead of the larger 8.00 m2 fully restored soffit face of the through-cut."
+    },
+    {
+      "id": "s5-n",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "D8"
+      ],
+      "facts": "On a lump-sum tender schedule, item_1 ('Atrium transfer-girder transverse screen wall') covers work shown on Sheet ST-94 on an existing deep cast-in-place concrete transfer girder (8.60 m long, 3.20 m tall, 0.65 m thick) spanning a university science atrium. A rectangular opening 2.90 m wide by 2.50 m high is cut right through the full 0.65 m thickness of the girder, with no joint drawn or labelled at either vertical face. Passing straight through the full 0.65 m girder thickness at the middle of that opening is a new cast-in-place concrete transverse screen wall 0.60 m thick and 2.05 m high that projects 3.10 m horizontally outward from the old east vertical face and finishes flush with the old west vertical face (no girder concrete is restored behind the screen wall). The remaining cut area surrounding the screen wall is restored full 0.65 m thickness flush to both old vertical faces of the girder.",
+      "ask": "Give the repair_concrete, removal_concrete and concrete_wall part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "6.0200",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.7995",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "4.6125",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "2.9 * 2.5 - 0.6 * 2.05",
+        "item_1/removal_concrete": "0.6 * 2.05 * 0.65",
+        "item_1/concrete_wall": "0.6 * 2.05 * (3.1 + 0.65)"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "7.2500",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.7995",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_wall": {
+          "quantity": "4.6125",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "2.9 * 2.5",
+        "item_1/removal_concrete": "0.6 * 2.05 * 0.65",
+        "item_1/concrete_wall": "0.6 * 2.05 * (3.1 + 0.65)"
+      },
+      "wrong_why": "Counted the entire 7.2500 m2 west face as repair_concrete even though the new transverse screen wall occupies 1.2300 m2 all the way through to the west face."
+    },
+    {
+      "id": "s5-o",
+      "question": "s5",
+      "rulings": [
+        "s5",
+        "D7"
+      ],
+      "facts": "Lump-sum item_1 ('Laboratory floor-deck topping and hood column') on the tender form covers work shown on Sheet A-97 on an existing elevated cast-in-place structural concrete laboratory floor deck (not a slab on grade). One continuous 5.15 m long by 1.20 m wide strip is cut 0.18 m deep into the flat top face of the floor deck (no joints drawn or labelled). Over the south 4.40 m length (4.40 m by 1.20 m), new cast-in-place concrete fills back to the old top face and builds up a 0.12 m thick concrete floor topping layer above the old face. Immediately beside it, covering the entire north 0.75 m length (0.75 m by 1.20 m on the old top face, with no other cut area round it), a new cast-in-place concrete fume-hood column 0.75 m by 1.20 m in plan rises 2.30 m vertically above the old floor-deck top face.",
+      "ask": "Give the repair_concrete, removal_concrete, concrete_slab and concrete_frame part rows for item_1, if any (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/repair_concrete": {
+          "quantity": "6.1800",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "0.6336",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "2.0700",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/repair_concrete": "5.15 * 1.2",
+        "item_1/concrete_slab": "4.4 * 1.2 * 0.12",
+        "item_1/concrete_frame": "0.75 * 1.2 * 2.3"
+      },
+      "wrong": {
+        "item_1/repair_concrete": {
+          "quantity": "5.2800",
+          "unit": "m2",
+          "kind": "drawing"
+        },
+        "item_1/removal_concrete": {
+          "quantity": "0.1620",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_slab": {
+          "quantity": "0.6336",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/concrete_frame": {
+          "quantity": "2.2320",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/repair_concrete": "4.4 * 1.2",
+        "item_1/removal_concrete": "0.75 * 1.2 * 0.18",
+        "item_1/concrete_slab": "4.4 * 1.2 * 0.12",
+        "item_1/concrete_frame": "0.75 * 1.2 * (2.3 + 0.18)"
+      },
+      "wrong_why": "Split the continuous cut into separate spaces for the floor topping and the 0.9000 m2 column, leaving the column with no surrounding repair and moving it to removal_concrete and extended concrete_frame."
     }
   ]
 }

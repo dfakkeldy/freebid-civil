@@ -1054,12 +1054,15 @@ throughout, except where a source is named.
 - **Work that no drawing shows.** A specification clause shows work only when
   both of these are true, wherever the clause sits:
   1. it requires the work. "If", "where required", "where encountered" and "as
-     directed" do not, and neither does a clause that only says how such work
-     is done;
+     directed" do not. Neither does a clause that only says how such work is
+     done, that leaves open whether it is done at all, or that only asks for
+     paper, such as shop drawings;
   2. it says what the work is done to, or where, in this job: something the
      drawings show, a line of the price form, or a named place (a sheet,
-     station, area or structure). A clause in the job's own description or
-     summary of the work always passes this point.
+     station, area or structure). "At all locations" is not a named place, and
+     neither is a part of the thing itself, such as "at the hinges". A clause
+     in the job's own description or summary of the work always passes this
+     point.
 
   If a clause passes the first point and fails the second, and names work a
   part code would hold, write one short line in the run's `open` list. Write
@@ -1067,6 +1070,46 @@ throughout, except where a source is named.
   always there, `environmental` needs only the first point, or its borehole
   test, and rule 4 alone decides `excavation_support`. FreeBid choice: standard
   specifications describe work many jobs do not have.
+
+  **Which drawn things count for the second point.** A clause that names no
+  place passes by a thing only if at least one thing that it works on, is
+  placed on, builds or installs is on the drawings, in a schedule or on the
+  price form, under the same name or a narrower one. FreeBid choice: printed
+  names can be searched for, and looks cannot.
+  - *Same*: the noun matches, and so does every word for material, type, or old
+    or new. Line type or a legend may show old or new. Plurals, other spellings
+    and abbreviations match. Another word matches only where the documents say
+    the two mean the same. Words for condition or extent, such as "damaged",
+    need not match: they leave only the quantity open.
+  - *Narrower*: all the documents' words for the thing, taken together, make it
+    certain that it is one of that kind. "300 PVC storm sewer" is a pipe.
+  - *Neither*, so the thing does not count: a broader name, such as "wall" for
+    "masonry wall"; a different name, however alike the things look; a thing
+    with no words; any doubt.
+  - *Headings* over the clause, up to the section title, add to the name where
+    they name a kind of thing or a material: the thing must be one of that
+    kind, or be on or part of one. So "label all cables" under "Fibre Cables"
+    does not reach a copper cable. A heading adds nothing if it names only
+    work, a trade or a part of the specification, or names what the clause
+    itself builds, installs or applies. This holds even where the contract says
+    headings are only for convenience.
+
+  A clause that passes covers every thing with the same or a narrower name, in
+  any place it names, and nothing else. Where it passes by a named place, or as
+  the job's own summary, and nothing there has such a name, its work is still
+  shown. Unless the clause itself gives the quantity, the part is then
+  unresolved (13.7), never left out and never zero.
+
+  **What a clause leaves to be settled later.** Cross it out and judge the
+  words that are left. Size, number, product, method, layout or design left
+  open changes neither point: "design and install props" requires props.
+  Whether the work is done, left open, fails the first point. What it is done
+  to, or where, left open, fails the second, if nothing else in the clause
+  passes it. Where a missing detail then stops the quantity, the part is
+  unresolved (13.7). Where it does not, measure the part and name the detail in
+  the sum. Where different choices of it would give different codes, the work
+  fits no code yet: it goes in `<line key>/open`, and the sum says what is
+  missing.
 - **"As needed" beside marked work.** Words such as "as needed", "where
   required", "as directed" or "if encountered" do not change what a drawing
   marks. Whether it is a removal, a repair or new work, measure all that is
@@ -1254,11 +1297,15 @@ These points give the detail:
   2. **A piece with its own tag, mark or schedule row** is one thing, even when
      it is joined to others or is part of a larger named assembly. One mark
      shown at five places is five things. One mark or row given to a set is not
-     the pieces' own mark.
+     the pieces' own mark. A schedule row is a row of a table with a column for
+     at least a mark or a quantity. A callout, a legend name, or a number that
+     only points to a note is not a mark, however often it is repeated.
   3. **A piece with its own callout or legend name** is one thing. But where
-     the documents name a whole or a set, and its pieces have no mark of their
-     own, the pieces that are joined to one another are one thing, and their
-     number goes in the sum. Pieces that are not joined count one each.
+     the documents name a whole or a set (below), first take out each piece
+     with a mark of its own (step 2). Among the rest, which have no mark of
+     their own, the pieces that are joined to one another are one thing, and
+     their number goes in the sum. Pieces that are not joined count one each. A
+     callout of its own somewhere else does not take a piece out of the whole.
   4. **Pieces with no mark and no name** that are joined to one another,
      directly or through other such pieces, are one thing.
 
@@ -1275,6 +1322,27 @@ These points give the detail:
   example `1 set of 4 bollards`), this rule wins and the schedule's words go in
   the sum. FreeBid choice: names and tags are printed, and buyers order by
   them, while nearly everything on a job is joined to something.
+
+  **What names a whole or a set.** Words that give the pieces together one
+  name, as one item, wherever they are printed: a callout, note, legend,
+  schedule, title, price form or specification. With "one" in front, the name
+  must read as one thing that is bought, built or removed: "one bike rack",
+  "one set of goal posts". In a title, first drop words such as "detail",
+  "typical", "plan", "section" or "view", and any number or scale. A name
+  followed by "with", "complete with", "including", "consisting of" or a colon
+  and a list names a whole: "rack with rails and hoops". Kinds joined by "and",
+  commas or a slash, with no one name over them, are only a list: "rails and
+  hoops". These name no whole: a structure, building or part of one, a place, a
+  pipe system or run, a group of kinds such as "furniture", a kind of work, a
+  view, the name of just one of the pieces (a title that is also one piece's
+  callout), and any words that leave it unclear.
+
+  A title covers what its view draws. Other words cover the pieces they list,
+  point to or bracket, or, if they do none of these, the pieces of that item
+  wherever they are drawn. New and old pieces are never one whole. Of two
+  wholes, one inside the other, use the larger. A piece that 13.3 tells apart,
+  by place, as old and new or by stage, counts by itself. A piece that the
+  documents neither say nor draw is fixed to another is not joined.
 - **Pieces given by spacing** (dowels, anchors, studs, fasteners, reinforcing
   bars). A printed number of pieces comes first, then this count, then the
   pieces as drawn. Count each face on its own, as rows × columns, never area ÷
@@ -1350,13 +1418,71 @@ These points give the detail:
   Worked line (made up): a slab 0.25 m thick meets a wall 0.30 m thick and 10 m
   long that carries on above it. The 0.25 × 0.30 × 10 = 0.7500 m3 they share is
   `concrete_slab`.
+- **New concrete in, on or round another new thing** that is not cast-in-place
+  concrete, such as a pile, pipe, post or steel beam, precast ones included, is
+  measured by itself, by volume, under a concrete code. The other thing keeps
+  its own code and quantity, and what lies inside the concrete comes off by the
+  0.05 m3 limit above. The order for counting pieces does not change this.
+  Grout and mortar are not concrete here. FreeBid choice: a volume stays in
+  sight, not hidden in a count or a weight. There are three exceptions and no
+  others:
+  1. *Inside a bearing pile's shell*, between its cut-off level and its toe,
+     the concrete is part of the pile. It is in `piles`, by length, and the sum
+     gives its volume. Bars in it are still `reinforcing`. Outside the shell,
+     or above the cut-off, it is measured by itself.
+  2. *Part of a thing counted by `each`*: what fills the hollow inside it, such
+     as a pipe bollard, and the base and the shaped floor (benching) of a
+     manhole, catch basin or chamber that is itself counted, such as a precast
+     one. That thing's sum names it. A chamber cast in place is not counted, so
+     its base, walls and roof are concrete, each under its own code. Nor is a
+     steel member measured by weight, so its fill is measured by itself. So is
+     a plinth standing on a chamber's floor.
+  3. *A holding block with no size at all*: concrete that only holds one
+     counted thing, one fence or rail run, or one pipe in place, such as a post
+     footing or a thrust block. If the documents neither print nor draw any
+     size of it, it goes with the thing it holds, and that thing's sum names
+     it. A block drawn to scale has sizes. If some sizes are given but not all,
+     it is measured by itself and unresolved (13.7).
+- **The code for that concrete.** Judge it alone, as if the other thing's space
+  were concrete too, by the first of these that fits:
+  1. A rule names the code, as rule 5 does for tubes cast into concrete in a
+     trench and for a layer under a base.
+  2. It lies over the heads of piles, bearing or sheet (they end inside it with
+     its concrete above them, or it sits on top of them), and the documents
+     call it a cap or a beam, or give it no member's name: `concrete_footing`.
+     Concrete only round the sides of a pile, even level with its top, does not
+     fit here.
+  3. The documents give the concrete itself a member's name. Footing, pile cap,
+     grade beam and base slab are `concrete_footing`; wall, abutment, wing wall
+     and upstand are `concrete_wall`; column, pier, beam and cap are
+     `concrete_frame`; slab, deck, landing, topping and concrete paving are
+     `concrete_slab`. If two names give two codes, the first of these wins.
+     Words for the other thing do not count: in "column encasement", the column
+     is the steel. Nor do words such as encasement, jacket, collar, surround,
+     fill, infill, plug, block and base.
+  4. It has no such name. If it rests on ground, rock, fill or granular
+     material, and the other thing ends in it or stands on it, it is
+     `concrete_footing`, and so is a block cast between a pipe and the ground.
+     If not, an upright plate with its height and its plan length both over 4
+     times its thickness is `concrete_wall`, a flat plate with both plan sizes
+     over 4 times its depth is `concrete_slab`, and anything else is
+     `concrete_frame`.
+
+  Exactly 4 times is not over. Where a size varies, use its average. One
+  continuous body of it is one member, however many things are inside. If rule 2A
+  does not give a size the plate tests need, the code is `concrete_frame` and
+  the volume is unresolved. Worked line (made up): one body with no name, 0.25
+  m thick, 1.3 m high and 5.0 m long, is cast round six upright vent pipes that
+  run on above and below it, clear of the ground. 4 × 0.25 = 1.00 m, and 1.3
+  and 5.0 are both over it, so it is `concrete_wall`.
 - **Loose materials by volume** (`granular`, `riprap`, `fill`) give up the
   space of every solid thing in them over 0.05 m3. A pipe always comes out of
   its own pipe zone, whatever its size. Each drawn layer keeps its own lines,
   and `fill` takes only what is left.
 - **Formwork**: contact area of faces that need forming, including top faces
-  steeper than 15 degrees; deduct openings over 1 m2; none against earth or
-  existing concrete. FreeBid choice: fixed thresholds, so the same faces are
+  steeper than 15 degrees; deduct openings over 1 m2; none against earth,
+  existing concrete, or a new thing not cast in place, such as a pile or
+  steel decking. FreeBid choice: fixed thresholds, so the same faces are
   counted.
 - **Counting bars at a spacing.** Use the count for pieces at a spacing, for
   each layer and each direction. "Each face" is two layers. The length is the
@@ -1395,8 +1521,9 @@ These points give the detail:
   the general notes, or else 40 bar diameters. Worked line: a 24 m run of
   25M, lap 40 × 25.2 mm = 1.008 m: n = ceil(12 ÷ 10.992) = ceil(1.0917) =
   2 laps; length = 24 + 2 × 1.008 = 26.016 m; mass = 26.016 × 3.925 =
-  102.1128 kg. Chairs and tie wire are not counted. FreeBid choice: 12 m
-  stock and 40 diameters make an unstated lap the same in both runs.
+  102.1128 kg. A run with a drilled hole on it is worked as below. Chairs and
+  tie wire are not counted. FreeBid choice: 12 m stock and 40 diameters make an
+  unstated lap the same in both runs.
 - **Dowels, anchors and bolts.** A bar cast into new concrete is `reinforcing`,
   by weight, even where it is called a dowel. A smooth one weighs its round
   area × length × 7850 kg/m3. A bar, anchor or bolt set in a hole drilled in
@@ -1405,12 +1532,54 @@ These points give the detail:
   coupler at or outside the mouth of its hole. Lengths coupled inside the hole
   are one piece, but separate bars side by side in one hole count as drawn or
   scheduled. What is lapped or coupled to the piece outside goes under its own
-  code, at its full length. One length held in a hole at each end, or passing
-  right through, is one piece. Where the documents do not say which, a bar with
-  an end in existing concrete is drilled in, and a bar with both ends in new
-  concrete is cast in. Anchors and bolts are counted even when they hold a
-  counted thing, such as a pole. But where the documents neither give nor draw
-  how many hold it, they go with that thing and are not counted.
+  code, at its full length, its lap included. One length held in a hole at each
+  end, or passing right through, is one piece. Where the documents do not say
+  which, a bar with an end in existing concrete is drilled in, and a bar with
+  both ends in new concrete is cast in. Anchors and bolts are counted even when
+  they hold a counted thing, such as a pole. But where the documents neither
+  give nor draw how many hold it, they go with that thing and are not counted.
+- **A bar run with a drilled hole on it.** L is the whole run, end to end. At
+  an end in a hole it goes to the bottom of the bar there, with no cover taken
+  off. Drilled-in pieces are counted in `anchors_dowels` and the rest is
+  weighed in `reinforcing`. Where laps, or couplers at or outside the mouth of a
+  hole, are drawn or scheduled on it, they split it into the pieces drawn, laps
+  included, and each piece is a run of its own. P is the length of the piece in
+  a hole: the one given, printed or worked only from printed figures, such as
+  embedment + projection, or else a full stock bar, 12 m. An embedment alone
+  does not give it. Weigh a run with no hole on it as any other run, and work
+  each of the rest by these steps:
+  1. Pick one hole: first those with a given piece length, the longer piece
+     first; then a drilled end; then the hole whose middle is nearest to an end
+     of the run. If two are equal, take the left one on the drawing, or the
+     lower one if neither is farther left.
+  2. If P is L or more, the run is one piece: count 1 and weigh nothing. So
+     with no piece length given, a run of 12 m or less is one piece, even with
+     both ends drilled. If P is less than L, count 1 and take the piece off. At
+     a drilled end it starts at the bottom of the hole and leaves one run, L −
+     P + lap long. At a hole the run passes through, it sits as the documents
+     say, or else with its middle at the middle of the hole, or as near to that
+     as keeps the whole piece inside the run. It leaves a run on each side,
+     each with its own lap, and nothing on a side it reaches the end of. The
+     lap to it is never more than what sticks out of its last hole on that
+     side: if less sticks out, the rest starts at the mouth of the hole.
+  3. Each run that is left is a run of its own. If a hole is still on it, start
+     again at step 1. If not, weigh it as any other run. One piece counts once,
+     however many holes it passes through, and those holes are then done with.
+
+  Rule 2A gives the embedment, scaling included. If nothing gives it, work L
+  without it. The count stands, and the weight is unresolved only if that
+  leaves some to weigh. Where a hole is longer than its piece and the run goes
+  on past it, nothing settles the run: both its rows are unresolved (13.7).
+  FreeBid choice: a piece laid from the far end could be too short to reach its
+  lap.
+
+  Worked line (made up), lap 1.0 m, no piece length given: a 30 m run with both
+  ends drilled leaves 30 − 12 + 1.0 = 19.0 m, then 19.0 − 12 + 1.0 = 8.0 m, so
+  count 2 and weigh 8.0 m. Worked line (made up), lap 0.6 m, P 1.5 m: a 20 m
+  run passes through a hole 0.50 m long whose middle is 4.0 m from one end.
+  Only 0.75 − 0.25 = 0.50 m sticks out each side, so the sides are 4.0 − 0.25 =
+  3.75 m and 16.0 − 0.25 = 15.75 m. The second is over 12 m and takes a lap, so
+  count 1 and weigh 3.75 + 15.75 + 0.6 = 20.10 m.
 - **Pipe** (`pipe`) is any tube supplied and laid as a line, whether or not it
   carries a fluid: pipe, culvert, drain, duct, conduit, casing. There is no
   smallest size or length. Rule 5 says how long a run is and where it ends.
@@ -1437,18 +1606,22 @@ These points give the detail:
   or copes and no addition for welds or bolts. FreeBid choice: one
   published mass per section is the number both runs can read the same way;
   the two densities are the usual round figures for each metal.
-- **Coatings**: area of the faces the drawings say are coated; for steel,
-  section perimeter × length. Faces bearing on concrete or on each other are
-  not counted. FreeBid choice.
+- **Coatings**: area of the faces the documents require to be coated, a
+  specification clause counting by 13.3's test; for steel, section perimeter ×
+  length. Faces bearing on concrete or on each other are not counted. FreeBid
+  choice.
 - **Concrete repair**: face area of the repair as drawn or scheduled; where the
   drawings give a share of a surface, the area is that share × the surface
   area, written as the sum. A printed repair area stands as it is. From any
   other outline or surface, take off each thing in it that is not repaired,
   such as an opening, a joint or another material, if it covers over 1 m2 there
   by itself. What comes off is outside the outline. A repair that goes right
-  through counts on one face, the larger if they differ. The repair includes
-  all removal inside its outline at any depth, and all forming there. Cracks by
-  length along the crack.
+  through runs between two opposite faces and counts on one of them, the one
+  with the larger repaired area. Where a strip along any edge of a wall, or its
+  end, is taken off through its thickness, those two are its side faces, never
+  that edge or end.
+  The repair includes all removal inside its outline at any depth, and all
+  forming there. Cracks by length along the crack.
 - **What counts as a repair.** The kind of work decides, never the name. For
   each piece of concrete work use the first of these that fits:
   1. *A pavement, sidewalk or slab on grade taken out to its full thickness*,
@@ -1464,21 +1637,57 @@ These points give the detail:
   4. *Part of an element taken out and not put back*, such as an opening cut in
      a wall: `removal_concrete`, by the volume removed.
 
-  Judge the space part by part, on the drawn face. A part is put back where the
-  same element fills it out to the old face again, even if the part beside it
-  is left off. Any other part is not, such as an opening, a space filled by a
-  different element, or concrete short of the old face. New concrete there is
-  measured by volume. Where the rest of the space is repaired, such a part
-  stays in the repair unless it covers over 1 m2 by itself. Concrete that
-  stands outside the old faces is new concrete, by volume, even inside a repair
-  outline. The outline's area still counts once as repair, and all forming
-  inside the outline stays in `repair_concrete`, the forming for this new
-  concrete included. If the added thickness is not given, the new concrete is
-  unresolved and the repair is not. Roughening or cleaning old concrete to take
-  new, with no depth printed, is not counted; name it in the new concrete's
-  sum. Worked line (made up): a repair outline 4.0 × 2.0 m is patched to the
-  old face, then built out 0.15 m: 8.0 m2 of `repair_concrete` and 4.0 × 2.0 ×
-  0.15 = 1.2000 m3 of `concrete_wall`, with no `formwork`.
+  One continuous cut is one space. Judge it part by part, on the drawn face. A
+  part is put back where the same element fills it out to the old face again,
+  even if the part beside it is left off. Any other part is not, such as an
+  opening, a space filled by a different element, or concrete short of the old
+  face. New concrete there is measured by volume. Where the rest of the space
+  is repaired, such a part stays in the repair unless it covers over 1 m2 by
+  itself. The rest is every part of the space that is put back, whatever new
+  work stands outside it. New concrete in a part that stays has no volume of
+  its own there: a new member's volume then starts at the old face. Where
+  nothing else on that face is repaired, the part is never a repair, however
+  small. Concrete that stands outside the old faces is new concrete, by volume,
+  even inside a repair outline. The outline's area still counts once as repair,
+  and all forming inside the outline stays in `repair_concrete`, the forming
+  for this new concrete included. If the added thickness is not given, the new
+  concrete is unresolved and the repair is not. If the size of the cut is not
+  given, what needs it is unresolved, and the new concrete outside the old
+  faces is not. Roughening or cleaning old concrete to take new, with no depth
+  printed, is not counted; name it in the new concrete's sum. Worked line (made
+  up): a repair outline 4.0 × 2.0 m is patched to the old face, then built out
+  0.15 m: 8.0 m2 of `repair_concrete` and 4.0 × 2.0 × 0.15 = 1.2000 m3 of
+  `concrete_wall`, with no `formwork`.
+
+  **Where the fill carries on past the old face as other new work**, it is the
+  same element only if both of these are true: the new work outside would take
+  the concrete code for the old element's kind of member; and it is a layer on
+  the old element's face, or goes on from its end, edge or top in the same line
+  or plane, a bend of under 45 degrees included. The part is then put back, and
+  the new concrete starts at the old face. If either is not true, or the
+  documents do not settle it, the new work is a different element running into
+  the old one. Carry its drawn outline straight on from the old face into the
+  space, or use its edges where they are drawn there. Inside that outline the
+  part is not put back: unless the 1 m2 limit keeps it in the repair, the old
+  concrete is `removal_concrete`, and the new member's volume runs on into the
+  space. What is filled to the old face round it is put back. One placement or
+  two makes no difference. But at a joint at the old face that is both drawn
+  and labelled as one, the new work stops, and all that is filled inside is put
+  back.
+
+  Where a cut goes right through and a new member is set into only part of its
+  depth, judge each face on its own, and count the repair on the face where the
+  repaired area is larger. The member's part is outside the repair's outline:
+  it is `removal_concrete`, by volume, unless it stays in the repair on its own
+  face.
+
+  Worked line (made up): a pedestal 0.65 × 0.40 m, 0.9 m long above an old
+  machine base, runs 0.12 m into it. In a pocket cut to its own size, 0.65 ×
+  0.40 × 0.12 = 0.0312 m3 is `removal_concrete`, the pedestal is 0.65 × 0.40 ×
+  1.02 = 0.2652 m3, and there is no repair. In a pocket 0.95 × 0.70 m, filled
+  round the pedestal to the old face, the pedestal's 0.26 m2 stays in the
+  repair: 0.95 × 0.70 = 0.6650 m2 of `repair_concrete`, no `removal_concrete`,
+  and a pedestal of 0.65 × 0.40 × 0.9 = 0.2340 m3.
 - **Removals**: pavement by plan area, concrete and masonry elements, whole or
   part, by volume in place before removal, everything else by count; never
   inside a repair outline, meaning the outline of work that counts as a repair
