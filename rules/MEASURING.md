@@ -1397,8 +1397,8 @@ These points give the detail:
 - **Concrete that meets concrete** is counted once. Old concrete that stays
   keeps its space: what lies inside a new member's drawn size comes off by the
   0.05 m3 limit above. New cast-in-place concrete that only thickens, lengthens
-  or encases an old cast-in-place member takes the code for that kind of member,
-  and any upright member that is not a wall counts as a column. Any other takes the
+  or encases an old member takes the code for that kind of member, and any
+  upright member that is not a wall counts as a column. Any other takes the
   code of the member it is drawn as, even where it sits in an old one. Where
   new members meet, the space goes in this order:
   1. a footing keeps its full drawn size, and everything else stops at it;
@@ -1418,16 +1418,14 @@ These points give the detail:
   Worked line (made up): a slab 0.25 m thick meets a wall 0.30 m thick and 10 m
   long that carries on above it. The 0.25 × 0.30 × 10 = 0.7500 m3 they share is
   `concrete_slab`.
-- **New concrete in, on or round a thing that is not cast-in-place concrete**,
-  new or old, such as a pile, pipe, post or steel beam, precast ones included,
-  is measured by itself, by volume, under a concrete code. A new thing keeps
+- **New concrete in, on or round another new thing** that is not cast-in-place
+  concrete, such as a pile, pipe, post or steel beam, precast ones included, is
+  measured by itself, by volume, under a concrete code. The other thing keeps
   its own code and quantity, and what lies inside the concrete comes off by the
-  0.05 m3 limit above. The order for counting pieces does not change this. What
-  counts as a repair (below) stays a repair, in an old precast element too.
+  0.05 m3 limit above. The order for counting pieces does not change this.
   Grout and mortar are not concrete here. FreeBid choice: a volume stays in
-  sight, not hidden in a count or a weight.
-  There are three exceptions and no others, and each holds only where the other
-  thing is itself measured on this job, not where it is old and stays as it is:
+  sight, not hidden in a count or a weight. There are three exceptions and no
+  others:
   1. *Inside a bearing pile's shell*, between its cut-off level and its toe,
      the concrete is part of the pile. It is in `piles`, by length, and the sum
      gives its volume. Bars in it are still `reinforcing`. Outside the shell,
@@ -1483,7 +1481,7 @@ These points give the detail:
   and `fill` takes only what is left.
 - **Formwork**: contact area of faces that need forming, including top faces
   steeper than 15 degrees; deduct openings over 1 m2; none against earth,
-  existing concrete, or any thing not cast in place, such as a pile or
+  existing concrete, or a new thing not cast in place, such as a pile or
   steel decking. FreeBid choice: fixed thresholds, so the same faces are
   counted.
 - **Counting bars at a spacing.** Use the count for pieces at a spacing, for
@@ -1663,9 +1661,9 @@ These points give the detail:
 
   **Where the fill carries on past the old face as other new work**, it is the
   same element only if both of these are true: the new work outside would take
-  the same concrete code as the old element; and it is a layer on the old
-  element's face, or goes on from its end, edge or top in the same line or
-  plane, a bend of under 45 degrees included. The part is then put back, and
+  the concrete code for the old element's kind of member; and it is a layer on
+  the old element's face, or goes on from its end, edge or top in the same line
+  or plane, a bend of under 45 degrees included. The part is then put back, and
   the new concrete starts at the old face. If either is not true, or the
   documents do not settle it, the new work is a different element running into
   the old one. Carry its drawn outline straight on from the old face into the

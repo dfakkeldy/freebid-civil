@@ -1324,7 +1324,7 @@ class NineMoreChoices(unittest.TestCase):
     SENTENCES = (
         (PARTS, "Old concrete that stays keeps its space: what lies inside a new member's drawn size "
                 "comes off by the 0.05 m3 limit above."),
-        (PARTS, "New cast-in-place concrete that only thickens, lengthens or encases an old cast-in-place member takes "
+        (PARTS, "New cast-in-place concrete that only thickens, lengthens or encases an old member takes "
                 "the code for that kind of member, and any upright member that is not a wall "
                 "counts as a column."),
         (PARTS, "Any other takes the code of the member it is drawn as, even where it sits in an old one. "
@@ -1645,13 +1645,11 @@ class ConcreteRoundOtherThings(unittest.TestCase):
         return "concrete_frame"
 
     def test_three_exceptions_in_order(self):
-        exceptions = numbered(PARTS, "- **New concrete in, on or round a thing that is not cast-in-place concrete**")
+        exceptions = numbered(PARTS, "- **New concrete in, on or round another new thing**")
         self.assertEqual([place(self, exceptions, words) for words in (
             "*Inside a bearing pile's shell*, between its cut-off level and its toe", "*Part of a thing counted by `each`*",
             "*A holding block with no size at all*")], [0, 1, 2])
-        self.assertIn("There are three exceptions and no others, and each holds only where the other thing is itself measured "
-                      "on this job, not where it is old and stays as it is:", flat(PARTS))
-        words = find(self, r"There are (\w+) exceptions and no others, and each holds", PARTS)
+        words = find(self, r"There are (\w+) exceptions and no others:", PARTS)
         self.assertEqual({"three": 3}[words], len(exceptions))
         self.assertIn("It is in `piles`, by length, and the sum gives its volume.", exceptions[0])
         self.assertIn("If the documents neither print nor draw any size of it, it goes with the thing it holds",
@@ -1739,8 +1737,8 @@ class FillThatCarriesOn(unittest.TestCase):
                       "stays in the repair on its own face.", flat(PARTS))
 
     def test_the_same_element_needs_both_points(self):
-        self.assertIn("it is the same element only if both of these are true: the new work outside would take the same concrete "
-                      "code as the old element; and it is a layer on the old element's face, or goes on from its end, edge or "
+        self.assertIn("it is the same element only if both of these are true: the new work outside would take the concrete "
+                      "code for the old element's kind of member; and it is a layer on the old element's face, or goes on from its end, edge or "
                       "top in the same line or plane", flat(PARTS))
 
         def put_back(old, new, bend):
@@ -1870,12 +1868,11 @@ class DecidingSentences(unittest.TestCase):
         (PARTS, "A piece that 13.3 tells apart, by place, as old and new or by stage, counts by itself. A piece that the "
                 "documents neither say nor draw is fixed to another is not joined."),
         # Concrete round other things
-        (PARTS, "a thing that is not cast-in-place concrete**, new or old, such as a pile, pipe, post or steel beam, precast ones "
-                "included, is measured by itself, "
-                "by volume, under a concrete code. A new thing keeps its own code and quantity, and "
+        (PARTS, "round another new thing** that is not cast-in-place concrete, such as a pile, pipe, post or steel beam, precast "
+                "ones included, is measured by itself, "
+                "by volume, under a concrete code. The other thing keeps its own code and quantity, and "
                 "what lies inside the concrete comes off by the 0.05 m3 limit above. The order for counting pieces does not "
-                "change this. What counts as a repair (below) stays a repair, in an old precast element too. Grout and mortar "
-                "are not concrete here."),
+                "change this. Grout and mortar are not concrete here."),
         (PARTS, "Weigh a run with no hole on it as any other run, and work each of the rest by these steps:"),
         (PARTS, "Lengths coupled inside the hole are one piece, but separate bars side by side in one hole count as "
                 "drawn or scheduled."),
@@ -1898,7 +1895,7 @@ class DecidingSentences(unittest.TestCase):
         (PARTS, "Where a size varies, use its average. One continuous body of it is one member, however many things are "
                 "inside. If rule 2A does not give a size the plate tests need, the code is `concrete_frame` and the volume is "
                 "unresolved."),
-        (PARTS, "none against earth, existing concrete, or any thing not cast in place, such as a pile or steel decking."),
+        (PARTS, "none against earth, existing concrete, or a new thing not cast in place, such as a pile or steel decking."),
         # Bars with a drilled-in piece
         (PARTS, "L is the whole run, end to end. At an end in a hole it goes to the bottom of the bar there, with no cover "
                 "taken off. Drilled-in pieces are counted in `anchors_dowels` and the rest is weighed in `reinforcing`. Where "
@@ -1945,9 +1942,9 @@ class DecidingSentences(unittest.TestCase):
                                      "counting by rule 13.3's test."),
                 ("removal_concrete", "such as the space of a different new member run into it."),
                 ("concrete_frame", "runs on into it, unless that part stays in a repair (rule 13.5)."),
-                ("concrete_footing", "Concrete in, on or round any other thing, new or old, is measured by itself, with three "
+                ("concrete_footing", "Concrete in, on or round any other new thing is measured by itself, with three "
                                      "exceptions, and its own name or shape picks the code (rule 13.5)."),
-                ("formwork", "Faces cast against earth, existing concrete or any thing not cast in place get none."),
+                ("formwork", "Faces cast against earth, existing concrete or a new thing not cast in place get none."),
                 ("reinforcing", "On a run with a drilled hole, the drilled-in pieces are counted in anchors_dowels, not weighed, and "
                                 "come off before any laps are worked (rule 13.5)."),
                 ("anchors_dowels", "and so is the rest of a run beyond its drilled-in piece (rule 13.5)."),
