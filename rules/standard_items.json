@@ -49,6 +49,6 @@
     {"code": "pavement_reinstatement", "words": "Pavement reinstatement", "unit": "m2",
      "fed_by": "paving_m2", "how": "The same area as pavement_removal, unless the documents give another."},
     {"code": "testing_flushing", "words": "Testing, flushing and video inspection", "unit": "m",
-     "fed_by": "measured", "how": "Sum of the pipe length (centre to centre of structures) of all pipe that must be tested."}
+     "fed_by": "measured", "how": "Sum of the pipe length (centre to centre of structures) of all pipe laid that must be tested, never pipe that is only supplied."}
   ]
 }

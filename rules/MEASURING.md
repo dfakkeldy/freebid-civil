@@ -7,12 +7,15 @@ the standard items are in `rules/standard_items.json`; the part codes for
 lump-sum lines and jobs without trenches are in `rules/lump_sum_parts.json`
 (rule 13).
 
-Each rule names its public source or says it is a FreeBid choice and why.
-Where the Nova Scotia *Standard Specification for Municipal Services* (the
-"Blue Book") would decide a figure, the rule says **waiting for the Blue
-Book**: FreeBid has not bought it, so the figure shown is a public stand-in
-and must be checked against the Blue Book, or the job's own specification,
-before it prices anything.
+Each rule names its public source or says it is a FreeBid choice and why. Nova
+Scotia's *Standard Specification for Municipal Services* (the "Blue Book", 2026
+edition) gives trench sizes only for payment. So FreeBid's trench width,
+clearance, bedding and cover are its own choices, for the work. A job that
+names the book takes its payment limits from the edition the tender names (rule
+2A). These rules do not print them, so a run has to be given them. **Waiting
+for the Blue Book** marks a figure not yet looked up in it: a public stand-in,
+to be checked before it prices anything. Only the pavement cutback (rule 5) is
+left.
 
 ## The trench in one picture
 
@@ -75,22 +78,20 @@ Later steps need earlier ones, so work a job in this order:
 
 W = the larger of the minimum width and OD + 2 × side clearance.
 
-- Side clearance: 0.3 m a side. Table 2 of the [PPI Handbook, ch. 7][ppi]
-  gives minimum widths in stable ground: 12 in for nominal sizes under 3 in,
-  OD + 12 in (about 0.15 m a side) from 3 through 24 in, and OD + 24 in
-  (0.3 m a side) above 24 through 63 in. It adds that the width may need to
-  grow for compaction equipment, and that for pipe of 18 in and larger the
-  clearance is typically 12 to 18 in (0.3 to 0.46 m) a side. FreeBid uses
-  0.3 m a side for every size: one rule, the low end of that range. **Waiting
-  for the Blue Book.**
+- Side clearance: 0.3 m a side. Table 2 of the [PPI Handbook, ch. 7][ppi] gives
+  minimum widths in stable ground: 12 in for nominal sizes under 3 in, OD + 12
+  in (about 0.15 m a side) from 3 through 24 in, and OD + 24 in (0.3 m a side)
+  above 24 through 63 in. It adds that the width may need to grow for
+  compaction equipment, and that for pipe of 18 in and larger the clearance is
+  typically 12 to 18 in (0.3 to 0.46 m) a side. FreeBid uses 0.3 m a side for
+  every size: one rule, the low end of that range.
 - Pipe above 63 in nominal (about 1600 mm), or in unstable ground, is outside
-  Table 2. Its width is a FreeBid choice made per job and written down,
-  **waiting for the Blue Book**.
+  Table 2. Its width is a FreeBid choice made per job and written down.
 - Minimum width: 0.6 m. FreeBid choice: room for a person and a plate
-  compactor. **Waiting for the Blue Book.**
+  compactor.
 - W is measured at the bottom. Sloped walls add width above it (rule 4).
-- These figures, and those in rules 3 and 4, are defaults. What the documents
-  give comes first (rule 2A).
+- These figures, and those in rules 3 and 4, are defaults, for the work. What
+  the documents give comes first (rule 2A).
 
 ## 2. Trench depth
 
@@ -303,8 +304,51 @@ figure of kinds 1 to 5. A printed bedding changes the bedding and nothing else.
 - **Over a pipe.** If native soil or other fill is shown straight on the pipe,
   the cover is 0. If nothing is shown, the default applies.
 - **A limit for the dig.** A side or bottom of the dig that the documents draw
-  or print is used in place of rules 1 to 5 for that side or bottom. If they
-  give one limit for payment and another for the work, use the one for payment.
+  or print is used in place of rules 1 to 5 for that side or bottom. A limit
+  given only for payment follows **Payment limits**.
+
+**Payment limits.** Some documents, or a standard they name, give dig sizes
+only for payment: how much of a dig the buyer pays for, not the room the work
+takes.
+
+- **Where they count.** Only on a unit-price line paid by the volume, area or
+  weight of a dig, of its haul, or of what fills or covers it. The parts of a
+  lump-sum line, standard items, and support on every line use the sizes for
+  the work, as if no payment limit were printed. The other points here are for
+  those unit-price lines, except **In the sum**.
+- **Trench.** Each payment figure takes the place of the one for the work: the
+  width, the depth below the pipe, the height above it, the sides. If the sides
+  go up straight and then slope, split the dig and its layers there (rule 4).
+  "At most" a height straight up means that height, or the whole depth if that
+  is less. With a payment width and no payment sides, the sides go straight up.
+  Anything else with no payment figure takes the one for the work, such as the
+  width for a pipe size that the standard leaves to drawings that give none.
+  The pipe zone is the payment width all the way up.
+- **Pit.** With no payment distance given, it is the pit for the work. Measure
+  the one given from the face the documents name. The pit takes that face's
+  plan shape, even where the base sticks out past it. Its sides go straight up,
+  unless the documents give payment sides for pits: sides given for trenches do
+  not count.
+- **Over the dig.** Pavement is the top of the payment dig plus the cutback.
+  Grass is the top alone.
+- **Never mix the two.** Work the whole job once with the payment sizes and
+  once with the sizes for the work. Trench lengths, shared ground and netted
+  haul come from the row's own set. `trench()` cannot bend a side, so work such
+  a dig by the formulas.
+- **Sizes not to hand.** If the documents name a standard for payment and the
+  run has not been given its sizes, the row is `null` and unresolved (13.7).
+- **In the sum.** On a job with payment limits, those unit-price lines say
+  `limits: payment`, and every other row worked from the size of a dig, parts
+  and support included, says `limits: work`, after any `ground:` tag. A payment
+  row ends with the other figure, such as `work limits: 116.0000 m3`. The cost
+  comes from that one, so a person prices the row.
+
+Worked line (made up): 20 m of pipe, OD 0.30 m, its underside 1.85 m down,
+documents silent on walls. For payment they give 1.40 m wide, 0.25 m below the
+pipe, and sides straight up for 1.00 m, then 0.5 across for each 1 up. D is
+2.10 m, and the top is 1.40 + 2 × 1.10 × 0.5 = 2.50 m. A unit-price line for
+digging is (1.40 × 1.00 + (1.40 + 2.50) ÷ 2 × 1.10) × 20 = 70.9000 m3. In a
+lump-sum line it is (0.90 + 4.90) ÷ 2 × 2.00 × 20 = 116.0000 m3.
 
 FreeBid choice: the job's own figures come before ours, and the least work that
 meets the documents is what they ask for. Printed over scaled, larger scale
@@ -316,13 +360,12 @@ contracts ([CCDC 2][ccdc], cited by title only).
 Z = bedding below + OD + cover above, over the full width W. The zone is W wide
 all the way up, with sloped walls too.
 
-- Bedding below: 150 mm. FreeBid choice: the upper end of the 4 to 6 in
-  bedding layer in [PPI ch. 7][ppi], used for every pipe material although
-  that guide is written for PE pipe. **Waiting for the Blue Book.**
-- Cover above: 300 mm. FreeBid choice between PPI's embedment "to at least
-  6 inches over the pipe" and its "at least one foot of cover over the pipe
+- Bedding below: 150 mm. FreeBid choice: the upper end of the 4 to 6 in bedding
+  layer in [PPI ch. 7][ppi], used for every pipe material although that guide
+  is written for PE pipe.
+- Cover above: 300 mm. FreeBid choice between PPI's embedment "to at least 6
+  inches over the pipe" and its "at least one foot of cover over the pipe
   before compaction of the final backfill" by machine ([PPI ch. 7][ppi]).
-  **Waiting for the Blue Book.**
 - Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L) −
   any other solid thing in the zone over 0.05 m3, new or left in place − any
   part of a new surface layer that reaches into the zone. The pipe and any such
@@ -404,6 +447,11 @@ all the way up, with sloped walls too.
   trench bottom, although the regulation lets the lowest 1.2 m stand
   vertical. FreeBid choice: it never under-measures, and a box in the bottom
   is a method the estimator can choose later.
+- Where the slope of a side changes part way up, for a trench or a pit, split
+  the dig at that level, and any surface layer or shared ground that crosses
+  it. Work each part alone, from its own bottom and top. That is for volumes
+  and areas: the depth test takes the whole depth, and the walls are a safe
+  slope only if every part is.
 - **The depth test.** `needs_support` is true when D is over the support depth
   (1.2 m, from s. 166(1)) and the walls do not count as a safe slope: they are
   vertical, or they are sloped steeper than 1 m rise to 1 m run
@@ -1073,9 +1121,9 @@ throughout, except where a source is named.
 
   **Which drawn things count for the second point.** A clause that names no
   place passes by a thing only if at least one thing that it works on, is
-  placed on, builds or installs is on the drawings, in a schedule or on the
-  price form, under the same name or a narrower one. FreeBid choice: printed
-  names can be searched for, and looks cannot.
+  placed on, builds, installs or supplies is on the drawings, in a schedule or
+  on the price form, under the same name or a narrower one. FreeBid choice:
+  printed names can be searched for, and looks cannot.
   - *Same*: the noun matches, and so does every word for material, type, or old
     or new. Line type or a legend may show old or new. Plurals, other spellings
     and abbreviations match. Another word matches only where the documents say
@@ -1248,8 +1296,8 @@ These points give the detail:
   measurement][ciqs]), both cited by title only. Waste and compaction change
   only what is bought (rule 6). **One exception:** `surplus_haul` is measured
   loose, bank volume × (1 + swell), as in rule 7, because haul is priced by the
-  truck. Excavation stays in bank volume; fill and granular stay compacted in
-  place.
+  truck. (Loose material only supplied stands as given.) Excavation stays in
+  bank volume; fill and granular stay compacted in place.
 - **Units.** m, m2 and m3 as in rules 1 to 12; `kg` for reinforcing; `t`
   for steel; `each` for counted things; `lump sum` with quantity 1 for work
   with nothing to measure. Each is spelled exactly as in rule 14. Rounding
@@ -1282,18 +1330,24 @@ These points give the detail:
   that is dug out is excavation, not `removal_other`. Inside a pit or trench it
   is part of that dig. Anywhere else it is `excavation_bulk`, by the depth the
   documents give.
-- **How finely to count (`each`).** A piece with its own line on the form is
-  counted on that line. A fence or rail run between two ends is one thing, and
-  so is a gate, single or double, with its posts. A fence run ends at a gate
-  post, so a gate splits a fence into two runs. A run also ends at a drawn gap
-  or where its named type changes, but not at a bend, step or splice. For every
-  other piece use the first of these that fits:
-  1. **An accessory** is part of the thing it serves, and is never counted
-     alone, even with its own name, tag or schedule row. It is joined to one
-     thing, and only holds, covers, closes, connects or works that one thing: a
-     manhole's base, barrels, frame and cover; a valve's box or actuator; a
-     sign's post. A piece that serves two or more things is not an accessory.
-     Neither are anchors, bolts and dowels set in concrete or rock (below).
+- **How finely to count (`each`).** Only for things counted by `each`. A piece
+  with its own line on the form is counted on that line. A fence or rail run
+  between two ends is one thing (new metal rails are weighed, below), and so is
+  a gate, single or double, with its posts. A fence run ends at a gate post, so
+  a gate splits a fence into two runs. A run also ends at a drawn gap or where
+  its named type changes, but not at a bend, step or splice. For every other
+  piece use the first of these that fits:
+  1. **An accessory** of a thing this job puts in or takes out is part of that
+     thing, and is never counted alone, even with its own name, tag or schedule
+     row. An old manhole that stays, or a chamber cast in place, is no such
+     thing: a new cover on it is 1. An accessory is joined to one thing, and
+     only holds, covers, closes, connects or works that one thing: a manhole's
+     base, barrels, frame and cover; a valve's box or actuator; a sign's post.
+     In words such as "a sign and post" or "frame and cover", one article or
+     number in front of both, or none, says they are joined. A piece that
+     serves two or more things is not an accessory. Neither are supports for
+     pipe, duct or cable, or anchors, bolts and dowels set in concrete or rock
+     (below).
   2. **A piece with its own tag, mark or schedule row** is one thing, even when
      it is joined to others or is part of a larger named assembly. One mark
      shown at five places is five things. One mark or row given to a set is not
@@ -1332,7 +1386,13 @@ These points give the detail:
   followed by "with", "complete with", "including", "consisting of" or a colon
   and a list names a whole: "rack with rails and hoops". Kinds joined by "and",
   commas or a slash, with no one name over them, are only a list: "rails and
-  hoops". These name no whole: a structure, building or part of one, a place, a
+  hoops". Unless one is the other's accessory, each kind in a list counts, even
+  after "a" or "one", even if they are joined, and even where one outline is
+  drawn for both: "a bench and bin" is 2. A number in front counts for each
+  kind, so "3 benches and bins" is 6. But where such a note sits beside the
+  pieces drawn and each kind can be told apart, count the pieces drawn. An
+  "and" inside the description of one thing makes no list: "a hot and cold tap"
+  is 1. These name no whole: a structure, building or part of one, a place, a
   pipe system or run, a group of kinds such as "furniture", a kind of work, a
   view, the name of just one of the pieces (a title that is also one piece's
   callout), and any words that leave it unclear.
@@ -1343,6 +1403,10 @@ These points give the detail:
   wholes, one inside the other, use the larger. A piece that 13.3 tells apart,
   by place, as old and new or by stage, counts by itself. A piece that the
   documents neither say nor draw is fixed to another is not joined.
+- **Two numbers for new things.** Where a specification clause or a schedule
+  gives one number of a kind of new thing and the drawings show another for the
+  same place, count both by the steps above and use the larger, for each kind
+  by itself. The sum quotes both. Pieces given by spacing have their own order.
 - **Pieces given by spacing** (dowels, anchors, studs, fasteners, reinforcing
   bars). A printed number of pieces comes first, then this count, then the
   pieces as drawn. Count each face on its own, as rows × columns, never area ÷
@@ -1396,10 +1460,12 @@ These points give the detail:
   the same voids, small enough that a missed void barely moves the total.
 - **Concrete that meets concrete** is counted once. Old concrete that stays
   keeps its space: what lies inside a new member's drawn size comes off by the
-  0.05 m3 limit above. New cast-in-place concrete that only thickens, lengthens
-  or encases an old member takes the code for that kind of member, and any
-  upright member that is not a wall counts as a column. Any other takes the
-  code of the member it is drawn as, even where it sits in an old one. Where
+  0.05 m3 limit above. It stays unless the documents show it cut or taken out,
+  and a new member merely drawn into it shows no cut. New cast-in-place
+  concrete that only thickens, lengthens or encases an old member takes the
+  code for that kind of member. Any other takes the code of the member it is
+  drawn as, even where it sits in an old one, or with no name the code by **The
+  code for that concrete**, below, with the old one as the other thing. Where
   new members meet, the space goes in this order:
   1. a footing keeps its full drawn size, and everything else stops at it;
   2. a slab runs across the full thickness of every wall it meets. A wall below
@@ -1418,14 +1484,29 @@ These points give the detail:
   Worked line (made up): a slab 0.25 m thick meets a wall 0.30 m thick and 10 m
   long that carries on above it. The 0.25 × 0.30 × 10 = 0.7500 m3 they share is
   `concrete_slab`.
-- **New concrete in, on or round another new thing** that is not cast-in-place
-  concrete, such as a pile, pipe, post or steel beam, precast ones included, is
-  measured by itself, by volume, under a concrete code. The other thing keeps
-  its own code and quantity, and what lies inside the concrete comes off by the
-  0.05 m3 limit above. The order for counting pieces does not change this.
-  Grout and mortar are not concrete here. FreeBid choice: a volume stays in
-  sight, not hidden in a count or a weight. There are three exceptions and no
-  others:
+
+  **The kind of an old element**, cast in place or precast, here and where fill
+  carries on past an old face (below). A member's name from step 3 of **The
+  code for that concrete** gives it. With no such name, use the first of these
+  that fits its shape: an upright plate is a `concrete_wall`; a flat plate is a
+  `concrete_slab`; one higher than both its plan sizes, or clear of the ground,
+  is a `concrete_frame`; any other is a `concrete_footing`. Step 4 there says
+  what a plate is. Resting on piles counts as resting on the ground, and what
+  stands on the element makes no difference. If a size this needs is not given,
+  or the element is masonry, it has no kind: new concrete on it is a member of
+  its own, and new work past its face is a different element.
+- **New concrete in, on or round a thing that is not cast-in-place concrete**,
+  such as a pile, pipe, post or steel beam, is measured by itself, by volume,
+  under a concrete code. The thing may be new, precast ones included, or put
+  back, which counts as new here and for forms. An old thing that stays is
+  included only if it is not concrete, such as steel, timber or masonry. An old
+  precast one is an old element, as above. The other thing keeps its own code
+  and quantity, and what lies inside the concrete comes off by the 0.05 m3
+  limit above. The order for counting pieces does not change this. Grout and
+  mortar are not concrete here. FreeBid choice: a volume stays in sight, not
+  hidden in a count or a weight. An exception needs the other thing to have a
+  row in this job, and an old one that stays has none. There are three
+  exceptions and no others:
   1. *Inside a bearing pile's shell*, between its cut-off level and its toe,
      the concrete is part of the pile. It is in `piles`, by length, and the sum
      gives its volume. Bars in it are still `reinforcing`. Outside the shell,
@@ -1462,28 +1543,37 @@ These points give the detail:
      fill, infill, plug, block and base.
   4. It has no such name. If it rests on ground, rock, fill or granular
      material, and the other thing ends in it or stands on it, it is
-     `concrete_footing`, and so is a block cast between a pipe and the ground.
-     If not, an upright plate with its height and its plan length both over 4
-     times its thickness is `concrete_wall`, a flat plate with both plan sizes
-     over 4 times its depth is `concrete_slab`, and anything else is
-     `concrete_frame`.
+     `concrete_footing`, and so is a block cast between a pipe or a pipe
+     fitting and the ground. If not, an upright plate with its height and its
+     plan length both over 4 times its thickness is `concrete_wall`, a flat
+     plate with both plan sizes over 4 times its depth is `concrete_slab`, and
+     anything else is `concrete_frame`.
 
   Exactly 4 times is not over. Where a size varies, use its average. One
-  continuous body of it is one member, however many things are inside. If rule 2A
-  does not give a size the plate tests need, the code is `concrete_frame` and
-  the volume is unresolved. Worked line (made up): one body with no name, 0.25
-  m thick, 1.3 m high and 5.0 m long, is cast round six upright vent pipes that
-  run on above and below it, clear of the ground. 4 × 0.25 = 1.00 m, and 1.3
-  and 5.0 are both over it, so it is `concrete_wall`.
+  continuous body of it is one member, however many things are inside. If rule
+  2A does not give a size the plate tests need, the code is `concrete_frame`
+  and the volume is unresolved. For step 2, concrete over the head of any one
+  pile, however thin, brings in the whole body. Any view or words that show it
+  will do, even a view not to scale, but printed levels come before a view. A
+  pile shown carrying on above the concrete is in it for the concrete's own
+  depth there. If the length inside cannot be found, the volume is `null` and
+  unresolved, unless no level the documents allow puts over 0.05 m3 of the pile
+  in the concrete. Then nothing comes off. A range for how far the pile goes in
+  gives the level, at its smaller end (rule 2A): work the volume, and take off
+  each pile's space only if it is over 0.05 m3. Worked line (made up): one body
+  with no name, 0.25 m thick, 1.3 m high and 5.0 m long, is cast round six
+  upright vent pipes that run on above and below it, clear of the ground. 4 ×
+  0.25 = 1.00 m, and 1.3 and 5.0 are both over it, so it is `concrete_wall`.
 - **Loose materials by volume** (`granular`, `riprap`, `fill`) give up the
   space of every solid thing in them over 0.05 m3. A pipe always comes out of
   its own pipe zone, whatever its size. Each drawn layer keeps its own lines,
   and `fill` takes only what is left.
 - **Formwork**: contact area of faces that need forming, including top faces
   steeper than 15 degrees; deduct openings over 1 m2; none against earth,
-  existing concrete, or a new thing not cast in place, such as a pile or
-  steel decking. FreeBid choice: fixed thresholds, so the same faces are
-  counted.
+  anything already there, or a new thing not cast in place, such as a pile,
+  steel decking or a joint board. A thing taken out before the concrete is cast
+  is not there, and only the part of a face that touches is left out. FreeBid
+  choice: fixed thresholds, so the same faces are counted.
 - **Counting bars at a spacing.** Use the count for pieces at a spacing, for
   each layer and each direction. "Each face" is two layers. The length is the
   concrete's own size across the bars. The edge distance is the first of these:
@@ -1588,28 +1678,80 @@ These points give the detail:
     stays where it is, a tube that is an accessory of a counted thing, and a
     sleeve or weep hole that only passes through one wall or slab. The last
     goes with the concrete, and its sum names it. A tube used as a post, rail,
-    member or pile is `steel` or `piles`.
-  - In a lump-sum line, bends, tees, reducers, couplings and caps belong to
-    `pipe`. Write their count in its sum, never as `installed_unit` or `open`.
-    Valves, hydrants, meters and pumps are `installed_unit`. On the standard
-    list, fittings are their own item, and leads and service connections stay
-    in `hydrants`, `catch_basins` and `service_connections`.
+    member or pile is never `pipe`.
+  - Bends, tees, reducers, couplings and caps belong to `pipe` where they are
+    joined to pipe this job lays, unless the form or a clause puts them on a
+    line without it. Write their count in the sum of that pipe's row, even an
+    unresolved one, or of its unit-price line, and give them no row. In a
+    lump-sum line any other fitting is 1 in `installed_unit`, never weighed or
+    `open`, such as one on an old pipe that stays or one only supplied. Valves,
+    hydrants, meters and pumps are `installed_unit`. On the standard list,
+    fittings are their own item, and leads and service connections stay in
+    `hydrants`, `catch_basins` and `service_connections`.
 - **Welded wire mesh**: kg = net area covered × the mass per m2 of the mesh
   style (maker's table, or worked from wire sizes and spacing). Laps drawn
   are counted; where none are drawn, none are added and the order waste
   carries them. FreeBid choice.
-- **Steel and aluminium**: kg = section mass per metre × length as drawn,
-  plus plates at area × thickness × density; t = kg ÷ 1000. Steel section
-  masses from the [CISC Handbook of Steel Construction][cisc] (cited by
-  title only) and steel plates at 7850 kg/m3; aluminium sections from the
-  maker's table and aluminium plates at 2700 kg/m3. No deduction for holes
-  or copes and no addition for welds or bolts. FreeBid choice: one
-  published mass per section is the number both runs can read the same way;
-  the two densities are the usual round figures for each metal.
+- **Which metal pieces are weighed.** The kind of piece decides, never what is
+  known about it. An accessory of a thing counted by `each` goes with that
+  thing, and a whole goes by its own name: a "screen unit" is counted, an
+  "access platform" is weighed. Reinforcing, anchors, piles and pipe keep their
+  own codes, and scaffolding is `open`. A new piece of steel or aluminium is
+  `steel`, by weight, even if it is bought ready-made, where it is one of
+  these:
+  - a beam, girder, column, prop, brace or truss;
+  - a post or frame shown carrying a building, bridge, wall, floor, roof, pipe,
+    duct, cable or machine, or another kind in this list;
+  - a hanger or bracket shown carrying any of those but pipe, duct or cable;
+  - a plate, sheet, angle, channel, bar or rod used as such;
+  - a rail, handrail or guardrail with its posts, a grating, ladder, stair,
+    ramp, walkway or platform;
+  - any other piece with no name, drawn as plain sections, bars or plates.
+
+  A new support that carries only pipe, duct or cable goes by the documents'
+  name for the whole of it, not its parts. With no name in the lists above or
+  below, it is a post or frame if it stands on a floor, a roof or the ground,
+  else a hanger or bracket, counted as one whole.
+
+  Any other piece is `installed_unit`, by count: a gate, hatch, sign, bollard,
+  light pole, cleat, rack, panel or machine, a hanger or bracket for pipe, duct
+  or cable only, and any piece of another metal, such as cast iron. With no
+  weight to be found, a weighed piece is unresolved, never counted. A weight
+  printed for the piece comes before one worked from its sections. A counted
+  piece is counted whole, whatever it is made of. Of a weighed one, weigh only
+  the steel and aluminium. Its other parts have no row if they only lie on or
+  against the metal, such as a nosing, cap, gasket or pad. Parts that span or
+  fill the space between the metal, such as treads, grating, glass or a deck
+  slab, go under their own code, or in `open`. FreeBid choice: steel is bought
+  by the tonne from a fabricator, or by the piece from a catalogue.
+- **Steel and aluminium**: kg = section mass per metre × length as drawn, plus
+  plates at area × thickness × density; t = kg ÷ 1000. Steel section masses
+  from the [CISC Handbook of Steel Construction][cisc] (cited by title only)
+  and steel plates at 7850 kg/m3; aluminium sections from the maker's table and
+  aluminium plates at 2700 kg/m3. No deduction for holes or copes and no
+  addition for welds or bolts. FreeBid choice: one published mass per section
+  is the number both runs can read the same way; the two densities are the
+  usual round figures for each metal.
 - **Coatings**: area of the faces the documents require to be coated, a
   specification clause counting by 13.3's test; for steel, section perimeter ×
-  length. Faces bearing on concrete or on each other are not counted. FreeBid
+  length. Faces bearing on concrete or on each other are not counted. A face
+  counts once, however many coats it gets and wherever they go on. FreeBid
   choice.
+  - *Comes with the thing.* A new thing in `installed_unit`, `pipe`,
+    `reinforcing` or `anchors_dowels`, or one that goes with another thing,
+    comes with its finish. The finish has no row, and the thing's sum names it.
+    Only a coat that the documents put on at the site, or after the thing is
+    delivered, set or built, is measured. "Apply" alone does not say that.
+  - *Always measured*, in the shop or at the site: on `steel`, `piles`,
+    `sheet_piling`, cast-in-place concrete, a new thing that fits no code, such
+    as a block wall, and an old thing that stays or is put back.
+  - *Part of the material.* Galvanizing, plating, anodizing and timber
+    treatment done before a new thing is delivered have no row under any code.
+    On an old thing put back they are measured. Touching up never has a row,
+    and does not turn a shop finish into a site one.
+  - *Code.* `coating_steel` on any metal, `coating_concrete` on concrete, block
+    or brick, and `open` on anything else. With no area to be found, the first
+    two are unresolved.
 - **Concrete repair**: face area of the repair as drawn or scheduled; where the
   drawings give a share of a surface, the area is that share × the surface
   area, written as the sum. A printed repair area stands as it is. From any
@@ -1619,9 +1761,8 @@ These points give the detail:
   through runs between two opposite faces and counts on one of them, the one
   with the larger repaired area. Where a strip along any edge of a wall, or its
   end, is taken off through its thickness, those two are its side faces, never
-  that edge or end.
-  The repair includes all removal inside its outline at any depth, and all
-  forming there. Cracks by length along the crack.
+  that edge or end. The repair includes all removal inside its outline at any
+  depth, and all forming there. Cracks by length along the crack.
 - **What counts as a repair.** The kind of work decides, never the name. For
   each piece of concrete work use the first of these that fits:
   1. *A pavement, sidewalk or slab on grade taken out to its full thickness*,
@@ -1702,7 +1843,8 @@ These points give the detail:
   them one to one, the nearest pair first: a symbol matches at most one on
   another sheet. If two pairs are equally near, choose the pairing that leaves
   the fewest things. A specification clause counts here only if it shows work
-  by 13.3's test. The count is built in this order:
+  by 13.3's test. The count is built in this order, for each kind of thing by
+  itself:
   1. every thing a drawing marks for removal is counted;
   2. a specification clause that says remove **all** of a kind in an area
      adds every thing of that kind shown on any drawing there that is not
@@ -1738,7 +1880,10 @@ These points give the detail:
   - *Back.* Pipe laid again is `pipe`, by length, concrete pipe included.
     Anything else is the same count in `installed_unit`, and never also in
     `steel` or another code. Either way it may go in the same place or a new
-    one, and the sum says `reinstalled, not supplied`.
+    one, and the sum says `reinstalled, not supplied`. New material set with it
+    goes where it would with a new thing: the base, benching and cover of a
+    manhole with its count, named in the sum, and the dig, bedding, fill and
+    concrete round it under their own codes.
   - Soil, stone, topsoil and other loose or laid material is not a thing to
     count. Taking it up is excavation or the code for that surface, and putting
     it back goes under the code for that material, by volume or area.
@@ -1749,13 +1894,48 @@ These points give the detail:
   Worked line (made up): 4 precast barriers lifted out, stored and reset are 4
   in `removal_other` and 4 in `installed_unit`, with nothing in
   `removal_concrete`.
-- **Temporary work.** A thing brought in for the work and taken away again,
-  such as temporary piling, pipe or paving, is measured each time it is set in
-  place, whether by count, length, area or volume. Taking it away is part of
-  the same work and gets no row, unless the form has a line for it, which then
-  measures it each time it is taken up. A dig needed to reach it is a dig like
-  any other (rule 5). The sum says `temporary` and how much is brought in.
-  Removal codes are otherwise for what was there before the job.
+- **Things only supplied**, such as a spare, stock for the owner, or a thing
+  others will install, are measured as if set in place: same code, same unit,
+  and the same row as what is installed. The sum says `supplied, not installed`
+  and how many.
+  - Use the size supplied: a length, weight, area or volume, or a pile's whole
+    length. Add nothing for laps, digging, bedding, fill or testing. Loose
+    material given by volume stands as given. Given by weight, divide it by the
+    density the documents print, the loose one if they print two. With no size,
+    number or density given, the part is unresolved.
+  - A spare is not an accessory of the thing it is a spare for: a spare
+    handwheel is 1 in `installed_unit`. So is a kit, box or tin of small parts.
+  - Loose or liquid material measured by the area it covers, such as paint,
+    sealer, seed, topsoil or asphalt mix, has no area yet. It goes in `open`.
+- **Temporary work.** A thing that only helps other work, and is taken away
+  again, goes under the code that fits it and is measured each time it is set
+  in place, whether by count, length, area or volume. But the documents must
+  require it, name the thing itself (a platform, ramp, prop, barrier, pipe or
+  piling), and draw it or say where it goes (13.3's second point). A drawing
+  note and a specification clause are judged the same way. Anything less is in
+  `general`, with no row: a thing not drawn and left "as required", a choice of
+  means ("scaffolding or other means"), a thing drawn only as an option, or
+  words for a purpose only ("access", "protection", "support"). Where those
+  last words name a place, write one line in the run's `open` list.
+  - In a lump-sum line these are always `general`, even named or drawn:
+    machines, vehicles, vessels and tools, with what they lift or pull with;
+    offices, toilets, stores, power and water for the people on the job; signs,
+    cones, signals and flaggers that guide traffic. A unit-price line for any
+    of them is measured in its own unit.
+  - Rule 4 decides the support of a dig, and `environmental` has its own test
+    (13.3). Props and falsework that hold up forms are part of `formwork`.
+  - Something put together or spread out on the site that fits no code, such as
+    scaffolding of any material, a timber ramp, mats or a cover, is one `open`
+    row, however it is drawn. But where the documents print how many ready-made
+    pieces there are ("6 timber mats"), count them in `installed_unit`.
+    Scaffolding stays one `open` row even with towers or bays numbered. A
+    missing size or number never moves a thing to `general`: the part is
+    unresolved.
+  - Taking a temporary thing away is part of the same work and gets no row,
+    unless the form has a line for it, which then measures it each time it is
+    taken up. A dig needed to reach it is a dig like any other (rule 5). The
+    sum says `temporary` and how much is brought in. Removal codes are
+    otherwise for what was there before the job.
 - **Surfaces put back** (`topsoil_seeding` and the like). A drawn or printed
   limit always wins. Where the documents require grass, topsoil or another
   surface over a dig and give no limit, the area is the top of the dig: top
@@ -1793,8 +1973,12 @@ Each row has these fields:
   the form prints them.
 
 A lump-sum line's own row always has quantity `1`, unit `lump sum` and kind
-`drawing`; its sheet is the form page (or `no form`, 13.4) and its sum is
-`1`.
+`drawing`; its sheet is the form page (or `no form`, 13.4) and its sum is `1`.
+
+A `<line key>/open` row always has quantity `1`, unit `each` and kind
+`drawing`, however many works it holds. Nothing missing makes it unresolved
+(13.7). Its sheet names where the work is shown, and its sum lists each work in
+words, with the amounts the documents give and what is missing.
 
 The run file also holds `job` (the same text in every run of the job),
 `run` (a name no other run of the job uses), `item_list` (`printed` when
@@ -1940,12 +2124,15 @@ files already use, so nothing that exists changes, and a unit the table
 does not hold is kept, not guessed into one it does.
 
 **A line priced by weight.** Where a unit-price line's unit is a weight, its
-quantity is the volume in place (or area × thickness) × the density the
-documents give, found by rule 2A. 1000 kg is 1 t. Rule 13.5's own masses and
-densities for reinforcing, mesh, steel and aluminium stay. If the documents
-give no density, or only a range, the line is unresolved: its quantity is
-`null`, its unit is the line's own, and its sum gives the volume, then `not
-measured: density not given`. Never use a density from anywhere else. Worked
+quantity is, for fittings and other things counted by `each`, the count × the
+weight printed for one. Anything else is the volume in place (or area ×
+thickness) × the density the documents give, found by rule 2A. 1000 kg is 1 t.
+Rule 13.5's own masses and densities for reinforcing, mesh, steel and aluminium
+stay. If a density is needed and the documents give none, or only a range, the
+line is unresolved: its quantity is `null`, its unit is the line's own, and its
+sum gives the volume, then `not measured: density not given`. A counted thing
+with no printed weight is the same, but its sum gives the count, then `not
+measured: weight not given`. Never use a density from anywhere else. Worked
 line (made up): asphalt 500 m2 × 0.05 m at a printed 2.4 t/m3 is 60.0000 t.
 Parts always use their code's unit, so they are never turned into a weight.
 
@@ -1960,9 +2147,8 @@ Parts always use their code's unit, so they are never turned into a weight.
 - [cat]: Caterpillar, *Material Density Tables to Help Estimate Earthwork
   Volumes* —
   https://cat.com/en_US/articles/ci-articles/earthwork-volumes-reference-tables.html
-- Nova Scotia *Standard Specification for Municipal Services* (the Blue Book):
-  not bought. Every figure marked "waiting for the Blue Book" is a stand-in
-  until it is.
+- Nova Scotia *Standard Specification for Municipal Services* (the Blue Book),
+  2026 edition, page 256: trench sizes for payment only.
 - [nrm2]: Royal Institution of Chartered Surveyors, *RICS New Rules of
   Measurement 2 (NRM2): Detailed measurement for building works* —
   https://www.rics.org

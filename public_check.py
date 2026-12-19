@@ -30,7 +30,7 @@ EXAMPLES = {
     b"tests/alignment_examples.json": "25307ccd49d1bde925568c5d30bf62e0878ae8b4e4055ccf407a730fd453100b",
     b"tests/alignment_round2_examples.json": "5fe18cd70870d7cf4d9d4b94d169c69abb08ddc5998d26b607330f624490da70",
     b"tests/spot_level_examples.json": "3537e1946d0d0227ee46a380e22da405e88e716a30e7a64522ad60de5e47dc3a",
-    b"tests/rule_question_examples.json": "2b6fd05965eebd6db2dd90ac863cc2ef854ac6e647f4a530dc8e824e413ad93d",
+    b"tests/rule_question_examples.json": "edceaff88a2a93f3a69caea6110f4347c460525b28822c317ca21f1b907cb9e4",
 }
 PATH = re.compile(rb"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 MARKERS = re.compile(
