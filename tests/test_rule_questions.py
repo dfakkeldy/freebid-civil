@@ -954,8 +954,8 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertEqual((a, b, c), (slab, wall, run))
         self.assertEqual(four(D(slab) * D(wall) * D(run)), shared)
         self.assertEqual(code, "concrete_slab")
-        self.assertIn("runs across the full thickness of every new wall it meets, unless a joint is drawn and labelled there. At "
-                      "an old wall, rule 13.5 on fill that carries on past the old face decides.", HOW["concrete_slab"])
+        self.assertIn("runs across the full thickness of every new wall it meets, unless a joint is drawn and labelled there.",
+                      HOW["concrete_slab"])
         self.assertIn("gives way to every new slab it meets", HOW["concrete_wall"])
 
     def test_repair_worked_line(self):
@@ -1179,7 +1179,15 @@ class SettledChoices(unittest.TestCase):
 
     CHOICES = (
         # Sizes and defaults
-        "use the one for payment", "existing concrete is shown straight below, the bedding is 0",
+        "use the sizes for the work, as if no payment limit were printed",
+        "those unit-price lines say `limits: payment`, and every other row worked from the size of a dig, parts and support "
+        "included, says `limits: work`, after any `ground:` tag.",
+        "Where the slope of a side changes part way up, for a trench or a pit, split the dig at that level, and any surface "
+        "layer or shared ground that crosses it. Work each part alone, from its own bottom and top.",
+        "its quantity is, for fittings and other things counted by `each`, the count × the weight printed for one. Anything else "
+        "is the volume in place",
+        "A counted thing with no printed weight is the same, but its sum gives the count, then `not measured: weight not given`.",
+        "existing concrete is shown straight below, the bedding is 0",
         "the documents are silent, and the default applies", "shown straight on the pipe, the cover is 0",
         "With neither, the stretch between the two places is unresolved",
         "Where a printed size does not match the line as drawn, use the printed size.",
@@ -1302,7 +1310,9 @@ class SettledChoices(unittest.TestCase):
         "half the spacing, which makes a plain count floor(length ÷ spacing).", "existing pipe that stays where it is",
         "the count is the larger of the marked count and the specification's number",
         "A part is **unresolved** when any of its work cannot be measured",
-        "If the documents give no density, or only a range, the line is unresolved",
+        "If a density is needed and the documents give none, or only a range, the line is unresolved",
+        "the depth test takes the whole depth, and the walls are a safe slope only if every part is.",
+        "A pile shown carrying on above the concrete is in it for the concrete's own depth there.",
         "The sum says `support required` for step 1's support.",
         "Support by any of the steps above, other than required sheet piling, is `trench_support`",
         "The tool refuses such a run, so work its digging by the formulas.",
@@ -1324,9 +1334,11 @@ class NineMoreChoices(unittest.TestCase):
         (PARTS, "Old concrete that stays keeps its space: what lies inside a new member's drawn size "
                 "comes off by the 0.05 m3 limit above."),
         (PARTS, "New cast-in-place concrete that only thickens, lengthens or encases an old member takes "
-                "the code for that kind of member, and any upright member that is not a wall "
-                "counts as a column."),
-        (PARTS, "Any other takes the code of the member it is drawn as, even where it sits in an old one. "
+                "the code for that kind of member."),
+        (PARTS, "one higher than both its plan sizes, or clear of the ground, is a `concrete_frame`; any other is a "
+                "`concrete_footing`."),
+        (PARTS, "Any other takes the code of the member it is drawn as, even where it sits in an old one, "
+                "or with no name the code by **The code for that concrete**, below, with the old one as the other thing. "
                 "Where new members meet, the space goes in this order:"),
         (LINES, "measure all that is marked. The words add nothing to it, and take nothing from work the "
                 "documents require elsewhere."),
@@ -1644,7 +1656,7 @@ class ConcreteRoundOtherThings(unittest.TestCase):
         return "concrete_frame"
 
     def test_three_exceptions_in_order(self):
-        exceptions = numbered(PARTS, "- **New concrete in, on or round another new thing**")
+        exceptions = numbered(PARTS, "- **New concrete in, on or round a thing that is not cast-in-place concrete**")
         self.assertEqual([place(self, exceptions, words) for words in (
             "*Inside a bearing pile's shell*, between its cut-off level and its toe", "*Part of a thing counted by `each`*",
             "*A holding block with no size at all*")], [0, 1, 2])
@@ -1826,8 +1838,8 @@ class DecidingSentences(unittest.TestCase):
                 'hinges".'),
         (LINES, "A clause in the job's own description or summary of the work always passes this point."),
         (LINES, "**Which drawn things count for the second point.** A clause that names no place passes by a thing only if "
-                "at least one thing that it works on, is placed on, builds or installs is on the drawings, in a schedule or on "
-                "the price form, under the same name or a narrower one."),
+                "at least one thing that it works on, is placed on, builds, installs or supplies is on the drawings, in a schedule "
+                "or on the price form, under the same name or a narrower one."),
         (LINES, "*Same*: the noun matches, and so does every word for material, type, or old or new. Line type or a legend may "
                 "show old or new. Plurals, other spellings and abbreviations match."),
         (LINES, "Another word matches only where the documents say the two mean the same."),
@@ -1867,10 +1879,26 @@ class DecidingSentences(unittest.TestCase):
                 "two wholes, one inside the other, use the larger."),
         (PARTS, "A piece that 13.3 tells apart, by place, as old and new or by stage, counts by itself. A piece that the "
                 "documents neither say nor draw is fixed to another is not joined."),
+        (PARTS, "**An accessory** of a thing this job puts in or takes out is part of that thing, and is never counted alone, "
+                "even with its own name, tag or schedule row. An old manhole that stays, or a chamber cast in place, is "
+                "no such thing: a new cover on it is 1."),
+        (PARTS, "Neither are supports for pipe, duct or cable, or anchors, bolts and dowels set in concrete or rock (below)."),
+        (PARTS, "a beam, girder, column, prop, brace or truss;"),
+        (PARTS, "Where a specification clause or a schedule gives one number of a kind of new thing and the drawings show "
+                "another for the same place, count both by the steps above and use the larger, for each kind by itself."),
+        # Pipe supports and scaffolding
+        (PARTS, "A new support that carries only pipe, duct or cable goes by the documents' name for the whole of it, not "
+                'its parts. With no name in the lists above or below, it is a post or frame if it stands on a floor, a '
+                "roof or the ground, else a hanger or bracket, counted as one whole."),
+        (PARTS, "Scaffolding stays one `open` row even with towers or bays numbered."),
         # Concrete round other things
-        (PARTS, "round another new thing** that is not cast-in-place concrete, such as a pile, pipe, post or steel beam, precast "
-                "ones included, is measured by itself, "
-                "by volume, under a concrete code. The other thing keeps its own code and quantity, and "
+        (PARTS, "A range for how far the pile goes in gives the level, at its smaller end (rule 2A): work the volume, and take "
+                "off each pile's space only if it is over 0.05 m3."),
+        (PARTS, "round a thing that is not cast-in-place concrete**, such as a pile, pipe, post or steel beam, is measured "
+                "by itself, by volume, under a concrete code."),
+        (PARTS, "An old thing that stays is included only if it is not concrete, such as steel, timber or masonry."),
+        (PARTS, "An exception needs the other thing to have a row in this job, and an old one that stays has none."),
+        (PARTS, "The other thing keeps its own code and quantity, and "
                 "what lies inside the concrete comes off by the 0.05 m3 limit above. The order for counting pieces does not "
                 "change this. Grout and mortar are not concrete here."),
         (PARTS, "Weigh a run with no hole on it as any other run, and work each of the rest by these steps:"),
@@ -1891,11 +1919,12 @@ class DecidingSentences(unittest.TestCase):
         (PARTS, 'Words for the other thing do not count: in "column encasement", the column is the steel. Nor do words such as '
                 "encasement, jacket, collar, surround, fill, infill, plug, block and base."),
         (PARTS, "If it rests on ground, rock, fill or granular material, and the other thing ends in it or stands on it, it is "
-                "`concrete_footing`, and so is a block cast between a pipe and the ground. If not, an upright plate"),
+                "`concrete_footing`, and so is a block cast between a pipe or a pipe fitting and the ground. If not, an upright plate"),
         (PARTS, "Where a size varies, use its average. One continuous body of it is one member, however many things are "
                 "inside. If rule 2A does not give a size the plate tests need, the code is `concrete_frame` and the volume is "
                 "unresolved."),
-        (PARTS, "none against earth, existing concrete, or a new thing not cast in place, such as a pile or steel decking."),
+        (PARTS, "none against earth, anything already there, or a new thing not cast in place, such as a pile, steel decking or a "
+                "joint board."),
         # Bars with a drilled-in piece
         (PARTS, "L is the whole run, end to end. At an end in a hole it goes to the bottom of the bar there, with no cover "
                 "taken off. Drilled-in pieces are counted in `anchors_dowels` and the rest is weighed in `reinforcing`. Where "
@@ -1942,9 +1971,9 @@ class DecidingSentences(unittest.TestCase):
                                      "counting by rule 13.3's test."),
                 ("removal_concrete", "such as the space of a different new member run into it."),
                 ("concrete_frame", "runs on into it, unless that part stays in a repair (rule 13.5)."),
-                ("concrete_footing", "Concrete in, on or round any other new thing is measured by itself, with three "
-                                     "exceptions, and its own name or shape picks the code (rule 13.5)."),
-                ("formwork", "Faces cast against earth, existing concrete or a new thing not cast in place get none."),
+                ("concrete_footing", "Concrete in, on or round any other new thing, or an old one that is not concrete, is "
+                                     "measured by itself, with three exceptions, and its own name or shape picks the code (rule 13.5)."),
+                ("formwork", "Faces cast against earth, anything already there or a new thing not cast in place get none."),
                 ("reinforcing", "On a run with a drilled hole, the drilled-in pieces are counted in anchors_dowels, not weighed, and "
                                 "come off before any laps are worked (rule 13.5)."),
                 ("anchors_dowels", "and so is the rest of a run beyond its drilled-in piece (rule 13.5)."),

@@ -7,28 +7,28 @@
       "unit": "m",
       "source": "FreeBid choice. Room for a person to stand beside the pipe and for a plate compactor. The Plastics Pipe Institute's smallest trench is 12 in (0.3 m), for pipe under 3 in: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
       "freebid_choice": true,
-      "waiting_for_blue_book": true
+      "waiting_for_blue_book": false
     },
     "side_clearance_m": {
       "value": "0.3",
       "unit": "m",
       "source": "Plastics Pipe Institute Handbook, chapter 7, Table 2: minimum widths in stable ground, OD + 12 in for nominal sizes 3 through 24 in and OD + 24 in (0.3 m a side) above 24 through 63 in; for 18 in and larger the clearance is typically 12 to 18 in a side. FreeBid uses 0.3 m a side for every size, and pipe above 63 in is a per-job choice: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
       "freebid_choice": true,
-      "waiting_for_blue_book": true
+      "waiting_for_blue_book": false
     },
     "bedding_below_m": {
       "value": "0.15",
       "unit": "m",
       "source": "Plastics Pipe Institute Handbook, chapter 7: bedding layer of 4 to 6 in under the pipe. FreeBid choice: the upper end, 150 mm, for every pipe material (the guide is written for PE pipe): https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
       "freebid_choice": true,
-      "waiting_for_blue_book": true
+      "waiting_for_blue_book": false
     },
     "cover_above_m": {
       "value": "0.3",
       "unit": "m",
       "source": "FreeBid choice between two figures in the Plastics Pipe Institute Handbook, chapter 7: embedment to at least 6 in over the pipe, and one foot of cover before machine compaction of the backfill above: https://conduitcalc.plasticpipe.org/pdf/chapter07.pdf",
       "freebid_choice": true,
-      "waiting_for_blue_book": true
+      "waiting_for_blue_book": false
     },
     "slope_h_per_v": {
       "value": "1.0",
