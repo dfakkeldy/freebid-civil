@@ -578,7 +578,8 @@ all the way up, with sloped walls too.
   - Then take the shared volume off one of them. The ground stays with the
     first of these: a bulk dig, a pit for new work, a trench for new work, a
     dig to take something out. Between two of the same kind, it stays with the
-    one on the earlier line.
+    one on the earlier line. Between two of the same kind on one line,
+    a pit keeps it before a trench.
   - Shared volume = h ÷ 6 × (a1 + 4 × am + a2). The height h runs from the
     lowest level where they share any ground up to the lower of the two levels
     they start from. a1, am and a2 are the plan areas both digs cover at the

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CASES = json.loads((ROOT / "tests/rule_question_examples.json").read_text("utf-8"))["cases"]
 QUESTIONS = {str(n) for n in range(1, 15)} | {f"{k}{n}" for k in "Ur" for n in range(1, 10)} | \
     {f"s{n}" for n in range(1, 6)} | {f"t{n}" for n in range(1, 15)} | \
-    {f"v{n}" for n in range(1, 6)}
+    {f"v{n}" for n in range(1, 6)} | {"w1"}
 OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
              ast.Div: operator.truediv, ast.Pow: operator.pow}
 

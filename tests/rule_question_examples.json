@@ -1,5 +1,5 @@
 {
-  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text, and for fourteen more (r1 to r9 and s1 to s5), written from the rulings. The questions t1 to t14 are the fourth round, also written from its rulings. The questions v1 to v5 came after it. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json.",
+  "about": "Invented expected answers for all 23 FreeBid 1.9 measuring rulings (questions 1 to 14 and U1 to U9), written before the new rule text, and for fourteen more (r1 to r9 and s1 to s5), written from the rulings. The questions t1 to t14 are the fourth round, also written from its rulings. The questions v1 to v5 came after it. Every quantity is decimal text to 4 decimal places (or null), using part codes from rules/lump_sum_parts.json and item codes from rules/standard_items.json. The question w1 came last.",
   "cases": [
     {
       "id": "q1-a",
@@ -14661,6 +14661,216 @@
         "item_2/installed_unit": "2"
       },
       "wrong_why": "Omitted item_1/steel as if the steel channels were absorbed into the cast-in-place concrete wall, instead of weighing a listed steel piece when its thing is neither counted nor weighed."
+    },
+    {
+      "id": "w1-a",
+      "question": "w1",
+      "rulings": [
+        "w1"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Old statue base and drain removal'). Drawing C-11 shows two adjacent unpaved digs removing existing buried works from flat existing ground (vertical shored walls required and printed side clearance 0.60 m on all sides for both digs; both dug in the same stage): first, a pit removing an existing solid buried concrete statue base 2.00 m long east-west, 1.40 m wide north-south and 1.20 m thick (underside 1.80 m below ground, top 0.60 m below ground); and second, a 10.0 m straight east-west trench between open ends removing an existing 400 mm OD circular concrete drain pipe (outside invert 1.80 m below ground) running parallel beside the statue base without ending at it, spanning past both ends of the pit with the pipe centre line 0.90 m north of the statue base's north face.",
+      "ask": "Give the excavation_structure and excavation_trench part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {
+          "quantity": "11.6160",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "24.6634",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_structure": "(2.00 + 2 * 0.60) * (1.40 + 2 * 0.60) * 1.80 - 2.00 * 1.40 * 1.20",
+        "item_1/excavation_trench": "(0.40 + 2 * 0.60) * 1.80 * 10.0 - math.pi * (0.40 / 2) ** 2 * 10.0 - (2.00 + 2 * 0.60) * ((0.60) - (0.90 - (0.40 + 2 * 0.60) / 2)) * 1.80"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {
+          "quantity": "8.7360",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "27.5434",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "(2.00 + 2 * 0.60) * (1.40 + 2 * 0.60) * 1.80 - 2.00 * 1.40 * 1.20 - (2.00 + 2 * 0.60) * ((0.60) - (0.90 - (0.40 + 2 * 0.60) / 2)) * 1.80",
+        "item_1/excavation_trench": "(0.40 + 2 * 0.60) * 1.80 * 10.0 - math.pi * (0.40 / 2) ** 2 * 10.0"
+      },
+      "wrong_why": "Took the 2.8800 m3 of shared ground off the removal pit instead of letting the pit keep it before the removal trench on the same line."
+    },
+    {
+      "id": "w1-b",
+      "question": "w1",
+      "rulings": [
+        "w1"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Old drain and concrete pad removal'). Drawing C-12 shows two adjacent unpaved digs removing existing buried works from flat existing ground (vertical shored walls required and printed side clearance 0.50 m on all sides for both digs; both dug in the same stage): first, a 12.0 m straight east-west trench between open ends removing an existing 300 mm OD circular steel drain pipe (outside invert 1.60 m below ground); and second, a pit removing an existing solid buried concrete picnic pad 2.40 m long east-west (wholly within the 12.0 m trench span), 1.60 m wide north-south and 0.80 m thick (underside 1.60 m below ground, top 0.80 m below ground), with the pad's south face 0.75 m north of the pipe centre line so the trench passes parallel beside the pit without ending at it.",
+      "ask": "Give the excavation_trench and excavation_structure part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {
+          "quantity": "21.9358",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_structure": {
+          "quantity": "11.0720",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_trench": "(0.30 + 2 * 0.50) * 1.60 * 12.0 - math.pi * (0.30 / 2) ** 2 * 12.0 - (2.40 + 2 * 0.50) * ((0.30 + 2 * 0.50) / 2 - (0.75 - 0.50)) * 1.60",
+        "item_1/excavation_structure": "(2.40 + 2 * 0.50) * (1.60 + 2 * 0.50) * 1.60 - 2.40 * 1.60 * 0.80"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {
+          "quantity": "24.1118",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_structure": {
+          "quantity": "8.8960",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "(0.30 + 2 * 0.50) * 1.60 * 12.0 - math.pi * (0.30 / 2) ** 2 * 12.0",
+        "item_1/excavation_structure": "(2.40 + 2 * 0.50) * (1.60 + 2 * 0.50) * 1.60 - 2.40 * 1.60 * 0.80 - (2.40 + 2 * 0.50) * ((0.30 + 2 * 0.50) / 2 - (0.75 - 0.50)) * 1.60"
+      },
+      "wrong_why": "Let the removal trench keep the 2.1760 m3 of shared ground because the trench was named first, instead of giving it to the pit on the same line."
+    },
+    {
+      "id": "w1-c",
+      "question": "w1",
+      "rulings": [
+        "w1"
+      ],
+      "facts": "Printed form has two lump-sum lines: item_1 ('Old culvert pipe removal') and item_2 ('Old clock base removal'). Drawing C-13 shows two adjacent unpaved digs removing existing buried works from flat existing ground (vertical shored walls required and printed side clearance 0.60 m on all sides for both digs; both dug in the same stage): on item_1, a 9.0 m straight east-west trench between open ends removing an existing 500 mm OD circular concrete pipe (outside invert 2.00 m below ground); and on item_2, a pit removing an existing solid buried concrete clock base 1.80 m long east-west (wholly within the 9.0 m trench span), 1.20 m wide north-south and 1.00 m thick (underside 2.00 m below ground, top 1.00 m below ground), with the base's south face 0.95 m north of the pipe centre line so the trench passes parallel beside the pit without ending at it.",
+      "ask": "Give the item_1/excavation_trench and item_2/excavation_structure part rows (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {
+          "quantity": "28.8329",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_2/excavation_structure": {
+          "quantity": "9.2400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_trench": "(0.50 + 2 * 0.60) * 2.00 * 9.0 - math.pi * (0.50 / 2) ** 2 * 9.0",
+        "item_2/excavation_structure": "(1.80 + 2 * 0.60) * (1.20 + 2 * 0.60) * 2.00 - 1.80 * 1.20 * 1.00 - (1.80 + 2 * 0.60) * ((0.50 + 2 * 0.60) / 2 - (0.95 - 0.60)) * 2.00"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {
+          "quantity": "25.8329",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_2/excavation_structure": {
+          "quantity": "12.2400",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "(0.50 + 2 * 0.60) * 2.00 * 9.0 - math.pi * (0.50 / 2) ** 2 * 9.0 - (1.80 + 2 * 0.60) * ((0.50 + 2 * 0.60) / 2 - (0.95 - 0.60)) * 2.00",
+        "item_2/excavation_structure": "(1.80 + 2 * 0.60) * (1.20 + 2 * 0.60) * 2.00 - 1.80 * 1.20 * 1.00"
+      },
+      "wrong_why": "Gave the 3.0000 m3 of shared ground to the pit on item_2 even though on two lines the earlier line (item_1) keeps it."
+    },
+    {
+      "id": "w1-d",
+      "question": "w1",
+      "rulings": [
+        "w1"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Old sign footing removal and new water pipe'). Drawing C-14 shows two adjacent unpaved digs from flat existing ground (vertical shored walls required and printed side clearance 0.60 m on all sides for both digs; both dug in the same stage): first, a pit removing an existing solid buried concrete sign footing 2.00 m long east-west, 1.50 m wide north-south and 1.00 m thick (underside 1.70 m below ground, top 0.70 m below ground); and second, a 14.0 m straight east-west trench between open ends laying a new 300 mm OD PVC water pipe (outside invert 1.55 m below ground; no bedding thickness printed) running parallel beside the old footing without ending at it, spanning past both ends of the pit with the new pipe centre line 1.00 m north of the footing's north face.",
+      "ask": "Give the excavation_structure and excavation_trench part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_structure": {
+          "quantity": "9.7840",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "35.7000",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_structure": "(2.00 + 2 * 0.60) * (1.50 + 2 * 0.60) * 1.70 - 2.00 * 1.50 * 1.00 - (2.00 + 2 * 0.60) * ((0.30 + 2 * 0.60) / 2 - (1.00 - 0.60)) * 1.70",
+        "item_1/excavation_trench": "(0.30 + 2 * 0.60) * (1.55 + 0.15) * 14.0"
+      },
+      "wrong": {
+        "item_1/excavation_structure": {
+          "quantity": "11.6880",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_trench": {
+          "quantity": "33.7960",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_structure": "(2.00 + 2 * 0.60) * (1.50 + 2 * 0.60) * 1.70 - 2.00 * 1.50 * 1.00",
+        "item_1/excavation_trench": "(0.30 + 2 * 0.60) * (1.55 + 0.15) * 14.0 - (2.00 + 2 * 0.60) * ((0.30 + 2 * 0.60) / 2 - (1.00 - 0.60)) * 1.70"
+      },
+      "wrong_why": "Let the removal pit keep the 1.9040 m3 of shared ground before a trench for new work, instead of keeping shared ground with the new-work trench."
+    },
+    {
+      "id": "w1-e",
+      "question": "w1",
+      "rulings": [
+        "w1"
+      ],
+      "facts": "Printed form has one lump-sum line item_1 ('Old culvert and sundial base removal'). Drawing C-15 shows two adjacent unpaved digs removing existing buried works from flat existing ground (drawings silent on walls, clearance and slope; nothing drawn to remain nearby; both dug in the same stage): first, a 12.0 m straight east-west trench between open ends removing an existing 400 mm OD circular concrete culvert pipe (outside invert 2.00 m below ground); and second, a pit removing an existing solid buried concrete sundial base 2.00 m long east-west (centred along the 12.0 m trench length so the trench extends past both sloped ends of the pit without ending at it), 1.40 m wide north-south and 1.00 m thick (underside 2.00 m below ground, top 1.00 m below ground), with the base's north face 1.80 m south of the pipe centre line.",
+      "ask": "Give the excavation_trench and excavation_structure part rows for item_1 (row key, quantity, unit, kind).",
+      "expect": {
+        "item_1/excavation_trench": {
+          "quantity": "57.8920",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_structure": {
+          "quantity": "36.6667",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "working": {
+        "item_1/excavation_trench": "((0.40 + 2 * 0.30) + ((0.40 + 2 * 0.30) + 2 * 2.00 * 1.0)) / 2 * 2.00 * 12.0 - math.pi * (0.40 / 2) ** 2 * 12.0 - (1.50 / 6 * (0 + 4 * ((2.00 + 2 * 0.30 + 2 * 1.25) * 1.50) + ((2.00 + 2 * 0.30 + 2 * 2.00) * 3.00)))",
+        "item_1/excavation_structure": "2.00 / 6 * ((2.00 + 2 * 0.30) * (1.40 + 2 * 0.30) + 4 * (2.00 + 2 * 0.30 + 2 * 1.00) * (1.40 + 2 * 0.30 + 2 * 1.00) + (2.00 + 2 * 0.30 + 2 * 2.00) * (1.40 + 2 * 0.30 + 2 * 2.00)) - 2.00 * 1.40 * 1.00"
+      },
+      "wrong": {
+        "item_1/excavation_trench": {
+          "quantity": "70.4920",
+          "unit": "m3",
+          "kind": "drawing"
+        },
+        "item_1/excavation_structure": {
+          "quantity": "24.0667",
+          "unit": "m3",
+          "kind": "drawing"
+        }
+      },
+      "wrong_working": {
+        "item_1/excavation_trench": "((0.40 + 2 * 0.30) + ((0.40 + 2 * 0.30) + 2 * 2.00 * 1.0)) / 2 * 2.00 * 12.0 - math.pi * (0.40 / 2) ** 2 * 12.0",
+        "item_1/excavation_structure": "2.00 / 6 * ((2.00 + 2 * 0.30) * (1.40 + 2 * 0.30) + 4 * (2.00 + 2 * 0.30 + 2 * 1.00) * (1.40 + 2 * 0.30 + 2 * 1.00) + (2.00 + 2 * 0.30 + 2 * 2.00) * (1.40 + 2 * 0.30 + 2 * 2.00)) - 2.00 * 1.40 * 1.00 - (1.50 / 6 * (0 + 4 * ((2.00 + 2 * 0.30 + 2 * 1.25) * 1.50) + ((2.00 + 2 * 0.30 + 2 * 2.00) * 3.00)))"
+      },
+      "wrong_why": "Took the 12.6000 m3 of sloped-wall shared ground off the removal pit instead of taking it off the removal trench on the same line."
     }
   ]
 }

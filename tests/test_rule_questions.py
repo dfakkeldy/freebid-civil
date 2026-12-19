@@ -366,6 +366,10 @@ class SharedGround(unittest.TestCase):
         self.assertIn("The ground stays with the first of these: a bulk dig, a pit for new work, a "
                       "trench for new work, a dig to take something out.", flat(OVERLAPS))
 
+    def test_two_of_a_kind_on_one_line(self):
+        self.assertIn("Between two of the same kind, it stays with the one on the earlier line. Between two of the "
+                      "same kind on one line, a pit keeps it before a trench.", flat(OVERLAPS))
+
     def test_worked_line_and_formula(self):
         shape = find(self, r"Shared volume = (h ÷ 6 × \([^)]+\))\.", OVERLAPS)
         width, depth, slope, length, apart, hole, up, h, a1, am, a2, shared, x, y, z, both = find(
