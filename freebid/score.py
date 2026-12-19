@@ -9,11 +9,12 @@ printed list is never a measurement.
 
 Any other row that every run marks "unresolved", in one unit, is agreement that the
 documents don't give the number. It is listed in "for_a_person", who settles it
-once, and it doesn't fail the job. Its row shows each run's subtotal, words and
-sum, and subtotals are never compared. A reference can fail it: if the reference
-does not call the row unresolved too, all the runs missed its number. A job with
-rows fails if none of them agrees on a number. Where no run has a number but not every run says "unresolved", the row is
-"printed_only" or "unmeasured_all", and fails.
+once, and it doesn't fail the job. Its row's "runs" shows each run's subtotal,
+words and sum (when given), and subtotals are never compared. A reference can fail
+it: if the reference does not call the row unresolved too, all the runs missed its
+number. A job with rows fails if none of them agrees on a number. Where no run
+measured the row but not every run says "unresolved", the row is "printed_only" or
+"unmeasured_all", and fails.
 
 Omitting a key, with a reason, drops it from the rows. An omitted key ending in
 /open is still checked for presence: a run that lacks it is listed in
@@ -46,6 +47,11 @@ def _text(value):
     return value
 
 
+def _key(value):
+    """An item's key. A space or an invisible character beside it would hide its omit or its /open suffix."""
+    _require(_filled(value) and value == value.strip() and value.isprintable(), "bad_choice")
+
+
 def _quantity(value):
     """Decimal text, never below zero."""
     _require(_number(value) >= 0, "not_positive")
@@ -72,9 +78,8 @@ def _check_run(run):
     for note in run["open"]:
         _text(note)
     for entry in run["items"]:
-        _require(_filled(entry["item"]) and _filled(entry["unit"]), "bad_choice")
-        # A key with spaces around it would not match its omit or its /open suffix.
-        _require(entry["item"] == entry["item"].strip(), "bad_choice")
+        _key(entry["item"])
+        _require(_filled(entry["unit"]), "bad_choice")
         for name in ("words", "sheet", "sum"):
             _text(entry[name])
         # A person reads the words of an open or omitted row, so they can't be blank.
@@ -95,7 +100,8 @@ def _check_reference(reference):
         _require(isinstance(entry, dict) and "quantity" in entry and "unit" in entry,
                  "missing_field")
         kind = entry.get("kind", "measured")
-        _require(_filled(key) and _filled(entry["unit"]) and kind in KINDS, "bad_choice")
+        _key(key)
+        _require(_filled(entry["unit"]) and kind in KINDS, "bad_choice")
         # Only a row the reference calls unresolved may lack a number; a number there is a subtotal.
         _require(entry["quantity"] is not None or kind == "unresolved", "missing_field")
         _optional_quantity(entry["quantity"])
@@ -203,7 +209,7 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
         omit = {}
     _require(isinstance(omit, dict), "missing_field")
     for key, reason in omit.items():
-        _require(_filled(key) and key == key.strip(), "bad_choice")
+        _key(key)
         _require(_filled(reason), "missing_reason")
     if reference is not None:
         _check_reference(reference)

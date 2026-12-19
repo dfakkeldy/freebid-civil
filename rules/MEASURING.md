@@ -1904,9 +1904,10 @@ whose depth waits on a pit, and haul that waits on the pit alone:
 ```
 
 Where every run writes a row like these, the scorer reports it as
-`unresolved_all`, never compares the numbers, and lists it in `for_a_person`
-with each run's subtotal and sum. A person settles it once. It does not fail the
-job, unless a checked key has a settled number there: then every run missed it.
+`unresolved_all`, never compares the numbers, and lists its key in
+`for_a_person`. The row's `runs` holds each run's subtotal, words and sum. A
+person settles it once. It does not fail the job, unless a checked key is used
+and does not also call the row unresolved in the same unit.
 FreeBid choice: an honest gap that every run finds is agreement, not a difference.
 
 ## 14. One spelling for each unit

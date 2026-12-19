@@ -744,10 +744,10 @@ class Unresolved(unittest.TestCase):
         statuses = {row["item"]: row["status"] for row in result["rows"]}
         for row in self.rows():
             self.assertEqual(statuses[row["item"]], "unresolved_all")
-        self.assertIn("the scorer reports it as `unresolved_all`, never compares the numbers, and lists it in "
-                      "`for_a_person` with each run's subtotal and sum.", flat(self.RULE))
-        self.assertIn("It does not fail the job, unless a checked key has a settled number there: then every run missed it.",
-                      flat(self.RULE))
+        self.assertIn("the scorer reports it as `unresolved_all`, never compares the numbers, and lists its key in "
+                      "`for_a_person`. The row's `runs` holds each run's subtotal, words and sum.", flat(self.RULE))
+        self.assertIn("It does not fail the job, unless a checked key is used and does not also call the row unresolved in "
+                      "the same unit.", flat(self.RULE))
         key = {row["item"]: {"quantity": row["low"], "unit": row["units"][0]} for row in result["rows"] if "low" in row}
         gaps = {row["item"]: {"quantity": None, "unit": row["unit"], "kind": "unresolved"} for row in self.rows()}
         self.assertTrue(score(runs, reference={**key, **gaps})["pass"])

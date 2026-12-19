@@ -49,6 +49,21 @@ class HandedToAPerson(unittest.TestCase):
             with self.subTest(entry=entry):
                 self.refused(code, **{**call, "reference": {**call["reference"], "L2": entry}})
 
+    def test_an_invisible_character_cannot_hide_the_end_of_a_key(self):
+        """"K2/open" plus a zero-width space would not end in /open, and an open row would pass."""
+        call = deepcopy(CASES["pe14"]["call"])
+        for mark in ("\u200b", "\ufeff", "\u00ad", "\u00a0", " ", "\n"):
+            for key in ("L2/open" + mark, mark + "L2", "L2" + mark + "/open"):
+                if mark == " " and key.strip() == key:
+                    continue  # An ordinary space inside a key is fine.
+                with self.subTest(key=key):
+                    runs = deepcopy(call["runs"])
+                    for run in runs:
+                        next(entry for entry in run["items"] if entry["item"] == "L2")["item"] = key
+                    self.refused("bad_choice", **{**call, "runs": runs})
+                    self.refused("bad_choice", **{**call, "reference": {**call["reference"], key: call["reference"]["L2"]}})
+                    self.refused("bad_choice", **{**call, "omit": {key: "settled"}})
+
     def test_every_run_must_say_unresolved(self):
         """A third run with no number, called a drawing, keeps the row from a person, printed number or not."""
         for printed, status in ((None, "unmeasured_all"), ("250", "printed_only")):
