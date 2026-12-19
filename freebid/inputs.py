@@ -10,6 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Callable, NamedTuple
 
+from .buildup import _RESOURCE_FIELDS
 from .record import LABELS
 from .resources import number
 from .view import Refusal
@@ -214,12 +215,12 @@ def listed(shape, about, key=None, empty=True):
     return _typed(list, "this must be a list", dict(type="array", items=shape.schema, description=about), check)
 
 
-def check_fields(fields, value, path, notes, loose=False):
-    """Check an object against {name: shape}. A loose one leaves other names to the calculator."""
+def check_fields(fields, value, path, notes):
+    """Check an object against {name: shape}."""
     prefix = path + "." if path else ""
     names = {name.rstrip("?"): name for name in fields}
     for name in value:
-        if name not in names and not loose:
+        if name not in names:
             notes.add("unknown_field", prefix + name, "this is not an input here")
     for name, marked in names.items():
         if name in value:
@@ -228,7 +229,7 @@ def check_fields(fields, value, path, notes, loose=False):
             notes.add("missing_field", prefix + name, "this is required")
 
 
-def schema(*variants, about="", strict=True):
+def schema(*variants, about=""):
     """One flat JSON Schema for every way to send an object. Only what they all need is required."""
     seen = {}
     for fields in variants:
@@ -238,8 +239,8 @@ def schema(*variants, about="", strict=True):
                 ways.append(shape.schema)
     properties = {name: ways[0] if len(ways) == 1 else dict(anyOf=ways) for name, ways in seen.items()}
     always = [name for name in variants[0] if all(name in fields for fields in variants)]
-    return dict(dict(type="object", properties=properties, required=[n for n in always if not n.endswith("?")]),
-                **({"additionalProperties": False} if strict else {}), **({"description": about} if about else {}))
+    return dict(dict(type="object", properties=properties, required=[n for n in always if not n.endswith("?")],
+                     additionalProperties=False), **({"description": about} if about else {}))
 
 
 def record(fields, about="", then=None):
@@ -305,8 +306,12 @@ _PARTS = {
                   "sum": text("How the quantity was found."), "money": MONEY},
     "share_of_cost": {"name": text("What the percentage is for."), "fraction": span("The fraction.", "share"),
                       "of": listed(row_id(), "The pay items it is a share of.", empty=False)},
-    "waiting": {"paid_use": RIGHTS}, "delivered": {"paid_use": RIGHTS},
 }
+# The calculator reads its own fields, and says what is wrong in them.
+_OWN = Shape(lambda value, path, notes: None, dict(description="The calculator's own field."))
+for _kind in ("waiting", "delivered"):
+    _PARTS[_kind] = {"paid_use": RIGHTS, **{name + "?": _OWN for name in _RESOURCE_FIELDS[_kind]}}
+_PARTS["delivered"]["sensitivity_km?"] = _OWN
 
 
 def _optional(*variants):
@@ -326,18 +331,15 @@ def _part(shared):
 
     def check(value, path, notes):
         kind, money = value.get("kind"), value.get("money")
-        fields, loose = variants.get(kind if type(kind) is str else None, anywhere), kind in ("waiting", "delivered")
+        fields = variants.get(kind if type(kind) is str else None, anywhere)
         if isinstance(money, dict) and "book" in money:  # The book's cost already holds payroll.
             fields = {name: shape for name, shape in fields.items() if name != "burden_rate"}
-        check_fields(fields, value, path, notes, loose)
-        for name in ("zero_rate_reviewed", "same_cost_reviewed"):
-            if loose and name in value:
-                notes.add("unknown_field", f"{path}.{name}", "only the owner's yes marks this reviewed")
+        check_fields(fields, value, path, notes)
 
     about = "One part of the build-up. Its fields depend on kind."
     if not shared:
         about += " waiting and delivered take the calculator's own fields, plus paid_use."
-    return _typed(dict, "this must be an object", schema(*variants.values(), about=about, strict=shared), check)
+    return _typed(dict, "this must be an object", schema(*variants.values(), about=about), check)
 
 
 # Each command's fields. Where there is more than one way to call it, choose(inputs) says which applies.

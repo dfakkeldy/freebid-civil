@@ -58,15 +58,15 @@ A line's `basis` is the existing `record.basis` of its pay item, without any `pr
 
 **Dropping a row.** Our own quantity, a match and a shared cost can be dropped. Send `replace: true` and `dropped`, the reason, in place of every input but `kind` and `item`, or `shared`. `change` keeps the reason. A dropped quantity or match leaves the record, and its line goes stale. A dropped shared cost stays as a row holding only its ID, `words`, `spread_over` and reason, so that the owner is asked.
 
-**Writes that need the owner's answer.** Three do: a later or removed `closes_at`, a change that ends a client's price, and `new` money that would be refused with `book_has_rate`. Each gives a saved answer as its `source`. For `new` money that is the `source` inside `new`. The answer must name that very thing: the new time in `closes_at`, the price in `quotes`, or the row in `rows`. It works only while that thing is still as it was in `asked_version`, only as the latest answer that names it, and once for each thing it names. For a time or a price it must be read as `yes`. For a row it must be a `no`, such as "No, use 45", since a yes keeps the row as it is. Any other answer counts as none.
+**Writes that need the owner's answer.** Three do: a later or removed `closes_at`, a change that ends a client's price, and `new` money that would be refused with `book_has_rate`. Each gives a saved answer as its `source`. For `new` money that is the `source` inside `new`. The answer must name that very thing: the new time in `closes_at`, the price in `quotes`, or the row in `rows`. It works only while that thing is still as it was in `asked_version`, only as the latest answer that names it, and once for each thing it names. For a time or a price it must be read as `yes`. For a row it must be a `no`, such as "No, use 45", since a yes keeps the row as it is. While `own_answers` is `refuse`, the agent that saved the answer can't be the one that uses it. Any other answer counts as none.
 
 **Agreeing with a row.** `add_fact`, `add_quantity`, `propose_rate` and `propose_match` also take `agrees_with`, a row name of their own kind, in place of all their other inputs. `add_quantity` takes any `quantity` or `item` row that has a state. One without a state gets `unknown_row`. The agent's model must differ from the model that proposed the row. It saves an agreement bound to that row's fingerprint. On a fact it sets the `checker` instead, and turns the label `CLAIMED` into `VERIFIED`. Any other label stays, so two models sharing an assumption don't make it verified.
 
 **Repeats.** The same agent, job and `request_id` with the same inputs saves nothing and gets the first answer back with `repeated: true`. `base_version` is not compared, so a retry is safe after the job has moved. With other inputs it is refused. This is the review room's `save_key` rule.
 
-**Two agents at once.** The program locks the `heads` folder for the whole call, so calls run one after another, on other jobs too. A lock file would break the rule that a refusal saves nothing. The second finds that `base_version` is old and is refused with `version_moved`. `changed_rows` lists the names of the rows changed since. It looks, then sends again. A strict check on the whole job is chosen over a check on each row because it is less to build.
+**Two agents at once.** The program locks the `heads` folder for the whole call, so calls run one after another, on other jobs too. A lock file would break the rule that a refusal saves nothing. It reads the owner's file once it holds the lock, so a call that waited uses the settings as they are then. If `heads` has become another folder by then, the call gets `bad_owner_setting`. The second finds that `base_version` is old and is refused with `version_moved`. `changed_rows` lists the names of the rows changed since. It looks, then sends again. A strict check on the whole job is chosen over a check on each row because it is less to build.
 
-**The trusted head** is kept in the owner's `heads` folder, outside the job folder, with the lock. If a crash leaves exactly one valid later version that links to the head, the program takes it as the head. Anything else is refused with `head_mismatch`.
+**The trusted head** is kept in the owner's `heads` folder, outside the job folder, with the lock. `heads/JOB.json` holds the last `version`, at least 1, and its `digest`. Before a save the program adds `next`, the digest of the version it is about to save. Before a job's first version the file holds only `next`. The finished save replaces the file without `next`, and a save that fails puts the old file back. After a crash, one later version is taken as the head only if its digest is `next`. Anything else is refused with `head_mismatch`, and so is a job folder or head file that is a link.
 
 **Replies.** A write returns `{ok: true, command, job, version, digest, rows, warnings}`, where `rows` is a list of `{row, state}` for every row it added, changed, dropped or agreed with, and no others. `state` is the row's new state, as `price` would give it. It is `null` for a row that has none, such as a fact, for a row that left the record and for `seal`. A write that reopens a job doesn't list `seal`. `warnings`, here and in `change`, is the whole list that `price` would give for the new version. Before the first `form` item it holds only the program's own. Every refusal returns `{ok: false, command, reason, detail, version}` and saves nothing. `version_moved` has one more key, `changed_rows`. `reason` is the exact text in this file. `detail` is plain words. `version` is `null` up to and including `head_mismatch`, because the job hasn't been read yet. After that it is the current version, or `null` if this call would have made the job.
 
@@ -81,12 +81,12 @@ Only the first one found is given. A command's own refusals come next, in the or
 | `unknown_command` | There is no such command |
 | `unknown_field` | An input not listed here, such as `total` |
 | `missing_field` | A required input is left out |
-| `bad_value` | Inputs that are not one JSON object, an input of the wrong JSON type, a `null` not allowed in anything but a figure, a word not in its list of choices, an empty `of` or `spread_over`, or a list of names, rows or IDs that repeats one. A range may repeat a figure |
+| `bad_value` | Inputs that are not one JSON object, or that can't be read as JSON, such as lists and objects more than 100 deep, counting the outer object, or a number too large to hold. Also an input of the wrong JSON type, a `null` not allowed in anything but a figure, a word not in its list of choices, an empty `of` or `spread_over`, or a list of names, rows or IDs that repeats one. A range may repeat a figure |
 | `missing_text` | A text input that is not a figure is blank |
 | `bad_id` | A job name, row ID or `request_id` breaks its rule, or a source ID starts with `book-` or `answer-` before the program has made it |
 | `not_allowed` | The agent's level is too low |
 | `no_such_job` | There is no such job. `set_conditions` with `base_version` 0 makes one instead |
-| `head_mismatch` | The history does not end at the trusted head |
+| `head_mismatch` | The history does not end at the trusted head, or either is not what **The trusted head** allows |
 | `request_id_used` | Same `request_id`, other inputs. A true repeat is answered here |
 | `sealed` | This command writes and the job is sealed |
 | `version_moved` | This command writes and `base_version` is not the current version |
@@ -105,7 +105,7 @@ Only the first one found is given. A command's own refusals come next, in the or
 | `nothing_changed` | The replacement is the same as the row |
 
 ## The commands
-An input marked `?` may be left out. All others are required. `null` is a stated blank, allowed only where this file says so. The shared checks above don't look inside `shift`, `waiting` or `delivered`. The calculator checks those.
+An input marked `?` may be left out. All others are required. `null` is a stated blank, allowed only where this file says so. The shared checks above look only at the names of the fields of `waiting` and `delivered`, and not inside those fields or `shift`. The calculator checks the rest.
 
 ### `set_conditions`
 Inputs: `scope_revision`, `paid` (true or false), `pricing_date`, `closes_at` (when the tender closes, or `null` if it has no closing), `firm` (the client: the firm whose bid this is), `place`, `sector` (or `null`), `days` (range), `hours_per_day` (one figure), `markup` (range as a fraction, or `null`), `conditions` (a list of `{id, statement}`), `source`. Writes `settings` and `scope_revision`, as the whole set every time. With `base_version` 0 it makes the job. A `null` markup uses the calculator's 10 percent and its `default_markup_used` warning. Refuses: `closing_needs_answer`, when `closes_at` was set and this call makes it later or `null` without the owner's answer. Making it earlier needs no answer. Then `client_price_needs_answer`, as in `add_quote`, when a new `firm` or `pricing_date` would end a client's price.
@@ -264,7 +264,7 @@ Refuses, in order:
 - `impossible_date`: `said_on` is after today or before the day `asked_version` was made.
 - `not_asked`: a listed row is not in that version or has no state there, or `price` refuses that version, even when `rows` is empty. For `seal`, that version's `seal_question` is `null`. Or `quotes` names something that is not a usable client's price there.
 - `row_changed_since_asked`: the fingerprint of a listed row, or of a price in `quotes`, is different now. Or the answer gives a `closes_at`, and the job's own has changed since `asked_version`.
-- `own_proposal`: the agent proposed a listed row and `own_answers` is `refuse`.
+- `own_proposal`: `own_answers` is `refuse`, and the agent proposed a listed row, saved a price in `quotes`, or wrote the present `conditions` and the answer's `closes_at` is later than theirs or `null`.
 
 ### `seal`
 Only the common inputs. See **Sealing**.
@@ -294,7 +294,7 @@ An agent types the owner's answer, and no program can prove what was said. These
 
 - **The program writes the question.** Each `to_ask` entry has `question` text. It must hold the row name, the words, the dollars, each part with its rate and where that came from, and the row's state as shown above. The agent passes it on whole. The answer row stores the question for each row listed, made the same way from `asked_version`, then the old and new `closes_at` and each price in `quotes`, if given. That includes a row already answered, so an owner can change an answer.
 - **The words and the agent's reading are kept apart**, as `words` and `read_as`.
-- **The proposer can't save an answer** for its own row while `own_answers` is `refuse`.
+- **The proposer can't save an answer** for its own row while `own_answers` is `refuse`. That covers a client's price it saved, and a later or removed closing time when it wrote the present `conditions`.
 - **It points back and is always shown.** `where` leads to the original message. `price` lists every answer with its words, reading, date and who typed it. The daily thread starts by showing the answers saved since it last asked. A new answer corrects an old one, until the job is sealed.
 
 "No, use 45" is a `no`. An agent then proposes the new rate with that answer as its source, and it is asked again. A later screen can save the owner's own click as the same kind of row.
@@ -346,9 +346,10 @@ A yes to `seal` counts only while its question and the calculator's input stand 
 
 ## Running them
 - By hand: `python3 -m freebid.commands --as AGENT COMMAND`, with the inputs as JSON on standard input and the reply as JSON on standard output. It exits 0 when `ok` is true, 1 when not.
+- A fault in the program itself, by hand or by MCP, is the refusal `program_fault`. The error goes to standard error. It saves nothing, except that a disk error can strike just after the version is written. Sending the same `request_id` again is safe either way.
 - By MCP: `python3 -m freebid.mcp --as AGENT`, over standard input and output, with no new package.
 
-Both read one table of commands. The MCP server lists exactly those eleven tools, with the same names, inputs and replies. A refusal is the same reply, marked as a tool error. An unknown tool gets the protocol's own error, not `unknown_command`. It offers no resources or prompts and no other tool. One server is one agent, so a client can't choose who it is. The list is the same at every level, and `not_allowed` does the refusing. A test compares the list with the table.
+Both read one table of commands. The MCP server lists exactly those eleven tools, with the same names, inputs and replies. A refusal is the same reply, marked as a tool error. An unknown tool gets the protocol's own error, not `unknown_command`, and so does a line that can't be read as JSON. The server then goes on. It offers no resources or prompts and no other tool. One server is one agent, so a client can't choose who it is. The list is the same at every level, and `not_allowed` does the refusing. A test compares the list with the table.
 
 ## One job from empty to sealed
 Invented job `lantern-lane`, before tax. The owner's file has `estimator` (model-a, `propose`), `checker` (model-b, `propose`) and `daily` (model-b, raised by the owner to `seal`). `small_line` is `"0.00"`. The book gives `pipe-crew` at 90 per `h`, cleared for paid use, and has no `blue-pipe`, `flagger` or `site-hut`. Each `new` rate has `paid_use` `yes`. Every figure is shown. Other inputs, such as sources, are still required. Each write makes the version shown. The calculator's own `rate_rights_not_checked` shows from version 2, as the job is paid. Version 1 has no item, so it skips the calculator.

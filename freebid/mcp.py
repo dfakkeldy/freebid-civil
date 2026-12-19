@@ -125,7 +125,7 @@ def serve(server, lines, out):
             continue
         try:
             reply = server.answer(parse(line))
-        except (ValueError, RecursionError):
+        except ValueError:
             reply = dict(jsonrpc="2.0", error={"code": -32700, "message": "This line is not JSON."})
         if reply is not None:
             out.write(json.dumps(reply).encode("ascii") + b"\n")

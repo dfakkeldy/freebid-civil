@@ -14,6 +14,7 @@ import argparse
 import fcntl
 import json
 import os
+import re
 import sys
 from contextlib import contextmanager
 from copy import deepcopy
@@ -65,7 +66,7 @@ def _settings(path):
         owner["agents"] = {nonblank(name): _agent(row) for name, row in owner["agents"].items()}
         for versions in owner["reopen"].values():
             require(isinstance(versions, list) and all(type(v) is int for v in versions), "reopen")
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise Refusal("bad_owner_setting", f"The owner's settings can't be used: {exc}") from None
     return owner
 
@@ -81,49 +82,93 @@ def _agent(row):
 # The job on disk.
 
 @contextmanager
-def _locked(heads):
-    """Hold the heads folder itself, so that a refused call leaves not even a lock file behind."""
-    folder = os.open(heads, os.O_RDONLY)
+def _locked(path):
+    """Lock the heads folder itself, so that a refused call leaves not even a lock file behind.
+
+    Yield the owner's settings as they are once the lock is held."""
+    folder = os.open(_settings(path)["heads"], os.O_RDONLY)
     try:
         fcntl.flock(folder, fcntl.LOCK_EX)
-        yield
+        owner = _settings(path)
+        if not os.path.samestat(os.fstat(folder), os.stat(owner["heads"])):
+            raise Refusal("bad_owner_setting", "The heads folder changed while this call waited. Send it again.")
+        yield owner
     finally:
         os.close(folder)
 
 
+def _places(owner, job):
+    return Path(owner["jobs"]) / job, Path(owner["heads"]) / (job + ".json")
+
+
+def _head(path):
+    """Read a head file: the last version and its digest and, during a save, the next digest.
+
+    Before a job's first version it holds only the next digest."""
+    require(path.is_file(), "the trusted head is not a file")
+    head = decode(path.read_bytes())
+    require(isinstance(head, dict) and head.keys() in ({"version", "digest"}, {"version", "digest", "next"}, {"next"})
+            and all(re.fullmatch("[0-9a-f]{64}", head[key]) for key in head.keys() - {"version"})
+            and type(head.get("version", 1)) is int and head.get("version", 1) > 0, "the trusted head can't be read")
+    return head
+
+
 def _load(owner, job):
-    """Return the checked history. It may end one version past the trusted head, after a crash."""
-    folder, trusted = Path(owner["jobs"]) / job, Path(owner["heads"]) / (job + ".json")
+    """Return the checked history. After a crash it may end with the one version that the head file noted."""
+    folder, trusted = _places(owner, job)
     try:
-        head = decode(trusted.read_bytes()) if trusted.exists() else None
-        found = _read(folder) if folder.exists() or trusted.exists() else []
-        if not found and not trusted.exists():
+        require(not folder.is_symlink() and not trusted.is_symlink(), "the job or its trusted head is a link")
+        head = _head(trusted) if trusted.exists() else {}
+        known = head.get("version", 0)
+        found = _read(folder) if known or folder.exists() else []
+        if not found and not known:
             return []
-        require(head is None or isinstance(head, dict) and head.keys() == {"version", "digest"}
-                and type(head["version"]) is int, "the trusted head can't be read")
-        known = head["version"] if head else 0
-        require(found and len(found) - known in (0, 1), "the history does not end at the trusted head")
-        last = Head(len(found), found[-1]["digest"])
-        entries = history(folder, job, last)
-        require(not known or entries[known - 1]["digest"] == head["digest"], "the trusted head is not in the history")
+        last, ends = [head["digest"]] if known else [], [row["digest"] for row in found[max(known - 1, 0):]]
+        require(ends in (last, [*last, head.get("next")]), "the history does not end at the trusted head")
+        entries = history(folder, job, Head(len(found), ends[-1]))
         require(all(row["data"]["format"] == "draft-v2" for row in entries), "another kind of record is there")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise Refusal("head_mismatch", f"The history of {job} can't be trusted: {exc}") from None
     return entries
 
 
-def _trust(owner, job, head):
-    """Replace the trusted head whole, once the version itself is safely on disk."""
-    folder = os.open(Path(owner["jobs"]) / job, os.O_RDONLY)
+def _sync(folder):
+    """Make the names in a folder last through a power cut."""
+    opened = os.open(folder, os.O_RDONLY)
     try:
-        os.fsync(folder)
+        os.fsync(opened)
     finally:
-        os.close(folder)
-    with NamedTemporaryFile(dir=owner["heads"], prefix=".pending-", delete=False) as pending:
-        pending.write(canonical(head._asdict()) + b"\n")
+        os.close(opened)
+
+
+def _put(path, head):
+    """Replace a head file whole."""
+    with NamedTemporaryFile(dir=path.parent, prefix=".pending-", delete=False) as pending:
+        pending.write(canonical(head) + b"\n")
         pending.flush()
         os.fsync(pending.fileno())
-    os.replace(pending.name, Path(owner["heads"]) / (job + ".json"))
+    os.replace(pending.name, path)
+    _sync(path.parent)
+
+
+def _save(owner, job, entries, data):
+    """Note the digest of the next version in the head file, save that version, then trust it."""
+    folder, trusted = _places(owner, job)
+    before = _head(trusted) if trusted.exists() else None
+    head = {key: entries[-1][key] for key in ("version", "digest")} if entries else {}
+    version, previous = len(entries) + 1, head.get("digest")
+    _put(trusted, dict(head, next=digest(dict(job=job, version=version, previous=previous, data=data))))
+    try:
+        saved = save(folder, job, data, Head(**head) if head else None)
+    except Exception:
+        # The old head goes back, unless the version did reach the disk and needs its note.
+        if not (folder / f"{version:012d}.json").exists():
+            _put(trusted, before) if before else trusted.unlink()
+        raise
+    _sync(folder)
+    _sync(folder.parent)
+    _put(trusted, saved._asdict())
+    return saved
 
 
 # One call.
@@ -257,6 +302,8 @@ def _answered(call, source, kind, key):
     if not said or said[-1]["id"] != source["id"] or said[-1]["read_as"] != ("no" if kind == "row" else "yes"):
         return False
     answer = said[-1]
+    if answer["proposed_by"]["agent"] == call.agent and call.owner["own_answers"] == "refuse":
+        return False
     if kind == "closes_at":
         asked = call.entries[answer["asked_version"] - 1]["data"]["settings"]["closes_at"]
         fits = (moment(answer["closes_at"]) == moment(key)
@@ -387,7 +434,7 @@ def add_quote(call):
     if row.get("answers_for") is not None and row["status"] == "answered" and call.owner["book"]:
         try:
             found, _ = _ask(_open_book(call.owner["book"]), row["answers_for"], settings)
-        except (OSError, ValueError, TypeError, RecursionError):
+        except (OSError, ValueError, TypeError):
             found = None
         if found and _same_unit(found["unit"], row["unit"]):
             row.update(client=columns(row["range"]), book=decimal_text(found["unit_cost"]))
@@ -511,7 +558,7 @@ def _rate(call, name, item, part, wrong):
     if call.owner["book"]:
         try:
             book = _open_book(call.owner["book"])
-        except (OSError, ValueError, TypeError, RecursionError) as exc:
+        except (OSError, ValueError, TypeError) as exc:
             wrong.append(("book_faulty", f"The book won't load: {exc}"))
     elif not new:
         wrong.append(("no_book", "The owner's settings name no book."))
@@ -605,10 +652,12 @@ def save_answer(call):
         raise Refusal("impossible_date", "said_on is after today, or before the day asked_version was made.")
     marks, questions = _asked(call, asked)
     _unchanged(call, asked, marks)
-    mine = [name for name in given["rows"]
+    about = [*given["rows"], *("quote/" + key for key in given.get("quotes", [])),
+             *(["conditions"] if "closes_at" in given and _later(call.before, dict(settings=given)) else [])]
+    mine = [name for name in about
             if rows(call.before).get(name, {}).get("proposed_by", {}).get("agent") == call.agent]
     if mine and call.owner["own_answers"] == "refuse":
-        raise Refusal("own_proposal", f"{call.agent} proposed {mine[0]}, so another agent must save its answer.")
+        raise Refusal("own_proposal", f"{call.agent} wrote {mine[0]}, so another agent must save its answer.")
     key = f"answer-{len(call.data['answers']) + 1}"
     call.data["sources"].append(dict(id=key, kind="owner_answer", revision="1", text=given["words"],
                                      sha256=digest(given["words"].encode("utf-8"))))
@@ -842,17 +891,12 @@ def _write(call):
         call.data["change"] = dict(
             call.mine(), level=call.level, command=call.name, request_id=call.inputs["request_id"],
             request=_request(call), rows=touched, warnings=warnings)
-        head = Head(call.version, call.entries[-1]["digest"]) if call.entries else None
-        if head:
-            # After a crash the trusted head may be one version behind. It must not fall two behind.
-            _trust(call.owner, job, head)
-        head = save(Path(call.owner["jobs"]) / job, job, call.data, head)
+        head = _save(call.owner, job, call.entries, call.data)
     except Refusal:
         raise
     except ValueError as exc:
         raise Refusal(str(exc), f"The record or the calculator refuses this: {exc}.") from None
-    _trust(call.owner, job, head)
-    return _written(dict(version=head.version, digest=head.digest, data=call.data))
+    return _written(dict(head._asdict(), data=call.data))
 
 
 def _answer(call):
@@ -871,18 +915,21 @@ def run(agent, command, inputs, owner=None, clock=None):
     """Answer one call. owner is the path of the owner's file. clock is for tests and gives an aware time."""
     version = None
     try:
-        settings = _settings(owner)
-        if agent not in settings["agents"]:
-            raise Refusal("unknown_agent", f"{agent} is not in the owner's settings.")
-        if command not in COMMANDS:
-            raise Refusal("unknown_command", f"There is no command {command}. There are: {', '.join(COMMANDS)}.")
-        with _locked(settings["heads"]):
+        with _locked(owner) as settings:
+            if agent not in settings["agents"]:
+                raise Refusal("unknown_agent", f"{agent} is not in the owner's settings.")
+            if command not in COMMANDS:
+                raise Refusal("unknown_command", f"There is no command {command}. There are: {', '.join(COMMANDS)}.")
             call = Call(settings, agent, command, inputs, (clock or now)())
             _check_inputs(call)
             version = call.version or None
             return _answer(call)
     except Refusal as no:
         return dict(ok=False, command=command, reason=no.reason, detail=no.detail, version=version, **no.more)
+    except Exception as exc:  # The outer edge. No input may end the program or print a traceback.
+        print(f"freebid: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return dict(ok=False, command=command, reason="program_fault", version=version,
+                    detail="The program failed on this call. Send it again with the same request_id.")
 
 
 def parse(raw):
@@ -897,7 +944,7 @@ def main(argv=None):
     chosen = parser.parse_args(argv)
     try:
         inputs = parse(sys.stdin.buffer.read())
-    except (ValueError, RecursionError):
+    except ValueError:
         inputs = None
     reply = run(chosen.agent, chosen.command, inputs, os.environ.get("FREEBID_OWNER"))
     print(json.dumps(reply))

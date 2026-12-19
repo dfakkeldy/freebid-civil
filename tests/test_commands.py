@@ -1,5 +1,6 @@
 """The agent commands, on invented jobs. COMMANDS.md is the contract."""
 
+import io
 import json
 import os
 import subprocess
@@ -458,6 +459,28 @@ class Rates(Desk):
         self.settings(book=str(self.root / "gone.json"))
         self.refuse("book_faulty", **PIPE)
 
+    def test_fields_of_another_kind(self):
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")))
+        waits = dict(id="w", kind="waiting", paid_use="yes", events="2", minutes_each="30", terms_ref="plans", terms=dict(
+            free_minutes="10", charge="exact_minutes", block_minutes=None, rate_per_hour="90"))
+        given = dict(item="2", why="Waiting.", source=PLANS, no_shared_cost="None.")
+        for kind in ("waiting", "delivered"):
+            for extra in (dict(money=None), dict(money=dict(new=0)), dict(of=123), dict(total="9"),
+                          dict(zero_rate_reviewed=True)):
+                with self.subTest(kind=kind, extra=extra):
+                    self.no("unknown_field", "estimator", "propose_rate", **given, parts=[dict(waits, kind=kind, **extra)])
+        self.no("unknown_field", "estimator", "propose_rate", **given, parts=[dict(waits, sensitivity_km=["1"])])
+        for value in (None, 0, True, "x", [], {}, [0], [{}], {"a": 1}, dict(charge=[])):
+            for field in ("events", "terms", "terms_ref"):
+                with self.subTest(field=field, value=value):
+                    reply = self.call("estimator", "propose_rate", **given, parts=[dict(waits, **{field: value})],
+                                      base_version=2)
+                    self.assertNotEqual(reply.get("reason"), "program_fault")
+                    if reply["ok"]:  # A blank is held, not refused.
+                        self.job += "x"
+                        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")))
+        self.ok("estimator", "propose_rate", **given, parts=[waits])
+
     def test_share_of_share_either_way(self):
         self.start(*(("add_quantity", form(n, "Work", "1", "ls", True)) for n in "123"), ("propose_rate", SET_UP))
         self.refuse("share_of_share", item="2", why="A share.", source=PLANS,
@@ -608,6 +631,29 @@ class Answers(Desk):
         self.settings(own_answers="allow")
         self.ok("estimator", "save_answer", **ask)
 
+    def test_own_price_and_own_closing_time(self):
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")))
+        self.ok("daily", "add_quote", **CLIENT)
+        later, sooner = "2031-03-25T14:00:00-03:00", "2031-03-15T14:00:00-03:00"
+        asked = dict(ASKED, rows=[], asked_version=3)
+        self.no("own_proposal", "daily", "save_answer", **asked, quotes=["ours"])
+        self.ok("closer", "save_answer", **asked, quotes=["ours"])
+        gone = dict(CLIENT, status="left_out", source=dict(id="answer-1", page="m"), replace=True)
+        self.no("client_price_needs_answer", "closer", "add_quote", **gone)  # It saved the answer itself.
+        self.ok("closer", "save_answer", **asked, closes_at=later)
+        moved = dict(CONDITIONS, closes_at=later, source=dict(id="answer-2", page="m"))
+        self.no("closing_needs_answer", "closer", "set_conditions", **moved)
+        self.ok("daily", "set_conditions", **moved)
+        asked.update(asked_version=self.version())
+        for closes_at in (None, "2031-03-30T14:00:00-03:00"):
+            self.no("own_proposal", "daily", "save_answer", **asked, closes_at=closes_at)
+        self.ok("daily", "save_answer", **asked, closes_at=sooner)
+        self.ok("estimator", "add_quantity", **form("4", "Plant trees", "20", "each", included=False))
+        self.yes("item/4")  # An answer that says nothing of closing is not about the conditions.
+        asked.update(asked_version=self.version())
+        self.settings(own_answers="allow")
+        self.ok("daily", "save_answer", **asked, closes_at=None, quotes=["ours"])
+
     def test_the_latest_answer_decides_and_follows_the_row(self):
         self.one_item()
         state = lambda: next(r["state"] for r in self.ok("reader", "show")["rows"] if r["row"] == "rate/1")
@@ -731,36 +777,117 @@ class Disk(Desk):
     def head(self):
         return self.root / "heads" / (self.job + ".json")
 
-    def crash(self, **inputs):
-        """Save the version and stop before its trusted head is saved."""
-        real, calls = commands._trust, []
+    def stop(self, save, command, **inputs):
+        """Send a write whose save is this one, which never returns."""
+        with mock.patch.object(commands, "save", save), self.assertRaises(KeyboardInterrupt):
+            self.call("estimator", command, **inputs)
 
-        def stop(owner, job, head):
-            calls.append(head)
-            if head.version > self.kept:
-                raise KeyboardInterrupt
-            real(owner, job, head)
-        self.kept = self.version()
-        with mock.patch.object(commands, "_trust", stop), self.assertRaises(KeyboardInterrupt):
-            self.call("estimator", **inputs)
-        self.assertEqual(self.version(), self.kept + 1)
+    def crash(self, command, **inputs):
+        """Save the version and stop before its trusted head is saved."""
+        real, kept = commands.save, self.version()
+
+        def save(*given):
+            real(*given)
+            raise KeyboardInterrupt
+        self.stop(save, command, **inputs)
+        self.assertEqual(self.version(), kept + 1)
+
+    def forge(self, change):
+        """Write by hand a next version that links to the last one."""
+        last = json.loads(sorted((self.root / "jobs" / self.job).glob("*.json"))[-1].read_bytes())
+        row = dict(last, version=last["version"] + 1, previous=last["digest"], data=dict(last["data"], change=change))
+        del row["digest"]
+        row["digest"] = digest(row)
+        (self.root / "jobs" / self.job / f"{row['version']:012d}.json").write_bytes(canonical(row) + b"\n")
 
     def test_crash_before_the_head(self):
-        self.crash(command="set_conditions", request_id="first", base_version=0, **CONDITIONS)
-        self.assertFalse(self.head().exists())
+        self.crash("set_conditions", request_id="first", base_version=0, **CONDITIONS)
+        self.assertEqual(json.loads(self.head().read_bytes()).keys(), {"next"})
         self.assertTrue(self.ok("estimator", "set_conditions", request_id="first", base_version=0, **CONDITIONS)["repeated"])
         for number in (2, 3):  # A second crash in a row is safe too.
-            self.crash(command="add_fact", **dict(FACT, id=f"f{number}"))
+            self.crash("add_fact", **dict(FACT, id=f"f{number}"))
             self.assertEqual(self.ok("reader", "show")["version"], number)
         self.ok("estimator", "add_fact", **FACT)
-        self.assertEqual(json.loads(self.head().read_text())["version"], 4)
+        head = json.loads(self.head().read_bytes())
+        self.assertEqual((head["version"], head.keys()), (4, {"version", "digest"}))
+
+    def test_crash_before_the_version(self):
+        def stop(*_):
+            raise KeyboardInterrupt
+        self.stop(stop, "set_conditions", **CONDITIONS)
+        self.no("no_such_job", "reader", "show")
+        self.start()
+        self.stop(stop, "add_fact", **FACT)
+        self.assertEqual(self.ok("reader", "show")["version"], 1)
+        self.ok("estimator", "add_fact", **dict(FACT, id="another"))
+
+    def test_a_forged_later_version(self):
+        self.start()
+        self.forge(dict(agent="nobody"))
+        self.no("head_mismatch", "reader", "show")
+        (self.root / "jobs" / self.job / "000000000002.json").unlink()
+        self.crash("add_fact", **FACT)  # A noted version is taken, and one put in its place is not.
+        self.assertEqual(self.ok("reader", "show")["version"], 2)
+        (self.root / "jobs" / self.job / "000000000002.json").unlink()
+        self.forge(dict(agent="nobody"))
+        self.no("head_mismatch", "reader", "show")
+        self.head().unlink()
+        self.no("head_mismatch", "reader", "show")
+
+    def test_a_forged_first_version(self):
+        self.start()
+        self.head().unlink()
+        self.no("head_mismatch", "reader", "show")
+
+    def test_a_save_that_fails_leaves_the_head_as_it_was(self):
+        for fault, reason in ((ValueError("concurrent_save"), "concurrent_save"), (OSError("full"), "program_fault")):
+            with mock.patch.object(commands, "save", side_effect=fault), mock.patch("sys.stderr"):
+                self.no(reason, "estimator", "set_conditions", **CONDITIONS)
+        self.start()
+        with mock.patch.object(commands, "save", side_effect=OSError("full")), mock.patch("sys.stderr"):
+            self.no("program_fault", "estimator", "add_fact", **FACT)
+
+    def test_links(self):
+        self.start()
+        away = self.root / "away.json"
+        self.head().rename(away)
+        for target in (away, self.root / "gone"):
+            self.head().symlink_to(target)
+            self.no("head_mismatch", "reader", "show")
+            self.no("head_mismatch", "estimator", "add_fact", **FACT)
+            self.head().unlink()
+        away.rename(self.head())
+        self.assertEqual(self.ok("reader", "show")["version"], 1)
+        real = self.root / "jobs" / self.job
+        for name, target in (("linked", real), ("dangling", self.root / "gone")):
+            (self.root / "jobs" / name).symlink_to(target)
+            self.job = name
+            self.no("head_mismatch", "estimator", "set_conditions", **dict(CONDITIONS, base_version=0))
+        self.assertFalse((self.root / "gone").exists())
+
+    def test_settings_are_read_once_the_lock_is_held(self):
+        self.one_item()
+        self.settings(seal_with_unseen="any")
+        (self.root / "other").mkdir()
+        real = commands.fcntl.flock
+        for change, reason in ((dict(agents=dict(self.owner["agents"], closer=dict(model="model-c", level="read"))),
+                                "not_allowed"), (dict(heads=str(self.root / "other")), "bad_owner_setting")):
+            def wait(*given):
+                real(*given)
+                self.settings(**change)
+            with self.subTest(reason=reason), mock.patch.object(commands.fcntl, "flock", wait):
+                self.assertEqual(self.call("closer", "seal")["reason"], reason)
+                self.assertEqual(self.version(), 3)
 
     def test_untrusted_histories(self):
         self.start(("add_fact", FACT), ("add_fact", dict(FACT, id="two")))
         good, first = self.head().read_bytes(), self.root / "jobs" / self.job / "000000000001.json"
         entry = json.loads(first.read_text())
         old = canonical(dict(version=1, digest=entry["digest"])) + b"\n"
-        for head in (old, b"{", b"[]", canonical(dict(version=3, digest="0" * 64)), canonical(dict(version=4, digest="0"))):
+        mark = json.loads(good)["digest"]
+        for head in (old, b"{", b"[]", b"null", b"{}", b"[" * 100000, canonical(dict(version=0, digest=mark)),
+                     canonical(dict(version=3, digest="bad")), canonical(dict(version=True, digest=mark)),
+                     canonical(dict(version=3, digest=mark, next=None)), canonical(dict(next=mark)), canonical(dict(version=3, digest="0" * 64)), canonical(dict(version=4, digest="0"))):
             with self.subTest(head=head):
                 self.head().write_bytes(head)
                 self.assertIsNone(self.no("head_mismatch", "reader", "price")["version"])
@@ -785,6 +912,32 @@ class Disk(Desk):
             self.assertEqual(child.wait(), 0 if replies[-1]["ok"] else 1)
         self.assertEqual(sorted(reply.get("reason", "saved") for reply in replies), ["saved"] + ["version_moved"] * 5)
         self.assertEqual(self.ok("reader", "show")["version"], 2)
+
+    def line(self, raw, command="show"):
+        """Send raw bytes to the command line. It answers in JSON and never prints a traceback."""
+        done = subprocess.run([sys.executable, "-m", "freebid.commands", "--as", "reader", command], cwd=ROOT,
+                              env=dict(os.environ, FREEBID_OWNER=str(self.root / "owner.json")), input=raw,
+                              capture_output=True)
+        self.assertNotIn(b"Traceback", done.stderr)
+        self.assertEqual(done.returncode, 1)
+        return json.loads(done.stdout)["reason"]
+
+    def test_json_that_cannot_be_read(self):
+        for raw in (b'{"job":1e99999999999999999999999}', b'{"job":' + b"9" * 5000 + b"}", b"\xff", b"", b"{",
+                    *(b'{"job":"J","a":' + b"[" * deep + b"]" * deep + b"}" for deep in (100, 995, 100000)), b'{"job":"J","a":' + b"[" * 100 + b"1" + b"]" * 100 + b"}"):
+            with self.subTest(raw=raw[:40]):
+                self.assertEqual(self.line(raw), "bad_value")
+        for inside in (b"", b"1"):  # The outer object and 99 lists are 100 deep.
+            self.assertEqual(self.line(b'{"job":"J","a":' + b"[" * 99 + inside + b"]" * 99 + b"}"), "unknown_field")
+
+    def test_a_fault_in_the_program_is_a_refusal(self):
+        self.start()
+        said = io.StringIO()
+        with mock.patch.object(commands, "_load", side_effect=AttributeError("no such thing")), \
+                mock.patch("sys.stderr", said):
+            self.no("program_fault", "estimator", "add_fact", **FACT)
+        self.assertIn("AttributeError: no such thing", said.getvalue())
+        self.assertNotIn("Traceback", said.getvalue())
 
     def test_command_line_without_settings_or_json(self):
         env = {key: value for key, value in os.environ.items() if key != "FREEBID_OWNER"}
@@ -845,6 +998,19 @@ class Mcp(Desk):
         self.assertEqual([row["error"]["code"] for row in replies],
                          [-32700, -32600, -32600, -32602, -32022, -32602, -32601, -32602])
         self.assertEqual(replies[4]["error"]["data"], {"supported": ["2026-07-28"], "requested": "1900-01-01"})
+
+    def test_a_line_it_cannot_read_does_not_end_the_server(self):
+        bad = (b'{"jsonrpc":"2.0","id":1,"method":"x","params":1e99999999999999999999999}', b"[" * 100000,
+               b'{"a":' + b"[" * 995 + b"]" * 995 + b"}", b"\xff")
+        *faults, last = self.talk(*bad, self.ask(2, "tools/list"))
+        self.assertEqual([row["error"]["code"] for row in faults], [-32700] * 4)
+        self.assertEqual(last["id"], 2)
+
+    def test_a_fault_in_the_program_is_a_tool_error(self):
+        server = mcp.Server("estimator", str(self.root / "owner.json"))
+        with mock.patch.object(commands, "_load", side_effect=KeyError("gone")), mock.patch("sys.stderr"):
+            result = server.answer(self.ask(1, "tools/call", name="price", arguments=dict(job="j")))["result"]
+        self.assertEqual((result["isError"], result["structuredContent"]["reason"]), (True, "program_fault"))
 
     def test_an_older_client(self):
         hello = dict(jsonrpc="2.0", id=0, method="initialize", params=dict(

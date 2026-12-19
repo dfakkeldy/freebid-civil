@@ -86,8 +86,10 @@ class Story:
             saved = [json.loads(path.read_bytes()) for path in sorted((self.root / "jobs" / job).glob("*.json"))]
             if len(saved) < BEHIND[setup]:
                 raise ValueError(f"{setup} needs more versions than the job has")
-            known = saved[:-BEHIND[setup]]  # With none left, the crash came before the job's first head.
-            bad = json.dumps({key: known[-1][key] for key in ("version", "digest")}).encode() if known else None
+            known, late = saved[:-BEHIND[setup]], saved[-BEHIND[setup]]
+            # The head as a crash leaves it: the last version it knew, if any, and the digest it noted.
+            bad = json.dumps(dict({key: known[-1][key] for key in ("version", "digest")} if known else {},
+                                  next=late["digest"])).encode()
         self.place(head, bad)
 
         def undo():
