@@ -3,9 +3,18 @@
 Each run measures the job on its own. A row agrees only when every run measured
 the item in the same unit and the lowest and highest quantities are within the
 tolerance. For keys ending in /open, only presence is compared and a person
-reads the runs' words. Such a row is "open_present" and, like any row a person
-must read, it keeps the job from passing. A number copied from the buyer's
+reads the runs' words. Such a row is "open_present" and keeps the job from
+passing until that person omits it with a reason. A number copied from the buyer's
 printed list is never a measurement.
+
+Any other row that every run marks "unresolved", in one unit, is agreement that the
+documents don't give the number. It is listed in "for_a_person", who settles it
+once, and it doesn't fail the job. Its row's "runs" shows each run's subtotal,
+words and sum (when given), and subtotals are never compared. A reference can fail
+it: if the reference does not call the row unresolved too, all the runs missed its
+number. A job with rows fails if none of them agrees on a number. Where no run
+measured the row but not every run says "unresolved", the row is "printed_only" or
+"unmeasured_all", and fails.
 
 Omitting a key, with a reason, drops it from the rows. An omitted key ending in
 /open is still checked for presence: a run that lacks it is listed in
@@ -30,12 +39,17 @@ RUN_FIELDS = ("job", "run", "item_list", "items", "coverage", "open")
 ITEM_FIELDS = ("item", "words", "unit", "quantity", "kind", "sheet", "sum")
 ITEM_LISTS = ("printed", "standard")
 KINDS = ("drawing", "measured", "unresolved")
-OPEN = ("unresolved_all", "printed_only", "open_present")
+OPEN = ("unresolved_all", "unmeasured_all", "printed_only", "open_present")
 
 
 def _text(value):
     _require(isinstance(value, str), "bad_choice")
     return value
+
+
+def _key(value):
+    """An item's key. A space or an invisible character beside it would hide its omit or its /open suffix."""
+    _require(_filled(value) and value == value.strip() and value.isprintable(), "bad_choice")
 
 
 def _quantity(value):
@@ -64,9 +78,8 @@ def _check_run(run):
     for note in run["open"]:
         _text(note)
     for entry in run["items"]:
-        _require(_filled(entry["item"]) and _filled(entry["unit"]), "bad_choice")
-        # A key with spaces around it would not match its omit or its /open suffix.
-        _require(entry["item"] == entry["item"].strip(), "bad_choice")
+        _key(entry["item"])
+        _require(_filled(entry["unit"]), "bad_choice")
         for name in ("words", "sheet", "sum"):
             _text(entry[name])
         # A person reads the words of an open or omitted row, so they can't be blank.
@@ -86,8 +99,12 @@ def _check_reference(reference):
     for key, entry in reference.items():
         _require(isinstance(entry, dict) and "quantity" in entry and "unit" in entry,
                  "missing_field")
-        _require(_filled(key) and _filled(entry["unit"]), "bad_choice")
-        _quantity(entry["quantity"])
+        kind = entry.get("kind", "measured")
+        _key(key)
+        _require(_filled(entry["unit"]) and kind in KINDS, "bad_choice")
+        # Only a row the reference calls unresolved may lack a number; a number there is a subtotal.
+        _require(entry["quantity"] is not None or kind == "unresolved", "missing_field")
+        _optional_quantity(entry["quantity"])
 
 
 def _unmeasured(entry):
@@ -118,6 +135,12 @@ def _open_detail(entries, names):
     return runs
 
 
+def _subtotals(entries, names):
+    """What each run could measure of a row that all of them mark unresolved, for the person who settles it."""
+    detail = _open_detail(entries, names)
+    return {name: {"quantity": entry["quantity"], **detail[name]} for name, entry in zip(names, entries)}
+
+
 def _row(key, entries, names, tolerance):
     units = sorted({entry["unit"] for entry in entries})
     row = {"item": key, "units": units, "printed": _printed(entries)}
@@ -133,8 +156,11 @@ def _row(key, entries, names, tolerance):
         row["status"] = "unit_differs"
     elif len(entries) < len(names):
         row["status"] = "missing"
+    elif all(entry["kind"] == "unresolved" for entry in entries):
+        row["status"] = "unresolved_all"
+        row["runs"] = _subtotals(entries, names)
     elif all(unmeasured):
-        row["status"] = "printed_only" if row["printed"] is not None else "unresolved_all"
+        row["status"] = "printed_only" if row["printed"] is not None else "unmeasured_all"
     elif any(unmeasured):
         row["status"] = "unresolved_some"
     else:
@@ -151,11 +177,16 @@ def _row(key, entries, names, tolerance):
     return row
 
 
-def _against_reference(entries, wanted, tolerance):
+def _against_reference(status, entries, wanted, tolerance):
     if wanted is None:
         return {"status": "no_reference", "worst_difference": None}
     if any(entry["unit"] != wanted["unit"] for entry in entries):
         return {"status": "unit_differs", "worst_difference": None}
+    known = wanted.get("kind") != "unresolved"
+    if status == "unresolved_all":
+        return {"status": "key_has_number" if known else "agree", "worst_difference": None}
+    if not known:
+        return {"status": "key_unresolved", "worst_difference": None}
     worst = None
     for entry in entries:
         result = agree(entry["quantity"], wanted["quantity"], tolerance)
@@ -178,7 +209,7 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
         omit = {}
     _require(isinstance(omit, dict), "missing_field")
     for key, reason in omit.items():
-        _require(_filled(key) and key == key.strip(), "bad_choice")
+        _key(key)
         _require(_filled(reason), "missing_reason")
     if reference is not None:
         _check_reference(reference)
@@ -198,15 +229,18 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
             continue
         entries = [items[key] for items in by_run if key in items]
         row = _row(key, entries, names, tolerance)
-        if reference is not None and row["status"] in ("agree", "differs"):
-            row["reference"] = _against_reference(entries, reference.get(key), tolerance)
+        if reference is not None and row["status"] in ("agree", "differs", "unresolved_all"):
+            row["reference"] = _against_reference(row["status"], entries, reference.get(key), tolerance)
         rows.append(row)
 
     states = [coverage(run["coverage"]) for run in runs]
     covered = {item: [state[item] for state in states] for item in states[0]}
     passed = seen["same"] and all(
-        row["status"] == "agree"
+        row["status"] in ("agree", "unresolved_all")
         and (reference is None or row["reference"]["status"] == "agree") for row in rows)
+    # Runs that measured nothing have not shown that they agree.
+    if rows and not any(row["status"] == "agree" for row in rows):
+        passed = False
     return {
         "pass": passed,
         "same": seen["same"],
@@ -214,6 +248,7 @@ def score(runs, omit=None, reference=None, tolerance="0.02"):
         "rows": rows,
         "coverage": covered,
         "open_rows": sum(row["status"] in OPEN for row in rows),
+        "for_a_person": [row["item"] for row in rows if row["status"] == "unresolved_all"],
         "omitted": dict(sorted(omit.items())),
         "omitted_absent": sorted(dropped - everywhere),
         # Shown only when every run has the key; missing_by_run lists the others.
@@ -237,14 +272,26 @@ def _load(path):
         return json.load(handle, object_pairs_hook=_unique)
 
 
+class _Once(argparse.Action):
+    """An option given twice would let the second file hide the first."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if self.dest in getattr(namespace, "given", ()):
+            parser.error(f"{option_string} given twice")
+        namespace.given = {*getattr(namespace, "given", ()), self.dest}
+        setattr(namespace, self.dest, values)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m freebid.score",
                                      description="Score separate measuring runs of one job.")
     parser.add_argument("runs", nargs="+", metavar="RUN.json")
-    parser.add_argument("--omit", metavar="FILE", help="JSON object mapping each omitted item to a reason")
-    parser.add_argument("--reference", metavar="FILE",
-                        help='JSON object {item: {"quantity": text, "unit": text}}')
-    parser.add_argument("--tolerance", default="0.02")
+    parser.add_argument("--omit", action=_Once, metavar="FILE", help="JSON object mapping each omitted item to a reason")
+    parser.add_argument("--reference", action=_Once, metavar="FILE",
+                        help='JSON object {item: {"quantity": text, "unit": text}}; '
+                             'where the documents do not settle the number, "kind": "unresolved", '
+                             'with "quantity" null or a subtotal that is never compared')
+    parser.add_argument("--tolerance", action=_Once, default="0.02")
     args = parser.parse_args(argv)
     try:
         runs = [_load(path) for path in args.runs]

@@ -808,9 +808,8 @@ class BackfillAndHaul(unittest.TestCase):
         runs = example_runs(self)
         for run, row in zip(runs, rows):
             run["items"].append(row)
-        result = score(runs)
-        self.assertTrue(result["same"])
-        self.assertFalse(result["pass"])
+        result = score(runs)  # subtotals are never compared
+        self.assertEqual((result["same"], result["pass"], result["for_a_person"]), (True, True, ["item_5/fill"]))
 
     def test_haul_worked_lines(self):
         zone, layers, old, a, b, c, bank, same, factor, loose = find(
@@ -1784,7 +1783,8 @@ class NamesInTheDocuments(unittest.TestCase):
         for run in runs:
             run["items"].append(dict(row))
         result = score(runs)
-        self.assertEqual((kind, result["same"], result["pass"]), ("unresolved", True, False))
+        self.assertEqual((kind, result["same"], result["for_a_person"]), ("unresolved", True, [row["item"]]))
+        self.assertTrue(result["pass"])
         runs[1]["items"].pop()
         self.assertFalse(score(runs)["same"])  # left out
         runs[1]["items"].append(dict(row, kind="drawing", quantity="0", sum="0"))
