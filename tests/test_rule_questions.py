@@ -1324,7 +1324,7 @@ class NineMoreChoices(unittest.TestCase):
     SENTENCES = (
         (PARTS, "Old concrete that stays keeps its space: what lies inside a new member's drawn size "
                 "comes off by the 0.05 m3 limit above."),
-        (PARTS, "New cast-in-place concrete that only thickens, lengthens or encases an old concrete member takes "
+        (PARTS, "New cast-in-place concrete that only thickens, lengthens or encases an old cast-in-place member takes "
                 "the code for that kind of member, and any upright member that is not a wall "
                 "counts as a column."),
         (PARTS, "Any other takes the code of the member it is drawn as, even where it sits in an old one. "
@@ -1396,7 +1396,7 @@ class BarsInHoles(unittest.TestCase):
     """
 
     def setUp(self):
-        self.stock = D(find(self, r"Otherwise P is the length of the piece in a hole: the one given, printed or worked only from "
+        self.stock = D(find(self, r"each piece is a run of its own\. P is the length of the piece in a hole: the one given, printed or worked only from "
                             r"printed figures, such as embedment \+ projection, or else a full stock bar, " + NUM + r" m\. An "
                             r"embedment alone does not give it\.", PARTS))
         steps = numbered(PARTS, "- **A bar run with a drilled hole on it.**")
@@ -1553,6 +1553,14 @@ class BarsInHoles(unittest.TestCase):
                 self.assertEqual(self.by_rule(run, D(lap), holes), (count, D(weighed)))
                 self.check(run, D(lap), holes)
 
+    def test_a_drawn_coupler_splits_the_run(self):
+        """A coupler 0.5 m from a drilled end, then 24.5 m with no lap drawn: two runs, worked one by one."""
+        dowel, size = (D(0), D("0.5"), "near", None), D("0.3")
+        for holes, count, weighed in (([], 1, "26.5"), ([(D("24.5") - size, D("24.5"), "far", None)], 2, "14.5")):
+            with self.subTest(holes=holes):
+                pieces = [self.by_rule(D("0.5"), D(1), [dowel]), self.by_rule(D("24.5"), D(1), holes)]
+                self.assertEqual(tuple(map(sum, zip(*pieces))), (count, D(weighed)))
+
     def test_a_hole_longer_than_its_piece(self):
         deep, plain = (D(0), D("12.5"), "near", None), (D("29.7"), D(30), "far", None)
         for holes in ([deep], [deep, plain], [(D(0), D(1), "near", D("0.9"))], [(D(8), D(9), "through", D("0.9"))]):
@@ -1637,7 +1645,7 @@ class ConcreteRoundOtherThings(unittest.TestCase):
         return "concrete_frame"
 
     def test_three_exceptions_in_order(self):
-        exceptions = numbered(PARTS, "- **New concrete in, on or round a thing that is not concrete**")
+        exceptions = numbered(PARTS, "- **New concrete in, on or round a thing that is not cast-in-place concrete**")
         self.assertEqual([place(self, exceptions, words) for words in (
             "*Inside a bearing pile's shell*, between its cut-off level and its toe", "*Part of a thing counted by `each`*",
             "*A holding block with no size at all*")], [0, 1, 2])
@@ -1862,7 +1870,8 @@ class DecidingSentences(unittest.TestCase):
         (PARTS, "A piece that 13.3 tells apart, by place, as old and new or by stage, counts by itself. A piece that the "
                 "documents neither say nor draw is fixed to another is not joined."),
         # Concrete round other things
-        (PARTS, "a thing that is not concrete**, new or old, such as a pile, pipe, post or steel beam, is measured by itself, "
+        (PARTS, "a thing that is not cast-in-place concrete**, new or old, such as a pile, pipe, post or steel beam, precast ones "
+                "included, is measured by itself, "
                 "by volume, under a concrete code. A new thing keeps its own code and quantity, and "
                 "what lies inside the concrete comes off by the 0.05 m3 limit above. The order for counting pieces does not "
                 "change this. Grout and mortar are not concrete here."),
@@ -1885,11 +1894,11 @@ class DecidingSentences(unittest.TestCase):
         (PARTS, "Where a size varies, use its average. One continuous body of it is one member, however many things are "
                 "inside. If rule 2A does not give a size the plate tests need, the code is `concrete_frame` and the volume is "
                 "unresolved."),
-        (PARTS, "none against earth, existing concrete, or any thing that is not concrete, such as a pile or steel decking."),
+        (PARTS, "none against earth, existing concrete, or any thing not cast in place, such as a pile or steel decking."),
         # Bars with a drilled-in piece
         (PARTS, "L is the whole run, end to end. At an end in a hole it goes to the bottom of the bar there, with no cover "
                 "taken off. Drilled-in pieces are counted in `anchors_dowels` and the rest is weighed in `reinforcing`. Where "
-                "laps or couplers are drawn or scheduled on it, use the pieces as drawn, and add no laps."),
+                "laps or couplers are drawn or scheduled on it, they split it into the pieces drawn, laps included, and each piece is a run of its own."),
         (PARTS, "Rule 2A gives the embedment, scaling included. If nothing gives it, work L without it. The count stands, and "
                 "the weight is unresolved only if that leaves some to weigh."),
         (PARTS, "goes under its own code, at its full length, its lap included."),
@@ -1933,7 +1942,7 @@ class DecidingSentences(unittest.TestCase):
                 ("concrete_frame", "runs on into it, unless that part stays in a repair (rule 13.5)."),
                 ("concrete_footing", "Concrete in, on or round any other thing, new or old, is measured by itself, with three "
                                      "exceptions, and its own name or shape picks the code (rule 13.5)."),
-                ("formwork", "Faces cast against earth, existing concrete or any thing that is not concrete get none."),
+                ("formwork", "Faces cast against earth, existing concrete or any thing not cast in place get none."),
                 ("reinforcing", "On a run with a drilled hole, the drilled-in pieces are counted in anchors_dowels, not weighed, and "
                                 "come off before any laps are worked (rule 13.5)."),
                 ("anchors_dowels", "and so is the rest of a run beyond its drilled-in piece (rule 13.5)."),

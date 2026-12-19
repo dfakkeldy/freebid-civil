@@ -1397,8 +1397,8 @@ These points give the detail:
 - **Concrete that meets concrete** is counted once. Old concrete that stays
   keeps its space: what lies inside a new member's drawn size comes off by the
   0.05 m3 limit above. New cast-in-place concrete that only thickens, lengthens
-  or encases an old concrete member takes the code for that kind of member, and
-  any upright member that is not a wall counts as a column. Any other takes the
+  or encases an old cast-in-place member takes the code for that kind of member,
+  and any upright member that is not a wall counts as a column. Any other takes the
   code of the member it is drawn as, even where it sits in an old one. Where
   new members meet, the space goes in this order:
   1. a footing keeps its full drawn size, and everything else stops at it;
@@ -1418,10 +1418,11 @@ These points give the detail:
   Worked line (made up): a slab 0.25 m thick meets a wall 0.30 m thick and 10 m
   long that carries on above it. The 0.25 × 0.30 × 10 = 0.7500 m3 they share is
   `concrete_slab`.
-- **New concrete in, on or round a thing that is not concrete**, new or old,
-  such as a pile, pipe, post or steel beam, is measured by itself, by volume,
-  under a concrete code. A new thing keeps its own code and quantity, and what
-  lies inside the concrete comes off by the 0.05 m3 limit above. The order for
+- **New concrete in, on or round a thing that is not cast-in-place concrete**,
+  new or old, such as a pile, pipe, post or steel beam, precast ones included,
+  is measured by itself, by volume, under a concrete code. A new thing keeps
+  its own code and quantity, and what lies inside the concrete comes off by the
+  0.05 m3 limit above. The order for
   counting pieces does not change this. Grout and mortar are not concrete here.
   FreeBid choice: a volume stays in sight, not hidden in a count or a weight.
   There are three exceptions and no others, and each holds only where the other
@@ -1481,7 +1482,7 @@ These points give the detail:
   and `fill` takes only what is left.
 - **Formwork**: contact area of faces that need forming, including top faces
   steeper than 15 degrees; deduct openings over 1 m2; none against earth,
-  existing concrete, or any thing that is not concrete, such as a pile or
+  existing concrete, or any thing not cast in place, such as a pile or
   steel decking. FreeBid choice: fixed thresholds, so the same faces are
   counted.
 - **Counting bars at a spacing.** Use the count for pieces at a spacing, for
@@ -1542,10 +1543,11 @@ These points give the detail:
   an end in a hole it goes to the bottom of the bar there, with no cover taken
   off. Drilled-in pieces are counted in `anchors_dowels` and the rest is
   weighed in `reinforcing`. Where laps or couplers are drawn or scheduled on
-  it, use the pieces as drawn, and add no laps. Otherwise P is the length of
-  the piece in a hole: the one given, printed or worked only from printed
-  figures, such as embedment + projection, or else a full stock bar, 12 m. An
-  embedment alone does not give it. Work the run by these steps:
+  it, they split it into the pieces drawn, laps included, and each piece is a
+  run of its own. P is the length of the piece in a hole: the one given,
+  printed or worked only from printed figures, such as embedment + projection,
+  or else a full stock bar, 12 m. An embedment alone does not give it. Work
+  each run by these steps:
   1. Pick one hole: first those with a given piece length, the longer piece
      first; then a drilled end; then the hole whose middle is nearest to an end
      of the run. If two are equal, take the left one on the drawing, or the
