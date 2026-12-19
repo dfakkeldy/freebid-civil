@@ -5595,7 +5595,7 @@
         "r7",
         "13.5"
       ],
-      "facts": "Printed form has one lump-sum line item_1 ('Temporary access ramp'). Drawing C-5 requires placing a temporary compacted common-fill ramp 20.0 m long, 5.0 m wide and 1.50 m high on top of existing ground for crane access, and digging away and removing the temporary ramp at the end of the job.",
+      "facts": "Printed form has one lump-sum line item_1 ('Temporary access ramp'). Drawing C-5 requires placing a temporary compacted common-fill ramp 20.0 m long, 5.0 m wide and an average of 1.50 m high on top of existing ground for crane access, and digging away and removing the temporary ramp at the end of the job.",
       "ask": "Give the fill, excavation_bulk and surplus_haul part rows for item_1, if any (row key, quantity, unit, kind).",
       "expect": {
         "item_1/fill": {
@@ -10870,7 +10870,7 @@
       "id": "t4-c",
       "question": "t4",
       "rulings": ["4a.1", "4a.2"],
-      "facts": "Printed form has one lump-sum line item_1 ('Wharf temporary works'). Drawing C-22 draws a temporary compacted gravel haul ramp (14.0 m long, 4.0 m wide, 0.75 m high, removed at completion) and carries the note: 'Set 6 temporary standalone precast concrete barriers along the East Wharf Apron shown on C-22 and remove them at completion.'",
+      "facts": "Printed form has one lump-sum line item_1 ('Wharf temporary works'). Drawing C-22 draws a temporary compacted gravel haul ramp (14.0 m long, 4.0 m wide, average height 0.75 m, removed at completion) and carries the note: 'Set 6 temporary standalone precast concrete barriers along the East Wharf Apron shown on C-22 and remove them at completion.'",
       "ask": "Give the granular and installed_unit part rows for item_1, if any (row key, quantity, unit, kind).",
       "expect": {
         "item_1/granular": {"quantity": "42.0000", "unit": "m3", "kind": "drawing"},

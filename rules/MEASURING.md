@@ -1332,11 +1332,11 @@ These points give the detail:
   documents give.
 - **How finely to count (`each`).** Only for things counted by `each`. A piece
   with its own line on the form is counted on that line. A fence or rail run
-  between two ends is one thing (new metal rails are weighed, below), and so is
-  a gate, single or double, with its posts. A fence run ends at a gate post, so
-  a gate splits a fence into two runs. A run also ends at a drawn gap or where
-  its named type changes, but not at a bend, step or splice. For every other
-  piece use the first of these that fits:
+  between two ends is one thing (new steel or aluminium rails are weighed,
+  below), and so is a gate, single or double, with its posts. A fence run ends
+  at a gate post, so a gate splits a fence into two runs. A run also ends at a
+  drawn gap or where its named type changes, but not at a bend, step or splice.
+  For every other piece use the first of these that fits:
   1. **An accessory** of a thing this job puts in or takes out is part of that
      thing, and is never counted alone, even with its own name, tag or schedule
      row. An old manhole that stays, or a chamber cast in place, is no such
@@ -1554,16 +1554,17 @@ These points give the detail:
   2A does not give a size the plate tests need, the code is `concrete_frame`
   and the volume is unresolved. For step 2, concrete over the head of any one
   pile, however thin, brings in the whole body. Any view or words that show it
-  will do, even a view not to scale, but printed levels come before a view. A
-  pile shown carrying on above the concrete is in it for the concrete's own
-  depth there. If the length inside cannot be found, the volume is `null` and
-  unresolved, unless no level the documents allow puts over 0.05 m3 of the pile
-  in the concrete. Then nothing comes off. A range for how far the pile goes in
-  gives the level, at its smaller end (rule 2A): work the volume, and take off
-  each pile's space only if it is over 0.05 m3. Worked line (made up): one body
-  with no name, 0.25 m thick, 1.3 m high and 5.0 m long, is cast round six
-  upright vent pipes that run on above and below it, clear of the ground. 4 ×
-  0.25 = 1.00 m, and 1.3 and 5.0 are both over it, so it is `concrete_wall`.
+  will do, even a view not to scale, but printed levels come before a view. If
+  nothing shows concrete over a head, step 2 does not fit. A pile shown
+  carrying on above the concrete is in it for the concrete's own depth there.
+  If the length inside cannot be found, the volume is `null` and unresolved,
+  unless no level the documents allow puts over 0.05 m3 of the pile in the
+  concrete. Then nothing comes off. A range for how far the pile goes in gives
+  the level, at its smaller end (rule 2A): work the volume, and take off each
+  pile's space only if it is over 0.05 m3. Worked line (made up): one body with
+  no name, 0.25 m thick, 1.3 m high and 5.0 m long, is cast round six upright
+  vent pipes that run on above and below it, clear of the ground. 4 × 0.25 =
+  1.00 m, and 1.3 and 5.0 are both over it, so it is `concrete_wall`.
 - **Loose materials by volume** (`granular`, `riprap`, `fill`) give up the
   space of every solid thing in them over 0.05 m3. A pipe always comes out of
   its own pipe zone, whatever its size. Each drawn layer keeps its own lines,
@@ -1721,9 +1722,10 @@ These points give the detail:
   piece is counted whole, whatever it is made of. Of a weighed one, weigh only
   the steel and aluminium. Its other parts have no row if they only lie on or
   against the metal, such as a nosing, cap, gasket or pad. Parts that span or
-  fill the space between the metal, such as treads, grating, glass or a deck
-  slab, go under their own code, or in `open`. FreeBid choice: steel is bought
-  by the tonne from a fabricator, or by the piece from a catalogue.
+  fill the space between the metal, such as treads, grating, infill panels,
+  glass or a deck slab, go under their own code, or in `open`. FreeBid choice:
+  steel is bought by the tonne from a fabricator, or by the piece from a
+  catalogue.
 - **Steel and aluminium**: kg = section mass per metre × length as drawn, plus
   plates at area × thickness × density; t = kg ÷ 1000. Steel section masses
   from the [CISC Handbook of Steel Construction][cisc] (cited by title only)
