@@ -210,7 +210,7 @@ Inputs: `version?` (the current one if left out), `with_input?` (true or false; 
 Returns `{ok, job, version, sealed, seals, closes_at, lines, shared_costs, excluded, totals, seen, held, warnings, buyer_form, signoffs, answers, to_ask, seal_question, blocks_seal}`. Calculator figures keep their names. The program's own lists hold these keys:
 
 - `held`: `{row, part, reason}`. `part` is `null` unless one part is the cause. The row is `rate/ID` for a line, `shared/ID` for a shared cost, `item/ID` for a buyer's sum and `conditions` for the whole job.
-- `warnings`: the calculator's own as they are, then the program's as `{reason, row, part}`: `sector_unconfirmed`, `rate_rights_unknown`, `mostly_typed` (`part` is `null`), `client_price_age` (with `days`) and `book_differs` (row `quote/ID`, `part` `null`, with `client` and `book`, for each client's price that counts).
+- `warnings`: the calculator's own as they are, then the program's as `{reason, row, part}`: `sector_unconfirmed`, `rate_rights_unknown`, `mostly_typed` (`part` is `null`), `client_price_age` (with `days`) and `book_differs` (row `quote/ID`, `part` `null`, with `client` and `book`, for each client's price that counts). A withheld row is not in use, so it gets none of `sector_unconfirmed`, `rate_rights_unknown`, `mostly_typed` or `client_price_age`.
 - `answers`: `{id, rows, words, read_as, said_on, where, agent, at}`.
 - `sealed`: true for a sealed version. `seals`: every seal of the job, oldest first, as `{number, version, sealed_at, form_total}`.
 - `to_ask`: `{row, state, dollars, question}`.
@@ -247,13 +247,13 @@ Refuses: `unknown_version`, then `empty_schedule` when the job has no `form` ite
 Inputs: `from_version`, `to_version`. Writes nothing. Returns `{ok, job, from_version, to_version, rows, lines, form_total, seen}`:
 
 - `rows`: `{row, change, from, to, by}` for each row that differs, by row name. `change` is `added`, `removed` or `changed`. `from` and `to` are its content in each version, or `null`. `by` is the agent who last changed it.
-- `lines`: `{row, from, to, difference}` for each pay item, named `rate/ID`. `from` and `to` are its likely `form`, and `difference` is `to` less `from`. Largest difference first, whatever its sign, then `null`, then by row name.
+- `lines`: `{row, from, to, difference}` for each pay item, named `rate/ID`, and each buyer's sum, named `item/ID`. `from` and `to` are its likely `form`, and `difference` is `to` less `from`. Largest difference first, whatever its sign, then `null`, then by row name.
 - `form_total`: `{from, to, difference}`, likely dollars. `seen`: `{from, to}`, each as in `price`.
 
 A side that is held, or that `price` would refuse, is `null`, and so is its difference. Refuses: `unknown_version`.
 
 ### `show`
-Inputs: `version?`, `item?`. Writes nothing. Returns `{ok, job, version, rows, rates, changes, seals}`. `rows` is `{row, state, content}` for each row of that version, by row name. `rates` is `{id, content}` for each row of the `rates` table, by ID. `changes` is `{version, change}` for every version, oldest first. `seals` is as in `price`. With `item`, `rows` holds only that `item` row, the rows it rests on and the `quote` rows those use, and `rates` only the ones those use. Refuses: `unknown_version`, then `unknown_item`.
+Inputs: `version?`, `item?`. Writes nothing. Returns `{ok, job, version, rows, rates, changes, seals}`. `rows` is `{row, state, content}` for each row of that version, by row name. `seal` is among them only in a sealed version. `rates` is `{id, content}` for each row of the `rates` table, by ID. `changes` is `{version, change}` for every version, oldest first. `seals` is as in `price`. With `item`, `rows` holds only that `item` row, the rows it rests on and the `quote` rows those use, and `rates` only the ones those use. Refuses: `unknown_version`, then `unknown_item`.
 
 ### `save_answer`
 Inputs: `rows` (a list of row names, or empty), `asked_version`, `words`, `read_as` (`yes`, `no` or `unclear`), `said_on` (a date), `where` (where the original message is), `closes_at?` (the new closing time the owner named, or `null` if they said to have none; left out, the answer is not about closing), `quotes?` (the IDs of client's prices the owner said to change or withdraw). Writes one `answers` row and a source of kind `owner_answer` holding the words. The program gives both the ID `answer-N`, counting from 1, so the row is `answer/answer-N`. One answer covers exactly the rows it lists. "Yes to all" still needs every row listed.
