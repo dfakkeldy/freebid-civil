@@ -5,18 +5,24 @@ from datetime import date
 
 from .codec import canonical, digest, nonblank, require
 from .legacy import export_estimate
-from .resources import nonnegative, positive
+from .resources import _portion, _read_columns, _same_unit, nonnegative, positive
 
 LABELS = {"VERIFIED", "CLAIMED", "INFERRED", "ASSUMPTION", "NOT FOUND", "PLACEHOLDER"}
 DUTIES = {"site_visit", "question_cutoff", "bond", "insurance", "safety", "licences",
           "completion", "late_penalties"}
 TABLES = ("sources", "notices", "facts", "items", "lines", "rates", "crews", "shared_costs",
           "conflicts", "requirements", "quotes")
+UNUSED = ("crews", "notices", "conflicts", "requirements")
 
 
 def draft(job, scope_revision):
     return dict(format="draft-v1", job=nonblank(job), scope_revision=nonblank(scope_revision),
                 settings={}, **{key: [] for key in TABLES})
+
+
+def draft_v2(job, scope_revision):
+    """The record the agent commands write. A stale line stays in it and is held when priced."""
+    return dict(draft(job, scope_revision), format="draft-v2", answers=[], agreements=[], change=None, seal=None)
 
 
 def _texts(row, *fields):
@@ -214,6 +220,120 @@ def _pricing(data, tables, docs):
                 require(tables["quotes"][row["quote_id"]]["status"] == "included", "inactive_quote")
 
 
+def columns(value):
+    """One figure stands for all of low, likely and high."""
+    return value if isinstance(value, list) else [value] * 3
+
+
+def _figures(value, parse):
+    """Read one figure or [low, likely, high] in order. None may be blank."""
+    require(len(columns(value)) == 3, "range_shape")
+    parsed = _read_columns(columns(value), parse)
+    require(None not in parsed, "missing_amount")
+    return parsed
+
+
+def _conditions_v2(row, docs):
+    _resolve(row.get("source"), docs)
+    _texts(row, "firm", "place")
+    _day(row.get("pricing_date"))
+    require(type(row.get("paid")) is bool, "paid_flag")
+    require({"closes_at", "sector"} <= row.keys() and isinstance(row.get("conditions"), list), "settings_shape")
+    _figures(row.get("days"), nonnegative)
+    positive(row.get("hours_per_day"))
+    if row.get("markup") is not None:
+        _figures(row["markup"], _portion)
+
+
+def measured_otherwise(item):
+    """True when our own unit or any of our figures differs from one the form gives."""
+    ours, unit, quantity = item["measurement"], item["unit"], item["quantity"]
+    return (unit is not None and not _same_unit(ours["unit"], unit)
+            or quantity is not None and _figures(ours["quantity"], positive) != (positive(quantity),) * 3)
+
+
+def _items_v2(rows, docs):
+    for item in rows.values():
+        _texts(item, "number", "description")
+        require({"quantity", "unit", "pay_basis", "buyer_sum"} <= item.keys(), "missing_dimension_field")
+        require(type(item.get("included")) is bool and type(item.get("lump_sum")) is bool, "item_flags")
+        for key in ("quantity", "buyer_sum"):
+            if item[key] is not None:
+                positive(item[key])
+        if item["unit"] is not None:
+            nonblank(item["unit"])
+        if "measurement" in item:
+            ours = item["measurement"]
+            _texts(ours, "sheet", "sum", "unit")
+            _resolve(ours.get("source"), docs)
+            _figures(ours.get("quantity"), positive)
+            if measured_otherwise(item):
+                _texts(ours, "difference_note")
+        if "match" in item:
+            _texts(item["match"], "scope", "model")
+            _resolve(item["match"].get("source"), docs)
+
+
+def _built_v2(name, row, tables):
+    """Check the parts of one line or shared cost, and that each rate it names is in the record."""
+    parts = _rows(row, "parts")
+    for key, part in parts.items():
+        money = part.get("money", {})
+        require(isinstance(money, dict), "row_shape")
+        if "quote" in money:
+            require(money["quote"] in tables["quotes"], "unknown_reference")
+        elif money:
+            require(f"{name}/{key}" in tables["rates"], "unknown_reference")
+        for other in part.get("of", []):
+            require(other in tables["items"], "unknown_item")
+    require("range" not in row, "line_shape")
+    _texts(row, "why")
+
+
+def _validate_v2(data):
+    tables = {key: _rows(data, key) for key in (*TABLES, "answers", "agreements") if key != "sources"}
+    require(not any(tables[key] for key in UNUSED), "unused_table")
+    docs = _source_index(data["sources"])
+    for doc in docs.values():
+        _texts(doc, "kind")
+    for key, rows in tables.items():
+        for row in rows.values():
+            if key != "agreements" and "dropped" not in row:
+                _resolve(row.get("source"), docs)
+    _conditions_v2(data["settings"], docs)
+    spread = {key: [dict(row, range=row.get("range") and columns(row["range"])) for row in data[key]]
+              for key in ("quotes", "rates")}
+    _review(dict(data, **spread), docs)
+    _book(dict(data, **spread), tables["rates"])
+    for row in data["quotes"]:
+        _texts(row, "name", "unit")
+        require(row.get("from") in ("supplier", "client"), "quote_from")
+        require(row["status"] != "included", "quote_status")
+        if row.get("given_on") is not None:
+            _day(row["given_on"])
+    _items_v2(tables["items"], docs)
+    for key, row in tables["lines"].items():
+        require(row.get("item") == key and key in tables["items"], "unknown_item")
+        _texts(row, "basis")
+        _built_v2("rate/" + key, row, tables)
+    for key, row in tables["shared_costs"].items():
+        _texts(row, "words")
+        targets = row.get("spread_over")
+        require(isinstance(targets, list) and targets and set(targets) <= tables["items"].keys(), "unknown_item")
+        if "dropped" in row:
+            _texts(row, "dropped")
+        else:
+            require(isinstance(row.get("checked_items"), list), "missing_checked_items")
+            _built_v2("shared/" + key, row, tables)
+    for row in data["answers"]:
+        _texts(row, "words", "read_as", "where")
+        require(isinstance(row.get("rows"), list) and isinstance(row.get("fingerprints"), dict), "row_shape")
+    for row in data["agreements"]:
+        _texts(row, "row", "fingerprint", "model")
+    for key in ("change", "seal"):
+        require(data[key] is None or isinstance(data[key], dict), "row_shape")
+
+
 def validate(job, data):
     """Accept a historical projection or a sourced draft. Neither is a final bid."""
     nonblank(job)
@@ -221,6 +341,12 @@ def validate(job, data):
     canonical(data)
     if data.get("format") == "estimate-v1":
         export_estimate(data)
+        return
+    if data.get("format") == "draft-v2":
+        require(set(data) == set(draft_v2(job, "initial")), "record_shape")
+        nonblank(data.get("scope_revision"))
+        require(isinstance(data["settings"], dict), "settings_shape")
+        _validate_v2(data)
         return
     require(data.get("format") == "draft-v1" and set(data) == set(draft(job, "initial")), "record_shape")
     nonblank(data.get("scope_revision"))

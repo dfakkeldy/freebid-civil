@@ -1,0 +1,118 @@
+{
+  "id": "lantern-lane",
+  "paid": true,
+  "markup_rate": "0.10",
+  "sources": [],
+  "items": {
+    "1": {
+      "allocation_id": "1",
+      "words": "Set up",
+      "pay_quantity": "1",
+      "unit": "lump sum",
+      "pay_basis": null,
+      "included": true,
+      "price_basis": "build_up",
+      "resources": [
+        {
+          "id": "setup",
+          "kind": "unit_cost",
+          "quantity": [
+            "9116.20",
+            "10025.20",
+            "11028.70"
+          ],
+          "rate": "0.05"
+        }
+      ]
+    },
+    "2": {
+      "allocation_id": "2",
+      "words": "Lay pipe",
+      "pay_quantity": "120",
+      "unit": "m",
+      "pay_basis": "remeasured",
+      "included": true,
+      "price_basis": "build_up",
+      "activity": {
+        "quantity": "126",
+        "unit": "m",
+        "production_per_hour": [
+          "12",
+          "10",
+          "8"
+        ]
+      },
+      "resources": [
+        {
+          "id": "crew",
+          "kind": "hourly",
+          "count": "1",
+          "rate_per_hour": "90",
+          "burden_rate": "0"
+        },
+        {
+          "id": "pipe",
+          "kind": "material",
+          "rate": "40",
+          "waste_rate": "0.03"
+        }
+      ]
+    },
+    "3": {
+      "allocation_id": "3",
+      "words": "Keep traffic moving",
+      "pay_quantity": "1",
+      "unit": "lump sum",
+      "pay_basis": null,
+      "included": true,
+      "price_basis": "build_up",
+      "activity": {
+        "quantity": [
+          "32",
+          "40",
+          "48"
+        ],
+        "unit": "h",
+        "production_per_hour": "1"
+      },
+      "resources": [
+        {
+          "id": "flaggers",
+          "kind": "hourly",
+          "count": "3",
+          "rate_per_hour": "30",
+          "burden_rate": "0"
+        },
+        {
+          "id": "signs",
+          "kind": "unit_cost",
+          "quantity": "4",
+          "rate": "25"
+        }
+      ]
+    }
+  },
+  "optional_items": {},
+  "buyer_fixed": {},
+  "shared_costs": {
+    "site-hut": {
+      "words": "Site hut",
+      "covered_by": null,
+      "targets": [
+        "1",
+        "2",
+        "3"
+      ],
+      "targets_checked": true,
+      "resources": [
+        {
+          "id": "hut",
+          "kind": "unit_cost",
+          "quantity": "1",
+          "rate": "300"
+        }
+      ]
+    }
+  },
+  "takes_no_shared_cost": {}
+}
