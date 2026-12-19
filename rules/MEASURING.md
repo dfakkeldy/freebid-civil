@@ -1338,16 +1338,18 @@ These points give the detail:
   drawn gap or where its named type changes, but not at a bend, step or splice.
   For every other piece use the first of these that fits:
   1. **An accessory** of a thing this job puts in or takes out is part of that
-     thing, and is never counted alone, even with its own name, tag or schedule
-     row. An old manhole that stays, or a chamber cast in place, is no such
-     thing: a new cover on it is 1. An accessory is joined to one thing, and
-     only holds, covers, closes, connects or works that one thing: a manhole's
-     base, barrels, frame and cover; a valve's box or actuator; a sign's post.
-     In words such as "a sign and post" or "frame and cover", one article or
-     number in front of both, or none, says they are joined. A piece that
-     serves two or more things is not an accessory. Neither are supports for
-     pipe, duct or cable, or anchors, bolts and dowels set in concrete or rock
-     (below).
+     thing, however that thing is measured, and is never counted alone, even
+     with its own name, tag or schedule row. An old manhole that stays, or a
+     chamber cast in place, is no such thing: a new cover on it is 1. An
+     accessory is joined to one thing, and only holds, covers, closes, connects
+     or works that one thing, or only marks, protects or decorates it and has
+     no use apart from it: a manhole's base, barrels, frame and cover; a
+     valve's box or actuator; a sign's post. In words such as "a sign and post"
+     or "frame and cover", one article or number in front of both, or none,
+     says they are joined. A piece that serves two or more things is not an
+     accessory. Neither are a sign, a gate or hatch in a weighed piece,
+     supports for pipe, duct or cable, or anchors, bolts and dowels set in
+     concrete or rock (below).
   2. **A piece with its own tag, mark or schedule row** is one thing, even when
      it is joined to others or is part of a larger named assembly. One mark
      shown at five places is five things. One mark or row given to a set is not
@@ -1388,14 +1390,16 @@ These points give the detail:
   commas or a slash, with no one name over them, are only a list: "rails and
   hoops". Unless one is the other's accessory, each kind in a list counts, even
   after "a" or "one", even if they are joined, and even where one outline is
-  drawn for both: "a bench and bin" is 2. A number in front counts for each
-  kind, so "3 benches and bins" is 6. But where such a note sits beside the
-  pieces drawn and each kind can be told apart, count the pieces drawn. An
-  "and" inside the description of one thing makes no list: "a hot and cold tap"
-  is 1. These name no whole: a structure, building or part of one, a place, a
-  pipe system or run, a group of kinds such as "furniture", a kind of work, a
-  view, the name of just one of the pieces (a title that is also one piece's
-  callout), and any words that leave it unclear.
+  drawn for both: "a bench and bin" or "a bench/bin" is 2. A number in front
+  counts for each kind, so "3 benches and bins" is 6. But where such a note
+  sits beside the pieces drawn and each kind can be told apart, count the
+  pieces drawn. An "and" inside the description of one thing makes no list, nor
+  does a slash between words that share the noun after it: "a hot and cold tap"
+  is 1, and so is "an umbrella/coat stand". A slash that can be read both ways
+  makes a list. These name no whole: a structure, building or part of one, even
+  before "with", a place, a pipe system or run, a group of kinds such as
+  "furniture", a kind of work, a view, the name of just one of the pieces (a
+  title that is also one piece's callout), and any words that leave it unclear.
 
   A title covers what its view draws. Other words cover the pieces they list,
   point to or bracket, or, if they do none of these, the pieces of that item
@@ -1694,10 +1698,12 @@ These points give the detail:
   are counted; where none are drawn, none are added and the order waste
   carries them. FreeBid choice.
 - **Which metal pieces are weighed.** The kind of piece decides, never what is
-  known about it. An accessory of a thing counted by `each` goes with that
-  thing, and a whole goes by its own name: a "screen unit" is counted, an
-  "access platform" is weighed. Reinforcing, anchors, piles and pipe keep their
-  own codes, and scaffolding is `open`. A new piece of steel or aluminium is
+  known about it. An accessory goes with its thing (**How finely to count**),
+  but a steel or aluminium one of a kind listed here is weighed where its thing
+  is neither counted nor weighed, such as an edge angle on a new concrete curb.
+  A whole goes by its own name: a "screen unit" is counted, an "access
+  platform" is weighed. Reinforcing, anchors, piles and pipe keep their own
+  codes, and scaffolding is `open`. A new piece of steel or aluminium is
   `steel`, by weight, even if it is bought ready-made, where it is one of
   these:
   - a beam, girder, column, prop, brace or truss;
@@ -1720,12 +1726,13 @@ These points give the detail:
   weight to be found, a weighed piece is unresolved, never counted. A weight
   printed for the piece comes before one worked from its sections. A counted
   piece is counted whole, whatever it is made of. Of a weighed one, weigh only
-  the steel and aluminium. Its other parts have no row if they only lie on or
-  against the metal, such as a nosing, cap, gasket or pad. Parts that span or
-  fill the space between the metal, such as treads, grating, infill panels,
-  glass or a deck slab, go under their own code, or in `open`. FreeBid choice:
-  steel is bought by the tonne from a fabricator, or by the piece from a
-  catalogue.
+  the steel and aluminium, its accessories' included, and name its other
+  accessories in the sum. Its other parts have no row if they only lie on or
+  against the metal, such as a nosing, cap, gasket or pad, but not a sign.
+  Parts that span or fill the space between the metal, such as treads, grating,
+  infill panels, glass or a deck slab, are no accessories: they go under their
+  own code, or in `open`. FreeBid choice: steel is bought by the tonne from a
+  fabricator, or by the piece from a catalogue.
 - **Steel and aluminium**: kg = section mass per metre × length as drawn, plus
   plates at area × thickness × density; t = kg ÷ 1000. Steel section masses
   from the [CISC Handbook of Steel Construction][cisc] (cited by title only)
@@ -1743,7 +1750,17 @@ These points give the detail:
     `reinforcing` or `anchors_dowels`, or one that goes with another thing,
     comes with its finish. The finish has no row, and the thing's sum names it.
     Only a coat that the documents put on at the site, or after the thing is
-    delivered, set or built, is measured. "Apply" alone does not say that.
+    delivered, set or built, is measured. Only words for the place or time say
+    that, such as "on site" or "after installation", not "apply", "provide",
+    "supply", "fix" or "install", wherever the clause is printed.
+  - *A solid layer is not a coat.* A coat is liquid, molten or powder when it
+    goes on, such as paint, sealer or galvanizing. A layer made solid first,
+    such as a sheet, film, board, pad, felt or tile, is part of its thing in
+    `installed_unit`, new or put back, wherever, whenever and however it is
+    fixed on: it has no row, and the thing's sum names it. On anything else it
+    goes by the rules for that thing and that material, or in `open`. But a
+    sheet membrane or waterproofing on concrete, block or brick counts as a
+    coat.
   - *Always measured*, in the shop or at the site: on `steel`, `piles`,
     `sheet_piling`, cast-in-place concrete, a new thing that fits no code, such
     as a block wall, and an old thing that stays or is put back.

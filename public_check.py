@@ -30,7 +30,7 @@ EXAMPLES = {
     b"tests/alignment_examples.json": "25307ccd49d1bde925568c5d30bf62e0878ae8b4e4055ccf407a730fd453100b",
     b"tests/alignment_round2_examples.json": "5fe18cd70870d7cf4d9d4b94d169c69abb08ddc5998d26b607330f624490da70",
     b"tests/spot_level_examples.json": "3537e1946d0d0227ee46a380e22da405e88e716a30e7a64522ad60de5e47dc3a",
-    b"tests/rule_question_examples.json": "7ef398b3b401e9c2d5face6170c65bc7ef435e87fa3170a65be1c054a3b90322",
+    b"tests/rule_question_examples.json": "a9d6e55ce53c4999719f9658055a0f35a5cc3281420a388483875415bf0981ef",
     b"tests/command_examples.json": "313cb6726a771cb07aa2394cb0af2d0a540181c2cde7e57163f5c39168713f06",
     b"tests/command_inputs/s01_v17.json": "0e28c9cdcd53aef475d7a06b9b9021e1f1d754fc9b664def6e4161b74bbd4325",
     b"tests/command_inputs/s02_v14.json": "31829e2f3ed5ce22cde57c3b3e0f76f0b2c0e0a9ec7ff2d4099dccd09309aa13",
