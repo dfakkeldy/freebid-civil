@@ -674,14 +674,21 @@ class RunFile(unittest.TestCase):
         self.assertEqual(row["against_printed"]["difference"], "0.0150")
 
     def test_printed_and_all_unresolved(self):
-        self.assertIn("its status is `printed_only`", flat(section("### 13.1 Every run measures")))
+        self.assertIn("It goes to a person like any other row that every run marks unresolved (13.6).",
+                      flat(section("### 13.1 Every run measures")))
+        self.assertIn("Where every run marks it unresolved in the same unit, the runs agree that the documents do not give it: "
+                      "it goes on the list `for_a_person`, a person settles it once, and it does not fail the job. Where only "
+                      "some runs do, it fails.", flat(self.RULE))
         runs = self.runs()
         for run in runs:
             run["items"][3].update(kind="unresolved", quantity=None)
         result = score(runs)
         row = {row["item"]: row for row in result["rows"]}["item_6"]
-        self.assertEqual(row["status"], "printed_only")
-        self.assertFalse(result["pass"])
+        self.assertEqual((row["status"], row["printed"]), ("unresolved_all", "1000"))
+        self.assertEqual((result["pass"], result["for_a_person"]), (True, ["item_6"]))
+        runs[0]["items"][3].update(kind="drawing", quantity="985.0000")
+        result = score(runs)
+        self.assertEqual((result["pass"], result["for_a_person"]), (False, []))
 
     def test_open_is_still_presence_only(self):
         self.assertIn("for `<line key>/open` only its presence is compared", flat(self.RULE))
@@ -732,11 +739,20 @@ class Unresolved(unittest.TestCase):
             run["items"] += self.rows()
         result = score(runs)
         self.assertTrue(result["same"])
-        self.assertFalse(result["pass"])
+        self.assertTrue(result["pass"])
+        self.assertEqual(result["for_a_person"], sorted(row["item"] for row in self.rows()))
         statuses = {row["item"]: row["status"] for row in result["rows"]}
         for row in self.rows():
             self.assertEqual(statuses[row["item"]], "unresolved_all")
-        self.assertIn("The scorer reports both rows as `unresolved_all`", flat(self.RULE))
+        self.assertIn("the scorer reports it as `unresolved_all`, never compares the numbers, and lists it in "
+                      "`for_a_person` with each run's subtotal and sum.", flat(self.RULE))
+        self.assertIn("It does not fail the job, unless a checked key has a settled number there: then every run missed it.",
+                      flat(self.RULE))
+        key = {row["item"]: {"quantity": row["low"], "unit": row["units"][0]} for row in result["rows"] if "low" in row}
+        gaps = {row["item"]: {"quantity": None, "unit": row["unit"], "kind": "unresolved"} for row in self.rows()}
+        self.assertTrue(score(runs, reference={**key, **gaps})["pass"])
+        gaps[self.rows()[0]["item"]].update(quantity="15.0000", kind="drawing")
+        self.assertFalse(score(runs, reference={**key, **gaps})["pass"])
 
     def test_leaving_one_out_would_break_the_key_match(self):
         runs = example_runs(self)

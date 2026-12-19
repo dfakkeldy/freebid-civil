@@ -196,7 +196,8 @@ class HonestCasesNearBlankWords(unittest.TestCase):
                     )
                     result = score(runs)
                     self.assertFalse(result["pass"])
-                    self.assertEqual(result["rows"][0]["status"], "unresolved_all")
+                    self.assertEqual(result["rows"][0]["status"],
+                                     "unresolved_all" if form["kind"] == "unresolved" else "unmeasured_all")
 
         # Unmeasured /open item with visible words and blank sheet/sum omits sum in detail.
         runs = pair_runs(

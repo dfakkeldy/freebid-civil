@@ -1,0 +1,2114 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "pe01",
+      "about": "P1, P2, P3, P5, P7: Two runs in non-alphabetical order (west, east) agree on A1 (2/202 = 0.0099) and both mark A2 unresolved with no printed quantity; A2 gets status unresolved_all with runs in input order (blank sum omitted, filled sum kept), appears in for_a_person, counts in open_rows, and pass is true (CLI exit 0).",
+      "call": {
+        "runs": [
+          {
+            "job": "harbor-01",
+            "run": "west",
+            "item_list": "printed",
+            "items": [
+              {"item": "A1", "words": "Storm sewer 450mm", "unit": "m", "quantity": "200", "kind": "measured", "sheet": "C-1", "sum": "120 + 80"},
+              {"item": "A2", "words": "Boulders over 1 m3", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": "   "}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "140", "source": {"kind": "drawing", "sheet": "C-1", "sum": "70 x 2"}}
+            ],
+            "open": ["A2"]
+          },
+          {
+            "job": "harbor-01",
+            "run": "east",
+            "item_list": "printed",
+            "items": [
+              {"item": "A1", "words": "Storm sewer 450mm", "unit": "m", "quantity": "202", "kind": "measured", "sheet": "C-1", "sum": "122 + 80"},
+              {"item": "A2", "words": "Large boulder allowance", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "G-2", "sum": "no depth shown on plans"}
+            ],
+            "coverage": [
+              {"item": "excavation", "quantity": "142", "source": {"kind": "measured", "sheet": "C-1", "sum": "71 x 2"}}
+            ],
+            "open": ["A2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "A1", "status": "agree", "units": ["m"], "low": "200", "high": "202", "difference": "0.0099", "printed": null},
+          {
+            "item": "A2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "west": {"quantity": null, "words": "Boulders over 1 m3"},
+              "east": {"quantity": null, "words": "Large boulder allowance", "sum": "no depth shown on plans"}
+            }
+          }
+        ],
+        "coverage": {
+          "excavation": ["supported", "supported"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["A2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe02",
+      "about": "P1, P2, P3: Every run marks B2 unresolved even though both runs record printed_quantity 180; B2 is unresolved_all (not printed_only), carries runs without against_printed, enters for_a_person, and pass is true beside agreeing B1 (1/81 = 0.0123).",
+      "call": {
+        "runs": [
+          {
+            "job": "harbor-02",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "B1", "words": "Granular base", "unit": "t", "quantity": "80", "kind": "drawing", "sheet": "C-2", "sum": "80"},
+              {"item": "B2", "words": "Provisional rock cut", "unit": "m3", "quantity": null, "printed_quantity": "180", "kind": "unresolved", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["B2"]
+          },
+          {
+            "job": "harbor-02",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "B1", "words": "Granular base", "unit": "t", "quantity": "81", "kind": "measured", "sheet": "C-2", "sum": "81"},
+              {"item": "B2", "words": "Provisional rock cut", "unit": "m3", "quantity": null, "printed_quantity": "180", "kind": "unresolved", "sheet": "T-1", "sum": "printed allowance only"}
+            ],
+            "coverage": [],
+            "open": ["B2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "B1", "status": "agree", "units": ["t"], "low": "80", "high": "81", "difference": "0.0123", "printed": null},
+          {
+            "item": "B2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": "180",
+            "runs": {
+              "r1": {"quantity": null, "words": "Provisional rock cut"},
+              "r2": {"quantity": null, "words": "Provisional rock cut", "sum": "printed allowance only"}
+            }
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["B2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe03",
+      "about": "P1, P2, P3: Three runs all mark C2 unresolved with widely differing subtotals (14, 920, null) and printed_quantity 200; subtotals are never compared (no low/high/difference/against_printed), exact quantity texts appear in runs, and pass is true beside agreeing C1 (1/51 = 0.0196).",
+      "call": {
+        "runs": [
+          {
+            "job": "test-03",
+            "run": "north",
+            "item_list": "printed",
+            "items": [
+              {"item": "C1", "words": "Measured A", "unit": "m2", "quantity": "50", "kind": "measured", "sheet": "S-1", "sum": "25 x 2"},
+              {"item": "C2", "words": "Open B", "unit": "m", "quantity": "14", "printed_quantity": "200", "kind": "unresolved", "sheet": "S-2", "sum": "first part only: 14"}
+            ],
+            "coverage": [],
+            "open": ["C2"]
+          },
+          {
+            "job": "test-03",
+            "run": "south",
+            "item_list": "printed",
+            "items": [
+              {"item": "C1", "words": "Measured A", "unit": "m2", "quantity": "50.5", "kind": "measured", "sheet": "S-1", "sum": "25.25 x 2"},
+              {"item": "C2", "words": "Open B", "unit": "m", "quantity": "920", "printed_quantity": "200", "kind": "unresolved", "sheet": "S-2", "sum": "partial estimate 920"}
+            ],
+            "coverage": [],
+            "open": ["C2"]
+          },
+          {
+            "job": "test-03",
+            "run": "mid",
+            "item_list": "printed",
+            "items": [
+              {"item": "C1", "words": "Measured A", "unit": "m2", "quantity": "51", "kind": "measured", "sheet": "S-1", "sum": "25.5 x 2"},
+              {"item": "C2", "words": "Open B", "unit": "m", "quantity": null, "printed_quantity": "200", "kind": "unresolved", "sheet": "", "sum": "\t"}
+            ],
+            "coverage": [],
+            "open": ["C2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {"item": "C1", "status": "agree", "units": ["m2"], "low": "50", "high": "51", "difference": "0.0196", "printed": null},
+          {
+            "item": "C2",
+            "status": "unresolved_all",
+            "units": ["m"],
+            "printed": "200",
+            "runs": {
+              "north": {"quantity": "14", "words": "Open B", "sum": "first part only: 14"},
+              "south": {"quantity": "920", "words": "Open B", "sum": "partial estimate 920"},
+              "mid": {"quantity": null, "words": "Open B"}
+            }
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["C2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe04",
+      "about": "P1, P3 nearest opposite (one run unresolved): Two runs measure D2 (40 and 40.4) while the third marks it unresolved; D2 is unresolved_some (not handed to a person, no runs, open_rows 0) and fails the job.",
+      "call": {
+        "runs": [
+          {
+            "job": "road-04",
+            "run": "t1",
+            "item_list": "printed",
+            "items": [
+              {"item": "D1", "words": "Asphalt patch", "unit": "m2", "quantity": "60", "kind": "measured", "sheet": "R-1", "sum": "60"},
+              {"item": "D2", "words": "Guardrail post", "unit": "each", "quantity": "40", "kind": "measured", "sheet": "R-2", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "road-04",
+            "run": "t2",
+            "item_list": "printed",
+            "items": [
+              {"item": "D1", "words": "Asphalt patch", "unit": "m2", "quantity": "60", "kind": "measured", "sheet": "R-1", "sum": "60"},
+              {"item": "D2", "words": "Guardrail post", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["D2"]
+          },
+          {
+            "job": "road-04",
+            "run": "t3",
+            "item_list": "printed",
+            "items": [
+              {"item": "D1", "words": "Asphalt patch", "unit": "m2", "quantity": "60.6", "kind": "measured", "sheet": "R-1", "sum": "60.6"},
+              {"item": "D2", "words": "Guardrail post", "unit": "each", "quantity": "40.4", "kind": "drawing", "sheet": "R-2", "sum": "40.4"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {"item": "D1", "status": "agree", "units": ["m2"], "low": "60", "high": "60.6", "difference": "0.0099", "printed": null},
+          {"item": "D2", "status": "unresolved_some", "units": ["each"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe05",
+      "about": "P1, P3 nearest opposite (one run missing the row): Two runs mark E2 unresolved in m2 while run t3 omits E2 completely; E2 is missing (not unresolved_all, no runs, not in for_a_person, open_rows 0) and fails the job.",
+      "call": {
+        "runs": [
+          {
+            "job": "road-05",
+            "run": "t1",
+            "item_list": "printed",
+            "items": [
+              {"item": "E1", "words": "Shoulder gravel", "unit": "t", "quantity": "120", "kind": "measured", "sheet": "R-1", "sum": "120"},
+              {"item": "E2", "words": "Sod repair", "unit": "m2", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["E2"]
+          },
+          {
+            "job": "road-05",
+            "run": "t2",
+            "item_list": "printed",
+            "items": [
+              {"item": "E1", "words": "Shoulder gravel", "unit": "t", "quantity": "120", "kind": "measured", "sheet": "R-1", "sum": "120"},
+              {"item": "E2", "words": "Sod repair", "unit": "m2", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["E2"]
+          },
+          {
+            "job": "road-05",
+            "run": "t3",
+            "item_list": "printed",
+            "items": [
+              {"item": "E1", "words": "Shoulder gravel", "unit": "t", "quantity": "120", "kind": "measured", "sheet": "R-1", "sum": "120"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], [], ["E2"]],
+        "rows": [
+          {"item": "E1", "status": "agree", "units": ["t"], "low": "120", "high": "120", "difference": "0.0000", "printed": null},
+          {"item": "E2", "status": "missing", "units": ["m2"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe06",
+      "about": "P1, P3 nearest opposite (two units): Both runs mark F2 unresolved, but p1 uses m2 and p2 uses m3; F2 is unit_differs (not unresolved_all, no runs, not in for_a_person, open_rows 0) and fails the job.",
+      "call": {
+        "runs": [
+          {
+            "job": "test-06",
+            "run": "p1",
+            "item_list": "printed",
+            "items": [
+              {"item": "F1", "words": "Measured A", "unit": "t", "quantity": "75", "kind": "measured", "sheet": "D-1", "sum": "75"},
+              {"item": "F2", "words": "Open B", "unit": "m2", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["F2"]
+          },
+          {
+            "job": "test-06",
+            "run": "p2",
+            "item_list": "printed",
+            "items": [
+              {"item": "F1", "words": "Measured A", "unit": "t", "quantity": "75", "kind": "measured", "sheet": "D-1", "sum": "75"},
+              {"item": "F2", "words": "Open B", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["F2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "F1", "status": "agree", "units": ["t"], "low": "75", "high": "75", "difference": "0.0000", "printed": null},
+          {"item": "F2", "status": "unit_differs", "units": ["m2", "m3"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe07",
+      "about": "P1, P2, P3, P5 nearest opposite (null quantity with kind drawing, no printed number): G2 has p1 unresolved and p2 drawing with quantity null; status is unmeasured_all (not in for_a_person, no runs, counts in open_rows) and fails the job.",
+      "call": {
+        "runs": [
+          {
+            "job": "test-07",
+            "run": "p1",
+            "item_list": "printed",
+            "items": [
+              {"item": "G1", "words": "Measured A", "unit": "each", "quantity": "30", "kind": "drawing", "sheet": "D-1", "sum": "30"},
+              {"item": "G2", "words": "Open B", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["G2"]
+          },
+          {
+            "job": "test-07",
+            "run": "p2",
+            "item_list": "printed",
+            "items": [
+              {"item": "G1", "words": "Measured A", "unit": "each", "quantity": "30", "kind": "drawing", "sheet": "D-1", "sum": "30"},
+              {"item": "G2", "words": "Open B", "unit": "m", "quantity": null, "kind": "drawing", "sheet": "D-2", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["G2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "G1", "status": "agree", "units": ["each"], "low": "30", "high": "30", "difference": "0.0000", "printed": null},
+          {"item": "G2", "status": "unmeasured_all", "units": ["m"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe08",
+      "about": "P2, P3, P5 nearest opposite (null quantity with kind drawing and printed number): G2 has p1 drawing null and p2 measured null with printed_quantity 75; status stays printed_only (not unresolved_all, no runs, not in for_a_person, counts in open_rows) and fails the job.",
+      "call": {
+        "runs": [
+          {
+            "job": "test-08",
+            "run": "p1",
+            "item_list": "printed",
+            "items": [
+              {"item": "G1", "words": "Measured A", "unit": "each", "quantity": "30", "kind": "drawing", "sheet": "D-1", "sum": "30"},
+              {"item": "G2", "words": "Open B", "unit": "m", "quantity": null, "printed_quantity": "75", "kind": "drawing", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["G2"]
+          },
+          {
+            "job": "test-08",
+            "run": "p2",
+            "item_list": "printed",
+            "items": [
+              {"item": "G1", "words": "Measured A", "unit": "each", "quantity": "30", "kind": "drawing", "sheet": "D-1", "sum": "30"},
+              {"item": "G2", "words": "Open B", "unit": "m", "quantity": null, "printed_quantity": "75", "kind": "measured", "sheet": "T-1", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["G2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "G1", "status": "agree", "units": ["each"], "low": "30", "high": "30", "difference": "0.0000", "printed": null},
+          {"item": "G2", "status": "printed_only", "units": ["m"], "printed": "75"}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe09",
+      "about": "P1, P2, P3, P5 nearest opposite (/open row): Both runs mark lot_3/open unresolved in the same unit, but /open keys are never handed to a person; status stays open_present, runs keeps today's shape without quantity, for_a_person is empty, and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "yard-09",
+            "run": "p1",
+            "item_list": "printed",
+            "items": [
+              {"item": "lot_3/open", "words": "Site sign items", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "lot_3/wall", "words": "Retaining wall", "unit": "m3", "quantity": "40", "kind": "drawing", "sheet": "S-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": ["lot_3/open"]
+          },
+          {
+            "job": "yard-09",
+            "run": "p2",
+            "item_list": "printed",
+            "items": [
+              {"item": "lot_3/open", "words": "Bollards and sign", "unit": "each", "quantity": "8", "kind": "unresolved", "sheet": "S-3", "sum": "8 timber bollards"},
+              {"item": "lot_3/wall", "words": "Retaining wall", "unit": "m3", "quantity": "40", "kind": "drawing", "sheet": "S-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": ["lot_3/open"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "lot_3/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "p1": {"words": "Site sign items"},
+              "p2": {"words": "Bollards and sign", "sum": "8 timber bollards"}
+            }
+          },
+          {"item": "lot_3/wall", "status": "agree", "units": ["m3"], "low": "40", "high": "40", "difference": "0.0000", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe10",
+      "about": "P1 boundary near /open: Key lot_3/open_drain contains 'open' without ending in '/open', so when both runs mark it unresolved in m it IS handed to a person (unresolved_all with quantity in runs, listed in for_a_person) and passes beside agreeing lot_3/wall.",
+      "call": {
+        "runs": [
+          {
+            "job": "yard-10",
+            "run": "p1",
+            "item_list": "printed",
+            "items": [
+              {"item": "lot_3/open_drain", "words": "Open drainage swale", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "lot_3/wall", "words": "Retaining wall", "unit": "m3", "quantity": "40", "kind": "drawing", "sheet": "S-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": ["lot_3/open_drain"]
+          },
+          {
+            "job": "yard-10",
+            "run": "p2",
+            "item_list": "printed",
+            "items": [
+              {"item": "lot_3/open_drain", "words": "Open drainage swale", "unit": "m", "quantity": "0", "kind": "unresolved", "sheet": "C-4", "sum": "length omitted on C-4"},
+              {"item": "lot_3/wall", "words": "Retaining wall", "unit": "m3", "quantity": "40", "kind": "drawing", "sheet": "S-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": ["lot_3/open_drain"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "lot_3/open_drain",
+            "status": "unresolved_all",
+            "units": ["m"],
+            "printed": null,
+            "runs": {
+              "p1": {"quantity": null, "words": "Open drainage swale"},
+              "p2": {"quantity": "0", "words": "Open drainage swale", "sum": "length omitted on C-4"}
+            }
+          },
+          {"item": "lot_3/wall", "status": "agree", "units": ["m3"], "low": "40", "high": "40", "difference": "0.0000", "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["lot_3/open_drain"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe11",
+      "about": "P2, P3, P5: Both runs have quantity null with kind drawing and no printed quantity on H2; neither run is kind unresolved, so status is unmeasured_all, open_rows is 1, for_a_person is empty, and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "yard-11",
+            "run": "p1",
+            "item_list": "standard",
+            "items": [
+              {"item": "H1", "words": "Catch basin", "unit": "each", "quantity": "25", "kind": "drawing", "sheet": "C-1", "sum": "25"},
+              {"item": "H2", "words": "Silt fence", "unit": "m", "quantity": null, "kind": "drawing", "sheet": "C-2", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["H2"]
+          },
+          {
+            "job": "yard-11",
+            "run": "p2",
+            "item_list": "standard",
+            "items": [
+              {"item": "H1", "words": "Catch basin", "unit": "each", "quantity": "25", "kind": "drawing", "sheet": "C-1", "sum": "25"},
+              {"item": "H2", "words": "Silt fence", "unit": "m", "quantity": null, "kind": "drawing", "sheet": "C-2", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["H2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "H1", "status": "agree", "units": ["each"], "low": "25", "high": "25", "difference": "0.0000", "printed": null},
+          {"item": "H2", "status": "unmeasured_all", "units": ["m"], "printed": null}
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe12",
+      "about": "P4 bullet 1 (2 runs): K1 agrees (2/252 = 0.0079) and matches measured reference 251 (worst 1/251 = 0.0040); K2 is unresolved_all and matches unresolved reference with null quantity in the same unit -> reference agree (worst_difference null) and pass is true.",
+      "call": {
+        "runs": [
+          {
+            "job": "bridge-12",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "K1", "words": "Bridge rail", "unit": "m", "quantity": "250", "kind": "measured", "sheet": "B-1", "sum": "250"},
+              {"item": "K2", "words": "Abutment rock socket", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["K2"]
+          },
+          {
+            "job": "bridge-12",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "K1", "words": "Bridge rail", "unit": "m", "quantity": "252", "kind": "drawing", "sheet": "B-1", "sum": "252"},
+              {"item": "K2", "words": "Abutment rock socket", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": "core log missing"}
+            ],
+            "coverage": [],
+            "open": ["K2"]
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "K1": {"quantity": "251", "unit": "m", "kind": "measured"},
+          "K2": {"quantity": null, "unit": "m3", "kind": "unresolved"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "K1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "250",
+            "high": "252",
+            "difference": "0.0079",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0040"}
+          },
+          {
+            "item": "K2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Abutment rock socket"},
+              "r2": {"quantity": null, "words": "Abutment rock socket", "sum": "core log missing"}
+            },
+            "reference": {"status": "agree", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["K2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe13",
+      "about": "P4 bullet 1 (3 runs, subtotals in runs and reference): K1 agrees (1/101 = 0.0099) against drawing reference 100 (worst 0.0099); K2 has 3 unresolved runs with subtotals 15, 300, null against unresolved reference with subtotal 99 in m3 -> subtotals never compared, reference agree (worst_difference null), pass true.",
+      "call": {
+        "runs": [
+          {
+            "job": "bridge-13",
+            "run": "a",
+            "item_list": "printed",
+            "items": [
+              {"item": "K1", "words": "Deck pour", "unit": "m3", "quantity": "100", "kind": "measured", "sheet": "B-2", "sum": "100"},
+              {"item": "K2", "words": "Cofferdam seal", "unit": "m3", "quantity": "15", "kind": "unresolved", "sheet": "B-3", "sum": "east pier only"}
+            ],
+            "coverage": [],
+            "open": ["K2"]
+          },
+          {
+            "job": "bridge-13",
+            "run": "b",
+            "item_list": "printed",
+            "items": [
+              {"item": "K1", "words": "Deck pour", "unit": "m3", "quantity": "101", "kind": "measured", "sheet": "B-2", "sum": "101"},
+              {"item": "K2", "words": "Cofferdam seal", "unit": "m3", "quantity": "300", "kind": "unresolved", "sheet": "B-3", "sum": "rough check"}
+            ],
+            "coverage": [],
+            "open": ["K2"]
+          },
+          {
+            "job": "bridge-13",
+            "run": "c",
+            "item_list": "printed",
+            "items": [
+              {"item": "K1", "words": "Deck pour", "unit": "m3", "quantity": "100.5", "kind": "drawing", "sheet": "B-2", "sum": "100.5"},
+              {"item": "K2", "words": "Cofferdam seal", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["K2"]
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "K1": {"quantity": "100", "unit": "m3", "kind": "drawing"},
+          "K2": {"quantity": "99", "unit": "m3", "kind": "unresolved"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {
+            "item": "K1",
+            "status": "agree",
+            "units": ["m3"],
+            "low": "100",
+            "high": "101",
+            "difference": "0.0099",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0099"}
+          },
+          {
+            "item": "K2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "a": {"quantity": "15", "words": "Cofferdam seal", "sum": "east pier only"},
+              "b": {"quantity": "300", "words": "Cofferdam seal", "sum": "rough check"},
+              "c": {"quantity": null, "words": "Cofferdam seal"}
+            },
+            "reference": {"status": "agree", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["K2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe14",
+      "about": "P4 bullet 2 (2 runs): L2 is unresolved_all in m3 while reference has a number (45, no kind) in m3 -> reference is key_has_number with worst_difference null, L2 stays in for_a_person, and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "bridge-14",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "L1", "words": "Wing wall", "unit": "m3", "quantity": "40", "kind": "measured", "sheet": "B-1", "sum": "40"},
+              {"item": "L2", "words": "Approach slab", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["L2"]
+          },
+          {
+            "job": "bridge-14",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "L1", "words": "Wing wall", "unit": "m3", "quantity": "40", "kind": "measured", "sheet": "B-1", "sum": "40"},
+              {"item": "L2", "words": "Approach slab", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["L2"]
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "L1": {"quantity": "40", "unit": "m3"},
+          "L2": {"quantity": "45", "unit": "m3"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "L1",
+            "status": "agree",
+            "units": ["m3"],
+            "low": "40",
+            "high": "40",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {
+            "item": "L2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Approach slab"},
+              "r2": {"quantity": null, "words": "Approach slab"}
+            },
+            "reference": {"status": "key_has_number", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["L2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe15",
+      "about": "P4 bullet 2 (3 runs, subtotals numerically equal reference): All 3 runs mark L2 unresolved with subtotal 45 while reference has kind drawing and quantity 45 in m3; subtotals are never compared, so reference is still key_has_number and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "bridge-15",
+            "run": "a",
+            "item_list": "printed",
+            "items": [
+              {"item": "L1", "words": "Wing wall", "unit": "m3", "quantity": "40", "kind": "measured", "sheet": "B-1", "sum": "40"},
+              {"item": "L2", "words": "Approach slab", "unit": "m3", "quantity": "45", "kind": "unresolved", "sheet": "B-4", "sum": "partial 45"}
+            ],
+            "coverage": [],
+            "open": ["L2"]
+          },
+          {
+            "job": "bridge-15",
+            "run": "b",
+            "item_list": "printed",
+            "items": [
+              {"item": "L1", "words": "Wing wall", "unit": "m3", "quantity": "40", "kind": "measured", "sheet": "B-1", "sum": "40"},
+              {"item": "L2", "words": "Approach slab", "unit": "m3", "quantity": "45", "kind": "unresolved", "sheet": "B-4", "sum": "partial 45"}
+            ],
+            "coverage": [],
+            "open": ["L2"]
+          },
+          {
+            "job": "bridge-15",
+            "run": "c",
+            "item_list": "printed",
+            "items": [
+              {"item": "L1", "words": "Wing wall", "unit": "m3", "quantity": "40", "kind": "measured", "sheet": "B-1", "sum": "40"},
+              {"item": "L2", "words": "Approach slab", "unit": "m3", "quantity": "45", "kind": "unresolved", "sheet": "B-4", "sum": "partial 45"}
+            ],
+            "coverage": [],
+            "open": ["L2"]
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "L1": {"quantity": "40", "unit": "m3", "kind": "measured"},
+          "L2": {"quantity": "45", "unit": "m3", "kind": "drawing"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {
+            "item": "L1",
+            "status": "agree",
+            "units": ["m3"],
+            "low": "40",
+            "high": "40",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {
+            "item": "L2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "a": {"quantity": "45", "words": "Approach slab", "sum": "partial 45"},
+              "b": {"quantity": "45", "words": "Approach slab", "sum": "partial 45"},
+              "c": {"quantity": "45", "words": "Approach slab", "sum": "partial 45"}
+            },
+            "reference": {"status": "key_has_number", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["L2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe16",
+      "about": "P4 bullet 3 (2 runs): Both runs measure M2 (80 and 81, agree at 0.0123) while reference marks M2 unresolved with quantity null in m -> reference is key_unresolved with worst_difference null and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "culvert-16",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "M1", "words": "Headwall", "unit": "m3", "quantity": "60", "kind": "measured", "sheet": "C-1", "sum": "60"},
+              {"item": "M2", "words": "Ditch lining", "unit": "m", "quantity": "80", "kind": "measured", "sheet": "C-2", "sum": "80"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "culvert-16",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "M1", "words": "Headwall", "unit": "m3", "quantity": "60", "kind": "measured", "sheet": "C-1", "sum": "60"},
+              {"item": "M2", "words": "Ditch lining", "unit": "m", "quantity": "81", "kind": "measured", "sheet": "C-2", "sum": "81"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "M1": {"quantity": "60", "unit": "m3"},
+          "M2": {"quantity": null, "unit": "m", "kind": "unresolved"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "M1",
+            "status": "agree",
+            "units": ["m3"],
+            "low": "60",
+            "high": "60",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {
+            "item": "M2",
+            "status": "agree",
+            "units": ["m"],
+            "low": "80",
+            "high": "81",
+            "difference": "0.0123",
+            "printed": null,
+            "reference": {"status": "key_unresolved", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe17",
+      "about": "P4 bullet 3 (3 runs, agree and differs rows, subtotal in unresolved reference): M1 agrees (80, 80.5, 81 -> 0.0123) against unresolved ref with matching subtotal 80; M2 differs (10, 10, 14 -> 0.2857) against unresolved ref with null quantity; both get reference key_unresolved and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "culvert-17",
+            "run": "a",
+            "item_list": "printed",
+            "items": [
+              {"item": "M1", "words": "Ditch lining", "unit": "m", "quantity": "80", "kind": "measured", "sheet": "C-2", "sum": "80"},
+              {"item": "M2", "words": "End marker", "unit": "each", "quantity": "10", "kind": "drawing", "sheet": "C-3", "sum": "10"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "culvert-17",
+            "run": "b",
+            "item_list": "printed",
+            "items": [
+              {"item": "M1", "words": "Ditch lining", "unit": "m", "quantity": "80.5", "kind": "measured", "sheet": "C-2", "sum": "80.5"},
+              {"item": "M2", "words": "End marker", "unit": "each", "quantity": "10", "kind": "drawing", "sheet": "C-3", "sum": "10"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "culvert-17",
+            "run": "c",
+            "item_list": "printed",
+            "items": [
+              {"item": "M1", "words": "Ditch lining", "unit": "m", "quantity": "81", "kind": "measured", "sheet": "C-2", "sum": "81"},
+              {"item": "M2", "words": "End marker", "unit": "each", "quantity": "14", "kind": "drawing", "sheet": "C-3", "sum": "14"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "M1": {"quantity": "80", "unit": "m", "kind": "unresolved"},
+          "M2": {"quantity": null, "unit": "each", "kind": "unresolved"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {
+            "item": "M1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "80",
+            "high": "81",
+            "difference": "0.0123",
+            "printed": null,
+            "reference": {"status": "key_unresolved", "worst_difference": null}
+          },
+          {
+            "item": "M2",
+            "status": "differs",
+            "units": ["each"],
+            "low": "10",
+            "high": "14",
+            "difference": "0.2857",
+            "printed": null,
+            "reference": {"status": "key_unresolved", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe18",
+      "about": "P4 bullet 4 (2 runs, unresolved_all with differing reference unit): Both runs and the reference mark N2 unresolved, but runs use m3 and reference uses t -> reference is unit_differs (worst_difference null), N2 stays in for_a_person, and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "culvert-18",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Bedding stone", "unit": "t", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "N2", "words": "Peat removal", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["N2"]
+          },
+          {
+            "job": "culvert-18",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Bedding stone", "unit": "t", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "N2", "words": "Peat removal", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["N2"]
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "N1": {"quantity": "50", "unit": "t"},
+          "N2": {"quantity": null, "unit": "t", "kind": "unresolved"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "N1",
+            "status": "agree",
+            "units": ["t"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {
+            "item": "N2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Peat removal"},
+              "r2": {"quantity": null, "words": "Peat removal"}
+            },
+            "reference": {"status": "unit_differs", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["N2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe19",
+      "about": "P4 bullet 4 (3 runs, unresolved_all absent from reference): All 3 runs mark N2 unresolved, but reference has no N2 entry -> reference is no_reference (worst_difference null), N2 stays in for_a_person, and pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "culvert-19",
+            "run": "a",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Bedding stone", "unit": "t", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "N2", "words": "Peat removal", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["N2"]
+          },
+          {
+            "job": "culvert-19",
+            "run": "b",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Bedding stone", "unit": "t", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "N2", "words": "Peat removal", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["N2"]
+          },
+          {
+            "job": "culvert-19",
+            "run": "c",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Bedding stone", "unit": "t", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "N2", "words": "Peat removal", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["N2"]
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "N1": {"quantity": "50", "unit": "t"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {
+            "item": "N1",
+            "status": "agree",
+            "units": ["t"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          },
+          {
+            "item": "N2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "a": {"quantity": null, "words": "Peat removal"},
+              "b": {"quantity": null, "words": "Peat removal"},
+              "c": {"quantity": null, "words": "Peat removal"}
+            },
+            "reference": {"status": "no_reference", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 1,
+        "for_a_person": ["N2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe20",
+      "about": "P4 bullet 4 (3 runs, measured rows with unit_differs and no_reference): N1 agrees in m while measured reference uses m2 -> unit_differs; N2 agrees in each with no reference entry -> no_reference; pass is false.",
+      "call": {
+        "runs": [
+          {
+            "job": "culvert-20",
+            "run": "a",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Curb barrier", "unit": "m", "quantity": "90", "kind": "measured", "sheet": "C-1", "sum": "90"},
+              {"item": "N2", "words": "Guide sign", "unit": "each", "quantity": "15", "kind": "drawing", "sheet": "C-2", "sum": "15"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "culvert-20",
+            "run": "b",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Curb barrier", "unit": "m", "quantity": "90", "kind": "measured", "sheet": "C-1", "sum": "90"},
+              {"item": "N2", "words": "Guide sign", "unit": "each", "quantity": "15", "kind": "drawing", "sheet": "C-2", "sum": "15"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "culvert-20",
+            "run": "c",
+            "item_list": "printed",
+            "items": [
+              {"item": "N1", "words": "Curb barrier", "unit": "m", "quantity": "90", "kind": "measured", "sheet": "C-1", "sum": "90"},
+              {"item": "N2", "words": "Guide sign", "unit": "each", "quantity": "15", "kind": "drawing", "sheet": "C-2", "sum": "15"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "N1": {"quantity": "90", "unit": "m2", "kind": "measured"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], [], []],
+        "rows": [
+          {
+            "item": "N1",
+            "status": "agree",
+            "units": ["m"],
+            "low": "90",
+            "high": "90",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "unit_differs", "worst_difference": null}
+          },
+          {
+            "item": "N2",
+            "status": "agree",
+            "units": ["each"],
+            "low": "15",
+            "high": "15",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "no_reference", "worst_difference": null}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe21",
+      "about": "P4 bad reference entry: missing quantity key even when kind is unresolved -> missing_field.",
+      "call": {
+        "runs": [
+          {
+            "job": "ref-err-21",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "ref-err-21",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "R1": {"unit": "m", "kind": "unresolved"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "pe22",
+      "about": "P4 bad reference entry: missing unit key on an unresolved reference entry -> missing_field.",
+      "call": {
+        "runs": [
+          {
+            "job": "ref-err-22",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "ref-err-22",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "R1": {"quantity": null, "kind": "unresolved"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "pe23",
+      "about": "P4 bad reference entry: kind not in (drawing, measured, unresolved) -> bad_choice.",
+      "call": {
+        "runs": [
+          {
+            "job": "ref-err-23",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "ref-err-23",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "R1": {"quantity": "40", "unit": "m", "kind": "estimated"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect_error": "bad_choice"
+    },
+    {
+      "id": "pe24",
+      "about": "P4 bad reference entry: null quantity with no kind -> missing_field.",
+      "call": {
+        "runs": [
+          {
+            "job": "ref-err-24",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "ref-err-24",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "R1": {"quantity": null, "unit": "m"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "pe25",
+      "about": "P4 bad reference entry: null quantity with kind drawing -> missing_field.",
+      "call": {
+        "runs": [
+          {
+            "job": "ref-err-25",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "ref-err-25",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "R1": {"quantity": null, "unit": "m", "kind": "drawing"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "pe26",
+      "about": "P4 bad reference entry: null quantity with kind measured -> missing_field.",
+      "call": {
+        "runs": [
+          {
+            "job": "ref-err-26",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "ref-err-26",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "R1", "words": "Pipe run", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-1", "sum": "40"}
+            ],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": {
+          "R1": {"quantity": null, "unit": "m", "kind": "measured"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect_error": "missing_field"
+    },
+    {
+      "id": "pe27",
+      "about": "P6, P7 (few agreeing rows): Only Q1 agrees beside four unresolved_all rows (Q2..Q5); because at least one row has status agree, pass is true (CLI exit 0), open_rows is 4, and for_a_person lists Q2..Q5.",
+      "call": {
+        "runs": [
+          {
+            "job": "test-27",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "Q1", "words": "Mobilization", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "1"},
+              {"item": "Q2", "words": "Open A", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "Q3", "words": "Open B", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "Q4", "words": "Open C", "unit": "day", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "Q5", "words": "Open D", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["Q2", "Q3", "Q4", "Q5"]
+          },
+          {
+            "job": "test-27",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "Q1", "words": "Mobilization", "unit": "lump sum", "quantity": "1", "kind": "drawing", "sheet": "G-1", "sum": "1"},
+              {"item": "Q2", "words": "Open A", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "Q3", "words": "Open B", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "Q4", "words": "Open C", "unit": "day", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "Q5", "words": "Open D", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["Q2", "Q3", "Q4", "Q5"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {"item": "Q1", "status": "agree", "units": ["lump sum"], "low": "1", "high": "1", "difference": "0.0000", "printed": null},
+          {
+            "item": "Q2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Open A"},
+              "r2": {"quantity": null, "words": "Open A"}
+            }
+          },
+          {
+            "item": "Q3",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Open B"},
+              "r2": {"quantity": null, "words": "Open B"}
+            }
+          },
+          {
+            "item": "Q4",
+            "status": "unresolved_all",
+            "units": ["day"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Open C"},
+              "r2": {"quantity": null, "words": "Open C"}
+            }
+          },
+          {
+            "item": "Q5",
+            "status": "unresolved_all",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Open D"},
+              "r2": {"quantity": null, "words": "Open D"}
+            }
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 4,
+        "for_a_person": ["Q2", "Q3", "Q4", "Q5"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe28",
+      "about": "P6 (no agreeing rows): Both rows U1 and U2 are unresolved_all (with no agree row anywhere in the job); pass is false by P6, while for_a_person still lists both keys and open_rows is 2.",
+      "call": {
+        "runs": [
+          {
+            "job": "test-28",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "U1", "words": "Open A", "unit": "m3", "quantity": null, "printed_quantity": "60", "kind": "unresolved", "sheet": "T-1", "sum": ""},
+              {"item": "U2", "words": "Open B", "unit": "m3", "quantity": "10", "kind": "unresolved", "sheet": "C-1", "sum": "first part only"}
+            ],
+            "coverage": [],
+            "open": ["U1", "U2"]
+          },
+          {
+            "job": "test-28",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "U1", "words": "Open A", "unit": "m3", "quantity": null, "printed_quantity": "60", "kind": "unresolved", "sheet": "T-1", "sum": ""},
+              {"item": "U2", "words": "Open B", "unit": "m3", "quantity": "20", "kind": "unresolved", "sheet": "C-1", "sum": "both parts"}
+            ],
+            "coverage": [],
+            "open": ["U1", "U2"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "U1",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": "60",
+            "runs": {
+              "r1": {"quantity": null, "words": "Open A"},
+              "r2": {"quantity": null, "words": "Open A"}
+            }
+          },
+          {
+            "item": "U2",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": "10", "words": "Open B", "sum": "first part only"},
+              "r2": {"quantity": "20", "words": "Open B", "sum": "both parts"}
+            }
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 2,
+        "for_a_person": ["U1", "U2"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe29",
+      "about": "P6 (job with no rows): Both runs have empty item lists, leaving rows empty; P6 keeps today's answer (pass true, same true, for_a_person empty, open_rows 0).",
+      "call": {
+        "runs": [
+          {
+            "job": "test-29",
+            "run": "r1",
+            "item_list": "standard",
+            "items": [],
+            "coverage": [],
+            "open": []
+          },
+          {
+            "job": "test-29",
+            "run": "r2",
+            "item_list": "standard",
+            "items": [],
+            "coverage": [],
+            "open": []
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe30",
+      "about": "Omitted key that would have been handed to a person: S2 has both runs unresolved in m3, but omit drops S2 before row scoring, so S2 is absent from rows and for_a_person, open_rows is 0, reference entry S2 moves to reference_unused, and pass is true.",
+      "call": {
+        "runs": [
+          {
+            "job": "sewer-30",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "S1", "words": "Manhole frame", "unit": "each", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "S2", "words": "Imported sand", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["S2"]
+          },
+          {
+            "job": "sewer-30",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "S1", "words": "Manhole frame", "unit": "each", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "S2", "words": "Imported sand", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["S2"]
+          }
+        ],
+        "omit": {"S2": "Supplied directly by utility"},
+        "reference": {
+          "S1": {"quantity": "50", "unit": "each"},
+          "S2": {"quantity": "90", "unit": "m3"}
+        },
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "S1",
+            "status": "agree",
+            "units": ["each"],
+            "low": "50",
+            "high": "50",
+            "difference": "0.0000",
+            "printed": null,
+            "reference": {"status": "agree", "worst_difference": "0.0000"}
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 0,
+        "for_a_person": [],
+        "omitted": {"S2": "Supplied directly by utility"},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": ["S2"]
+      }
+    },
+    {
+      "id": "pe31",
+      "about": "P5 (several things wrong in one job): Three runs with agree (J1), differs (J2: 5/55 = 0.0909), missing (J3), unit_differs (J4), unresolved_some (J5), unmeasured_all (J6), printed_only (J7), open_present (J8/open), and two unresolved_all rows (J10 with printed 55, J9 without); job fails, open_rows is 5 (J10, J6, J7, J8/open, J9), and for_a_person still lists [J10, J9] in row order.",
+      "call": {
+        "runs": [
+          {
+            "job": "mix-31",
+            "run": "a",
+            "item_list": "printed",
+            "items": [
+              {"item": "J1", "words": "Curb stone", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "C-1", "sum": "100"},
+              {"item": "J2", "words": "Sidewalk slab", "unit": "m2", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "J3", "words": "Bollard", "unit": "each", "quantity": "8", "kind": "drawing", "sheet": "C-2", "sum": "8"},
+              {"item": "J4", "words": "Topsoil", "unit": "m2", "quantity": "30", "kind": "measured", "sheet": "C-2", "sum": "30"},
+              {"item": "J5", "words": "Drain tile", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-3", "sum": "40"},
+              {"item": "J6", "words": "Geogrid", "unit": "m2", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "J7", "words": "Lime treatment", "unit": "t", "quantity": null, "printed_quantity": "80", "kind": "measured", "sheet": "T-1", "sum": ""},
+              {"item": "J8/open", "words": "Custom bench", "unit": "each", "quantity": "2", "kind": "measured", "sheet": "L-1", "sum": "2 cedar benches"},
+              {"item": "J9", "words": "Over-excavation", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "J10", "words": "Frost allowance", "unit": "m3", "quantity": "12", "printed_quantity": "55", "kind": "unresolved", "sheet": "T-2", "sum": "north entry"}
+            ],
+            "coverage": [],
+            "open": ["J6", "J7", "J8/open", "J9", "J10"]
+          },
+          {
+            "job": "mix-31",
+            "run": "b",
+            "item_list": "printed",
+            "items": [
+              {"item": "J1", "words": "Curb stone", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "C-1", "sum": "100"},
+              {"item": "J2", "words": "Sidewalk slab", "unit": "m2", "quantity": "55", "kind": "measured", "sheet": "C-1", "sum": "55"},
+              {"item": "J3", "words": "Bollard", "unit": "each", "quantity": "8", "kind": "drawing", "sheet": "C-2", "sum": "8"},
+              {"item": "J4", "words": "Topsoil", "unit": "m3", "quantity": "30", "kind": "measured", "sheet": "C-2", "sum": "30"},
+              {"item": "J5", "words": "Drain tile", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "J6", "words": "Geogrid", "unit": "m2", "quantity": null, "kind": "drawing", "sheet": "C-3", "sum": ""},
+              {"item": "J7", "words": "Lime treatment", "unit": "t", "quantity": null, "printed_quantity": "80", "kind": "unresolved", "sheet": "T-1", "sum": ""},
+              {"item": "J8/open", "words": "Custom bench", "unit": "each", "quantity": "4", "kind": "measured", "sheet": "L-1", "sum": "4 bench frames"},
+              {"item": "J9", "words": "Over-excavation", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": "field measure"},
+              {"item": "J10", "words": "Frost allowance", "unit": "m3", "quantity": null, "printed_quantity": "55", "kind": "unresolved", "sheet": "T-2", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["J5", "J6", "J7", "J8/open", "J9", "J10"]
+          },
+          {
+            "job": "mix-31",
+            "run": "c",
+            "item_list": "printed",
+            "items": [
+              {"item": "J1", "words": "Curb stone", "unit": "m", "quantity": "100", "kind": "measured", "sheet": "C-1", "sum": "100"},
+              {"item": "J2", "words": "Sidewalk slab", "unit": "m2", "quantity": "50", "kind": "measured", "sheet": "C-1", "sum": "50"},
+              {"item": "J4", "words": "Topsoil", "unit": "m2", "quantity": "30", "kind": "measured", "sheet": "C-2", "sum": "30"},
+              {"item": "J5", "words": "Drain tile", "unit": "m", "quantity": "40", "kind": "measured", "sheet": "C-3", "sum": "40"},
+              {"item": "J6", "words": "Geogrid", "unit": "m2", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "J7", "words": "Lime treatment", "unit": "t", "quantity": null, "printed_quantity": "80", "kind": "unresolved", "sheet": "T-1", "sum": ""},
+              {"item": "J8/open", "words": "Custom bench", "unit": "each", "quantity": "2", "kind": "measured", "sheet": "L-1", "sum": "2 timber benches"},
+              {"item": "J9", "words": "Over-excavation", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "J10", "words": "Frost allowance", "unit": "m3", "quantity": "25", "printed_quantity": "55", "kind": "unresolved", "sheet": "T-2", "sum": "both entries"}
+            ],
+            "coverage": [],
+            "open": ["J6", "J7", "J8/open", "J9", "J10"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": false,
+        "same": false,
+        "missing_by_run": [[], [], ["J3"]],
+        "rows": [
+          {"item": "J1", "status": "agree", "units": ["m"], "low": "100", "high": "100", "difference": "0.0000", "printed": null},
+          {
+            "item": "J10",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": "55",
+            "runs": {
+              "a": {"quantity": "12", "words": "Frost allowance", "sum": "north entry"},
+              "b": {"quantity": null, "words": "Frost allowance"},
+              "c": {"quantity": "25", "words": "Frost allowance", "sum": "both entries"}
+            }
+          },
+          {"item": "J2", "status": "differs", "units": ["m2"], "low": "50", "high": "55", "difference": "0.0909", "printed": null},
+          {"item": "J3", "status": "missing", "units": ["each"], "printed": null},
+          {"item": "J4", "status": "unit_differs", "units": ["m2", "m3"], "printed": null},
+          {"item": "J5", "status": "unresolved_some", "units": ["m"], "printed": null},
+          {"item": "J6", "status": "unmeasured_all", "units": ["m2"], "printed": null},
+          {"item": "J7", "status": "printed_only", "units": ["t"], "printed": "80"},
+          {
+            "item": "J8/open",
+            "status": "open_present",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "a": {"words": "Custom bench", "sum": "2 cedar benches"},
+              "b": {"words": "Custom bench", "sum": "4 bench frames"},
+              "c": {"words": "Custom bench", "sum": "2 timber benches"}
+            }
+          },
+          {
+            "item": "J9",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "a": {"quantity": null, "words": "Over-excavation"},
+              "b": {"quantity": null, "words": "Over-excavation", "sum": "field measure"},
+              "c": {"quantity": null, "words": "Over-excavation"}
+            }
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved", "unresolved"]
+        },
+        "open_rows": 5,
+        "for_a_person": ["J10", "J9"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    },
+    {
+      "id": "pe32",
+      "about": "P5 (order of for_a_person): Items appear in scrambled, different orders across runs; rows and for_a_person follow lexicographic row order (10.1, 10.2, 2.1, A4, Z1), skipping agreeing row B1.",
+      "call": {
+        "runs": [
+          {
+            "job": "order-32",
+            "run": "r1",
+            "item_list": "printed",
+            "items": [
+              {"item": "Z1", "words": "Slope seed", "unit": "m2", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "2.1", "words": "Mud mat", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "B1", "words": "Culvert pipe", "unit": "m", "quantity": "35", "kind": "measured", "sheet": "C-1", "sum": "35"},
+              {"item": "10.2", "words": "Test pits", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "A4", "words": "Open A", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "10.1", "words": "Exploratory bore", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["Z1", "2.1", "10.2", "A4", "10.1"]
+          },
+          {
+            "job": "order-32",
+            "run": "r2",
+            "item_list": "printed",
+            "items": [
+              {"item": "10.1", "words": "Exploratory bore", "unit": "m", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "A4", "words": "Open A", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "Z1", "words": "Slope seed", "unit": "m2", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "10.2", "words": "Test pits", "unit": "each", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""},
+              {"item": "B1", "words": "Culvert pipe", "unit": "m", "quantity": "35", "kind": "measured", "sheet": "C-1", "sum": "35"},
+              {"item": "2.1", "words": "Mud mat", "unit": "m3", "quantity": null, "kind": "unresolved", "sheet": "", "sum": ""}
+            ],
+            "coverage": [],
+            "open": ["10.1", "A4", "Z1", "10.2", "2.1"]
+          }
+        ],
+        "omit": {},
+        "reference": null,
+        "tolerance": "0.02"
+      },
+      "expect": {
+        "pass": true,
+        "same": true,
+        "missing_by_run": [[], []],
+        "rows": [
+          {
+            "item": "10.1",
+            "status": "unresolved_all",
+            "units": ["m"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Exploratory bore"},
+              "r2": {"quantity": null, "words": "Exploratory bore"}
+            }
+          },
+          {
+            "item": "10.2",
+            "status": "unresolved_all",
+            "units": ["each"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Test pits"},
+              "r2": {"quantity": null, "words": "Test pits"}
+            }
+          },
+          {
+            "item": "2.1",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Mud mat"},
+              "r2": {"quantity": null, "words": "Mud mat"}
+            }
+          },
+          {
+            "item": "A4",
+            "status": "unresolved_all",
+            "units": ["m3"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Open A"},
+              "r2": {"quantity": null, "words": "Open A"}
+            }
+          },
+          {"item": "B1", "status": "agree", "units": ["m"], "low": "35", "high": "35", "difference": "0.0000", "printed": null},
+          {
+            "item": "Z1",
+            "status": "unresolved_all",
+            "units": ["m2"],
+            "printed": null,
+            "runs": {
+              "r1": {"quantity": null, "words": "Slope seed"},
+              "r2": {"quantity": null, "words": "Slope seed"}
+            }
+          }
+        ],
+        "coverage": {
+          "excavation": ["unresolved", "unresolved"],
+          "fill": ["unresolved", "unresolved"],
+          "truck": ["unresolved", "unresolved"]
+        },
+        "open_rows": 5,
+        "for_a_person": ["10.1", "10.2", "2.1", "A4", "Z1"],
+        "omitted": {},
+        "omitted_absent": [],
+        "omitted_open": {},
+        "reference_unused": []
+      }
+    }
+  ]
+}

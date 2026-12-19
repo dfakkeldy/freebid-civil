@@ -976,9 +976,9 @@ throughout, except where a source is named.
     status or the pass;
   - different texts, even for the same number (`1000` and `1000.0`):
     `printed` shows `differs`, and there is no `against_printed`;
-  - a line row with a printed number that every run marks unresolved:
-    its status is `printed_only`, which, like any unresolved row, keeps
-    the job from passing.
+  - a line row with a printed number that every run marks unresolved: the
+    printed number settles nothing. It goes to a person like any other
+    row that every run marks unresolved (13.6).
 
   Neither the printed number nor a run's quantity is ever changed to match
   the other.
@@ -1851,8 +1851,10 @@ the plan area in hectares.
 - `agree()` compares each row's quantity at 2 percent, as in rule 9, except
   `open`: for `<line key>/open` only its presence is compared, and a person
   reads both runs' words.
-- A row whose kind is `unresolved` is never compared by number. It keeps the
-  job from passing until a person settles it once.
+- Any other row whose kind is `unresolved` is never compared by number. Where
+  every run marks it unresolved in the same unit, the runs agree that the
+  documents do not give it: it goes on the list `for_a_person`, a person settles
+  it once, and it does not fail the job. Where only some runs do, it fails.
 
 ### 13.7 Parts partly measured, or waiting on another
 
@@ -1901,11 +1903,11 @@ whose depth waits on a pit, and haul that waits on the pit alone:
   "sum": "not measured: waits on item_5/excavation_structure"}]
 ```
 
-The scorer reports both rows as `unresolved_all` and never compares their
-numbers, so the job cannot pass until a person settles each part once and
-reads both runs' sums. FreeBid choice: the part's real total is not known,
-so the scorer must not pass it; the subtotal is kept so the person who
-settles it starts from it.
+Where every run writes a row like these, the scorer reports it as
+`unresolved_all`, never compares the numbers, and lists it in `for_a_person`
+with each run's subtotal and sum. A person settles it once. It does not fail the
+job, unless a checked key has a settled number there: then every run missed it.
+FreeBid choice: an honest gap that every run finds is agreement, not a difference.
 
 ## 14. One spelling for each unit
 

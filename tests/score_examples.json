@@ -69,7 +69,7 @@
           "fill": ["supported", "supported", "supported"],
           "truck": ["supported", "supported", "supported"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -132,7 +132,7 @@
           "fill": ["unresolved", "unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -181,7 +181,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -230,7 +230,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -282,7 +282,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -344,7 +344,7 @@
           "fill": ["unresolved", "unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -393,7 +393,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -402,7 +402,7 @@
     },
     {
       "id": "sc08",
-      "about": "An unresolved_all row fails pass and increments open_rows even when other rows agree (1.1: 1/101 = 0.0099).",
+      "about": "A row every run marks unresolved goes to a person and counts in open_rows, and the job passes on the row that agrees (1.1: 1/101 = 0.0099).",
       "call": {
         "runs": [
           {
@@ -433,19 +433,61 @@
         "tolerance": "0.02"
       },
       "expect": {
-        "pass": false,
+        "pass": true,
         "same": true,
-        "missing_by_run": [[], []],
+        "missing_by_run": [
+          [],
+          []
+        ],
         "rows": [
-          {"item": "1.1", "status": "agree", "units": ["m"], "low": "100", "high": "101", "difference": "0.0099", "printed": null},
-          {"item": "1.2", "status": "unresolved_all", "units": ["m3"], "printed": null}
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": [
+              "m"
+            ],
+            "low": "100",
+            "high": "101",
+            "difference": "0.0099",
+            "printed": null
+          },
+          {
+            "item": "1.2",
+            "status": "unresolved_all",
+            "units": [
+              "m3"
+            ],
+            "printed": null,
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Rock cut"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Rock cut"
+              }
+            }
+          }
         ],
         "coverage": {
-          "excavation": ["unresolved", "unresolved"],
-          "fill": ["unresolved", "unresolved"],
-          "truck": ["unresolved", "unresolved"]
+          "excavation": [
+            "unresolved",
+            "unresolved"
+          ],
+          "fill": [
+            "unresolved",
+            "unresolved"
+          ],
+          "truck": [
+            "unresolved",
+            "unresolved"
+          ]
         },
         "open_rows": 1,
+        "for_a_person": [
+          "1.2"
+        ],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -454,7 +496,7 @@
     },
     {
       "id": "sc09",
-      "about": "Either kind unresolved (with non-null quantity) or quantity null (with kind measured) marks a run unresolved -> unresolved_all.",
+      "about": "One run's kind is unresolved (with a quantity) and the other has a null quantity of kind measured: unmeasured_all, which fails.",
       "call": {
         "runs": [
           {
@@ -485,16 +527,36 @@
       "expect": {
         "pass": false,
         "same": true,
-        "missing_by_run": [[], []],
+        "missing_by_run": [
+          [],
+          []
+        ],
         "rows": [
-          {"item": "1.1", "status": "unresolved_all", "units": ["m3"], "printed": null}
+          {
+            "item": "1.1",
+            "status": "unmeasured_all",
+            "units": [
+              "m3"
+            ],
+            "printed": null
+          }
         ],
         "coverage": {
-          "excavation": ["unresolved", "unresolved"],
-          "fill": ["unresolved", "unresolved"],
-          "truck": ["unresolved", "unresolved"]
+          "excavation": [
+            "unresolved",
+            "unresolved"
+          ],
+          "fill": [
+            "unresolved",
+            "unresolved"
+          ],
+          "truck": [
+            "unresolved",
+            "unresolved"
+          ]
         },
         "open_rows": 1,
+        "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -553,7 +615,7 @@
           "fill": ["unresolved", "unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -562,7 +624,7 @@
     },
     {
       "id": "sc11",
-      "about": "open_rows counts both unresolved_all (1) and printed_only (1) rows (= 2) and excludes unresolved_some (1).",
+      "about": "open_rows counts both unresolved_all rows (= 2), printed number or not, and excludes unresolved_some (1), which fails the job.",
       "call": {
         "runs": [
           {
@@ -597,18 +659,75 @@
       "expect": {
         "pass": false,
         "same": true,
-        "missing_by_run": [[], []],
+        "missing_by_run": [
+          [],
+          []
+        ],
         "rows": [
-          {"item": "1.1", "status": "unresolved_all", "units": ["m"], "printed": null},
-          {"item": "1.2", "status": "printed_only", "units": ["m2"], "printed": "30"},
-          {"item": "1.3", "status": "unresolved_some", "units": ["m3"], "printed": null}
+          {
+            "item": "1.1",
+            "status": "unresolved_all",
+            "units": [
+              "m"
+            ],
+            "printed": null,
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Open A"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Open A"
+              }
+            }
+          },
+          {
+            "item": "1.2",
+            "status": "unresolved_all",
+            "units": [
+              "m2"
+            ],
+            "printed": "30",
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Printed B"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Printed B"
+              }
+            }
+          },
+          {
+            "item": "1.3",
+            "status": "unresolved_some",
+            "units": [
+              "m3"
+            ],
+            "printed": null
+          }
         ],
         "coverage": {
-          "excavation": ["unresolved", "unresolved"],
-          "fill": ["unresolved", "unresolved"],
-          "truck": ["unresolved", "unresolved"]
+          "excavation": [
+            "unresolved",
+            "unresolved"
+          ],
+          "fill": [
+            "unresolved",
+            "unresolved"
+          ],
+          "truck": [
+            "unresolved",
+            "unresolved"
+          ]
         },
         "open_rows": 2,
+        "for_a_person": [
+          "1.1",
+          "1.2"
+        ],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -673,7 +792,7 @@
           "fill": ["unresolved", "unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -724,7 +843,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {"2.1": "Checked separately"},
         "omitted_absent": [],
         "omitted_open": {},
@@ -774,7 +893,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {"2.1": "Checked separately"},
         "omitted_absent": [],
         "omitted_open": {},
@@ -823,7 +942,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {"A1": "Checked separately", "Z9": "Checked separately"},
         "omitted_absent": ["A1", "Z9"],
         "omitted_open": {},
@@ -870,7 +989,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {"1.1": "Checked separately"},
         "omitted_absent": [],
         "omitted_open": {},
@@ -940,7 +1059,7 @@
           "fill": ["unresolved", "unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1000,7 +1119,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1060,7 +1179,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1132,7 +1251,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1192,7 +1311,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1256,7 +1375,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {"2.1": "Checked separately"},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1265,7 +1384,7 @@
     },
     {
       "id": "sc23",
-      "about": "Missing and unresolved_all rows get no reference block, and their keys in reference are in the union so not reference_unused.",
+      "about": "A missing row gets no reference block; an unresolved_all row is checked against the reference. Their keys are in the union, so not reference_unused.",
       "call": {
         "runs": [
           {
@@ -1303,27 +1422,77 @@
       "expect": {
         "pass": false,
         "same": false,
-        "missing_by_run": [[], ["1.2"]],
+        "missing_by_run": [
+          [],
+          [
+            "1.2"
+          ]
+        ],
         "rows": [
           {
             "item": "1.1",
             "status": "agree",
-            "units": ["m"],
+            "units": [
+              "m"
+            ],
             "low": "50",
             "high": "50",
             "difference": "0.0000",
             "printed": null,
-            "reference": {"status": "agree", "worst_difference": "0.0000"}
+            "reference": {
+              "status": "agree",
+              "worst_difference": "0.0000"
+            }
           },
-          {"item": "1.2", "status": "missing", "units": ["m2"], "printed": null},
-          {"item": "1.3", "status": "unresolved_all", "units": ["m3"], "printed": null}
+          {
+            "item": "1.2",
+            "status": "missing",
+            "units": [
+              "m2"
+            ],
+            "printed": null
+          },
+          {
+            "item": "1.3",
+            "status": "unresolved_all",
+            "units": [
+              "m3"
+            ],
+            "printed": null,
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Rock"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Rock"
+              }
+            },
+            "reference": {
+              "status": "key_has_number",
+              "worst_difference": null
+            }
+          }
         ],
         "coverage": {
-          "excavation": ["unresolved", "unresolved"],
-          "fill": ["unresolved", "unresolved"],
-          "truck": ["unresolved", "unresolved"]
+          "excavation": [
+            "unresolved",
+            "unresolved"
+          ],
+          "fill": [
+            "unresolved",
+            "unresolved"
+          ],
+          "truck": [
+            "unresolved",
+            "unresolved"
+          ]
         },
         "open_rows": 1,
+        "for_a_person": [
+          "1.3"
+        ],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1393,7 +1562,7 @@
           "fill": ["unresolved", "supported", "supported"],
           "truck": ["unresolved", "supported", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1453,7 +1622,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1513,7 +1682,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1571,7 +1740,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1772,7 +1941,7 @@
     },
     {
       "id": "sc35",
-      "about": "printed_only fails pass and counts in open_rows when both runs are unmeasured with shared printed_quantity 250.",
+      "about": "A row every run marks unresolved is unresolved_all even with a shared printed_quantity 250: it counts in open_rows and does not fail the job.",
       "call": {
         "runs": [
           {
@@ -1803,19 +1972,61 @@
         "tolerance": "0.02"
       },
       "expect": {
-        "pass": false,
+        "pass": true,
         "same": true,
-        "missing_by_run": [[], []],
+        "missing_by_run": [
+          [],
+          []
+        ],
         "rows": [
-          {"item": "1.1", "status": "agree", "units": ["m"], "low": "100", "high": "101", "difference": "0.0099", "printed": null},
-          {"item": "1.2", "status": "printed_only", "units": ["m3"], "printed": "250"}
+          {
+            "item": "1.1",
+            "status": "agree",
+            "units": [
+              "m"
+            ],
+            "low": "100",
+            "high": "101",
+            "difference": "0.0099",
+            "printed": null
+          },
+          {
+            "item": "1.2",
+            "status": "unresolved_all",
+            "units": [
+              "m3"
+            ],
+            "printed": "250",
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Allowance"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Allowance"
+              }
+            }
+          }
         ],
         "coverage": {
-          "excavation": ["unresolved", "unresolved"],
-          "fill": ["unresolved", "unresolved"],
-          "truck": ["unresolved", "unresolved"]
+          "excavation": [
+            "unresolved",
+            "unresolved"
+          ],
+          "fill": [
+            "unresolved",
+            "unresolved"
+          ],
+          "truck": [
+            "unresolved",
+            "unresolved"
+          ]
         },
         "open_rows": 1,
+        "for_a_person": [
+          "1.2"
+        ],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1824,7 +2035,7 @@
     },
     {
       "id": "sc36",
-      "about": "Unmeasured rows with printed_quantity on one run only (1.1: printed 80) or differing printed texts (1.2: 50 vs 60) both get printed_only and count in open_rows.",
+      "about": "printed_quantity on one run only (1.1: 80) or differing printed texts (1.2: 50 vs 60) make no difference: both rows are unresolved_all. No row agrees, so the job fails.",
       "call": {
         "runs": [
           {
@@ -1857,17 +2068,67 @@
       "expect": {
         "pass": false,
         "same": true,
-        "missing_by_run": [[], []],
+        "missing_by_run": [
+          [],
+          []
+        ],
         "rows": [
-          {"item": "1.1", "status": "printed_only", "units": ["m"], "printed": "80"},
-          {"item": "1.2", "status": "printed_only", "units": ["m3"], "printed": "differs"}
+          {
+            "item": "1.1",
+            "status": "unresolved_all",
+            "units": [
+              "m"
+            ],
+            "printed": "80",
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Curb repair"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Curb repair"
+              }
+            }
+          },
+          {
+            "item": "1.2",
+            "status": "unresolved_all",
+            "units": [
+              "m3"
+            ],
+            "printed": "differs",
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Subgrade"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Subgrade"
+              }
+            }
+          }
         ],
         "coverage": {
-          "excavation": ["unresolved", "unresolved"],
-          "fill": ["unresolved", "unresolved"],
-          "truck": ["unresolved", "unresolved"]
+          "excavation": [
+            "unresolved",
+            "unresolved"
+          ],
+          "fill": [
+            "unresolved",
+            "unresolved"
+          ],
+          "truck": [
+            "unresolved",
+            "unresolved"
+          ]
         },
         "open_rows": 2,
+        "for_a_person": [
+          "1.1",
+          "1.2"
+        ],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1925,7 +2186,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -1983,7 +2244,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2052,7 +2313,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2110,7 +2371,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2170,7 +2431,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 1,
+        "open_rows": 1, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2232,7 +2493,7 @@
           "fill": ["unresolved", "unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2290,7 +2551,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 1,
+        "open_rows": 1, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2347,7 +2608,7 @@
           "fill": ["unresolved", "unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2417,7 +2678,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 2,
+        "open_rows": 2, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2484,7 +2745,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 1,
+        "open_rows": 1, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2542,7 +2803,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 0,
+        "open_rows": 0, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2551,7 +2812,7 @@
     },
     {
       "id": "sc48",
-      "about": "Mixed file summary counts: open_rows = 3 (1 open_present + 1 unresolved_all + 1 printed_only), excluding 2 agree, 1 differs, 1 missing /open, and 1 unresolved_some.",
+      "about": "Mixed file summary counts: open_rows = 3 (1 open_present + 2 unresolved_all), excluding 2 agree, 1 differs, 1 missing /open, and 1 unresolved_some.",
       "call": {
         "runs": [
           {
@@ -2595,32 +2856,136 @@
       "expect": {
         "pass": false,
         "same": false,
-        "missing_by_run": [[], ["item_6/open"]],
+        "missing_by_run": [
+          [],
+          [
+            "item_6/open"
+          ]
+        ],
         "rows": [
-          {"item": "item_5/concrete_wall", "status": "agree", "units": ["m3"], "low": "50", "high": "50.5", "difference": "0.0099", "printed": null},
-          {"item": "item_5/formwork", "status": "differs", "units": ["m2"], "low": "100", "high": "105", "difference": "0.0476", "printed": null},
-          {"item": "item_5/general", "status": "agree", "units": ["lump sum"], "low": "1", "high": "1", "difference": "0.0000", "printed": null},
+          {
+            "item": "item_5/concrete_wall",
+            "status": "agree",
+            "units": [
+              "m3"
+            ],
+            "low": "50",
+            "high": "50.5",
+            "difference": "0.0099",
+            "printed": null
+          },
+          {
+            "item": "item_5/formwork",
+            "status": "differs",
+            "units": [
+              "m2"
+            ],
+            "low": "100",
+            "high": "105",
+            "difference": "0.0476",
+            "printed": null
+          },
+          {
+            "item": "item_5/general",
+            "status": "agree",
+            "units": [
+              "lump sum"
+            ],
+            "low": "1",
+            "high": "1",
+            "difference": "0.0000",
+            "printed": null
+          },
           {
             "item": "item_5/open",
             "status": "open_present",
-            "units": ["each"],
+            "units": [
+              "each"
+            ],
             "printed": null,
             "runs": {
-              "r1": {"words": "Unclassified items", "sum": "1 access hatch"},
-              "r2": {"words": "Unclassified items", "sum": "4 hatch parts"}
+              "r1": {
+                "words": "Unclassified items",
+                "sum": "1 access hatch"
+              },
+              "r2": {
+                "words": "Unclassified items",
+                "sum": "4 hatch parts"
+              }
             }
           },
-          {"item": "item_5/rock_extra", "status": "unresolved_all", "units": ["m3"], "printed": null},
-          {"item": "item_6/open", "status": "missing", "units": ["each"], "printed": null},
-          {"item": "item_6/pipe", "status": "printed_only", "units": ["m"], "printed": "40"},
-          {"item": "item_6/reinforcing", "status": "unresolved_some", "units": ["kg"], "printed": null}
+          {
+            "item": "item_5/rock_extra",
+            "status": "unresolved_all",
+            "units": [
+              "m3"
+            ],
+            "printed": null,
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Rock extra"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Rock extra"
+              }
+            }
+          },
+          {
+            "item": "item_6/open",
+            "status": "missing",
+            "units": [
+              "each"
+            ],
+            "printed": null
+          },
+          {
+            "item": "item_6/pipe",
+            "status": "unresolved_all",
+            "units": [
+              "m"
+            ],
+            "printed": "40",
+            "runs": {
+              "r1": {
+                "quantity": null,
+                "words": "Allowance pipe"
+              },
+              "r2": {
+                "quantity": null,
+                "words": "Allowance pipe"
+              }
+            }
+          },
+          {
+            "item": "item_6/reinforcing",
+            "status": "unresolved_some",
+            "units": [
+              "kg"
+            ],
+            "printed": null
+          }
         ],
         "coverage": {
-          "excavation": ["unresolved", "unresolved"],
-          "fill": ["unresolved", "unresolved"],
-          "truck": ["unresolved", "unresolved"]
+          "excavation": [
+            "unresolved",
+            "unresolved"
+          ],
+          "fill": [
+            "unresolved",
+            "unresolved"
+          ],
+          "truck": [
+            "unresolved",
+            "unresolved"
+          ]
         },
         "open_rows": 3,
+        "for_a_person": [
+          "item_5/rock_extra",
+          "item_6/pipe"
+        ],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2702,7 +3067,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 2,
+        "open_rows": 2, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
@@ -2787,7 +3152,7 @@
           "fill": ["unresolved", "unresolved"],
           "truck": ["unresolved", "unresolved"]
         },
-        "open_rows": 2,
+        "open_rows": 2, "for_a_person": [],
         "omitted": {},
         "omitted_absent": [],
         "omitted_open": {},
