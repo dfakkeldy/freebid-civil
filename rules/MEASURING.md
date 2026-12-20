@@ -111,26 +111,45 @@ D = invert depth + bedding below.
   or `site_cut`, on any line: the documents give the bottom of a dig over an
   area, by a formation or design level or a supplied design surface. A dig that
   only follows one structure's own base is a pit.
-  - Inside the bulk dig's plan outline, a pit or trench starts at the bottom of
-    the bulk dig at that spot. That is the lowest dug surface, under any base
-    layers, or for a run the drawn side slope where the spot is on the slope.
-    Depth, walls, top width and rule 4's depth test all start there. The order
-    of the work makes no difference, even where the pipe goes in first.
+  - Inside the bulk dig's plan outline, a pit or trench that fits there (below)
+    starts at the bottom of the bulk dig at that spot. That is the lowest dug
+    surface, under any base layers, or for a run the drawn side slope where the
+    spot is on the slope. Depth, walls, top width and rule 4's depth test all
+    start there. The order of the work makes no difference, even where the pipe
+    goes in first.
   - Read that level from the supplied design surface where rule 12 says so,
     else by rule 2A, and start the sum with `ground: formation`. The list of
     sources below is not used there. If the level is not given, the dig is
     unresolved.
-  - Split a run where it crosses the edge of the bulk dig. A pit is one piece.
-    It starts at the bottom of the bulk dig only if the whole pit, sloped sides
-    included, then lies inside that bottom. Any other pit that reaches into the
-    bulk dig is worked from the existing ground, and the bulk dig keeps the
-    ground they share (rule 5).
+  - Split a run where it crosses the edge of the bulk dig, and where the test
+    for a run, next, changes. A pit is one piece. It starts at the bottom of
+    the bulk dig only if the whole pit, sloped sides included, then lies inside
+    that bottom. A piece of a run starts there only if its whole top width,
+    worked from there, lies inside the bulk dig's plan outline. Any other pit
+    or piece that reaches into the bulk dig is worked from the existing ground,
+    and the bulk dig keeps the ground they share (rule 5).
   - Inside it, where the bulk dig's bottom is at or below the bottom of the pit
     or trench, there is no pit or trench dig and no pipe zone. A pipe there
     lies in the layers drawn, which give up its space (rule 13.5).
+  - Ground cut away past the bulk dig's own surface so that a wall, beam or
+    other member fits is a pit with its own row, `excavation_structure`, even
+    where the words call it trimming. Where a section draws soil straight
+    against the member, the member's faces are the sides of that pit: no
+    working room there, and no forms. Trimming a floor or a slope to its drawn
+    surface has no row.
   - Worked line (made up): existing ground 10.00, formation 8.80, pit bottom
     7.90. D = 8.80 − 7.90 = 0.90 m, so the pit needs no support. From existing
     ground D would be 2.10 m, and the bulk dig would be paid twice.
+
+    Worked line (made up), a bulk dig too narrow for the trench: a run 20 m
+    long, W 0.90 m, D 2.00 m from the existing ground, sides 1 to 1, lies under
+    a walk whose own dig is 1.50 m wide and 0.30 m deep. From the bottom of the
+    walk's dig the top width would be 0.90 + 2 × 1.70 = 4.30 m, over 1.50 m, so
+    the trench is worked from the existing ground: (0.90 + 4.90) ÷ 2 × 2.00 ×
+    20 = 116.0000 m3. The walk's dig keeps 1.50 × 0.30 × 20 = 9.0000 m3 of it,
+    and the trench is 116.0000 − 9.0000 = 107.0000 m3. With a pipe zone of
+    13.5000 m3 the trench's fill is 107.0000 − 13.5000 = 93.5000 m3: the walk
+    is not in the trench's ground, so it does not come off again.
 - **Where to read the ground level.** Take the first source in this list
   that the job gives at the spot, and start the sum with its tag:
   1. `ground: surface file`: an existing-ground surface supplied as a file
@@ -168,7 +187,8 @@ D = invert depth + bedding below.
      Off any run (a pit on its own), use the nearest spot level; if equally
      near, the higher. Nearest always means by straight-line plan distance.
      Never average levels, and never carry a slope past the last level
-     printed. For a pit, the spot is its centre: its station, and every
+     printed. Only a long pit (below) has its own way. For a pit, the spot is
+     its centre: its station, and every
      straight-line distance, are taken from there. The 5 m limit is always
      measured from the run's centre line. In sources 3 to 5, a pit where runs
      meet belongs to the run with the largest pipe. If those are equal, take
@@ -208,6 +228,30 @@ D = invert depth + bedding below.
   direct reading wins; the higher of two levels nothing else separates
   makes the deeper dig, so the trench is never under-measured (as in
   rule 4).
+- **A long pit.** Where the bottom of a pit is over 5 m long and not round,
+  such as under a wall or a building, one level at its centre would miss the
+  slope of the ground. Work it like this instead, with the tag `ground: corner
+  levels`:
+  1. Cut the bottom into rectangles, only where its underside steps and where
+     it turns a corner. The longer arm keeps the square at a corner; if they
+     are equal, the one on the earlier line or with the first name.
+  2. The ground level of each piece is the mean of the levels at its four
+     bottom corners. A corner takes the first of these: a surface file, read
+     there; the nearest existing spot level printed on the sheet, by straight
+     line, the higher if two are equally near; then sources 6, 4, 7 and 8.
+  3. Where two pieces join, the cut between them is upright. Every other side
+     stands or slopes by rule 4. The whole pit is one piece there, so one
+     crossing anywhere makes all those sides vertical. The depth test takes
+     each piece's own D, and support is counted along its sides that are not
+     cuts. A1, Am and A2 (rule 5) follow from that. Ground that two sloped
+     pieces share at an inside corner is dug once.
+
+  Worked line (made up): a wall's pit is 20.6 × 2.6 m at the bottom, at 9.00,
+  with sides 1 to 1. The nearest levels to its corners are 10.00 and 10.20 in
+  front and 12.00 and 11.80 behind, so the ground is 44.00 ÷ 4 = 11.00 and D is
+  2.00 m. The pit is 2.00 ÷ 6 × (53.56 + 4 × 22.6 × 4.6 + 24.6 × 6.6) =
+  210.5867 m3. FreeBid choice: a wall on a slope is dug deep on one side and
+  shallow on the other, and the mean is close to the ground really dug.
 - Depth is measured to the bottom of the bedding, not to the pipe.
 - Where ground or invert changes along a run, split the run where it changes
   and measure each piece. Do not average the two ends of a long run that
@@ -276,6 +320,13 @@ same way.
   drawn thicker past a step, where it scales to 0.55 m. The general notes say
   walls are typically 0.30 m. Past the step it is 0.55 m: the drawing gets
   thicker, so the thinner typical figure does not apply.
+
+**Drawn, with no printed size.** A layer or part drawn past another one, such
+as gravel carried out past the back of a wall, is measured to its drawn edge,
+scaled if no size is printed (kind 5). A missing dimension is never a reason to
+leave it out. The dig goes out at least that far, and soil drawn over it inside
+the dig, up to the underside of any imported topsoil, is `fill`. If no view of
+it gives a scale, its work is unresolved.
 
 **At least, at most, and ranges.** For any size or spacing:
 
@@ -373,10 +424,11 @@ all the way up, with sloped walls too.
 - The pipe zone must fit under the ground: OD + cover above may not be more
   than the invert depth. Equal is allowed. Otherwise the tool refuses the run
   (`cover_above_ground`).
-- **Cover that is cut down to fit.** In two places the cover stops lower, so
+- **Cover that is cut down to fit.** In three places the cover stops lower, so
   the run is not refused: inside a bulk dig (rule 2), at the level the trench
-  starts from; and under new surface layers, at the underside of the layers
-  over the pipe's centre line. The cover used, and given to `trench()` as
+  starts from; under new surface layers, at the underside of the layers
+  over the pipe's centre line; and where a pipe runs out of a bank to an open
+  end, at the ground. The cover used, and given to `trench()` as
   `cover_above_m`, is the smaller of the cover given (printed or default) and
   the room left above the pipe. A layer with no thickness given changes nothing
   here. If any part of the pipe stands above that level, its digging is still
@@ -387,7 +439,8 @@ all the way up, with sloped walls too.
 - **New surface layers.** The dig starts at the ground, so old pavement and
   topsoil are in the excavation. The new pavement, its base and imported
   topsoil come off the backfill, each by the volume of it that lies inside the
-  hole:
+  hole. That holds even where a clause says to fill the hole to the ground beside
+  it: the clause says what the fill is, and the layer drawn there is still laid.
   - *Trench.* Split the top of the hole into strips wherever the layers change
     across the width, with an upright line between strips. L is the trench
     length, and t is how deep the layers are in all. A strip ends over a slope
@@ -405,7 +458,8 @@ all the way up, with sloped walls too.
     the plan areas they cover inside the hole at their bottom, middle and top.
     Split t wherever different edges start to bound that area.
   - Measure t down from the level the dig starts from. A layer above that
-    level, or in the cutback beyond the hole, takes nothing off.
+    level, in the cutback beyond the hole, or in ground that a bulk dig keeps
+    (rule 5), takes nothing off.
   - Topsoil the documents say to save and put back is native material. It is
     part of the backfill, takes nothing off it, and needs no thickness. Without
     those words, topsoil is imported.
@@ -433,6 +487,35 @@ all the way up, with sloped walls too.
   surface layers this is excavation − pipe zone. If a new layer is required and
   its thickness is not given, the backfill and the haul are unresolved. FreeBid
   choice: native soil cannot be where something else is.
+- **Fill drawn above or below the level of a long pit** (rule 2). Behind a wall
+  the fill may be drawn higher than that level, and in front of it lower. Take
+  each side of the wall alone: a width × the length × the height between the
+  drawn top of the fill and the dig's level. The drawn top is the mean of its
+  levels at the two ends. Above the level, the width is that of the hole on
+  that side at the dig's level. Below it, the width is the mean of the hole's
+  widths on that side at the drawn top and at the dig's level, so that no
+  ground outside a sloped hole is counted. Any layer or drainage stone drawn
+  there comes off the width. A side above the level adds to the backfill, and a
+  side below it takes off. Rule 7 takes the same amounts off the haul, or adds
+  them.
+  - The drawn top of the fill is the underside of any new surface layer drawn
+    there, such as imported topsoil or the gravel of a walk. That layer is then
+    not taken off a second time.
+  - The length is the length of the wall's own face on that side. Work each
+    piece of the pit alone. The square outside a corner and the ground past the
+    ends of the wall are left at the dig's level.
+  - Ground that two pieces share, as on the inside of a corner, is counted once.
+    Leave out space that lies inside another hole, below the level that hole is
+    dug from: its own fill has it already.
+
+  Worked line (made up): the hole reaches 2.30 m behind a wall 20 m long at
+  level 11.00, and the fill there is drawn up to 12.00 at one end and 11.60 at
+  the other: 2.30 × 20 × 0.80 = 36.8000 m3 is added. Where a wall turns a
+  corner, with outside faces 12 m and 4 m long, the hole reaching 1.50 m past
+  them and the fill drawn 0.50 m above the dig's level, that side adds 1.50 ×
+  (12 + 4) × 0.50 = 12.0000 m3. In front of the first wall, the fill is drawn
+  down to 9.80, where the sloped hole is 1.10 m wide, and it is 2.30 m wide at
+  11.00: (1.10 + 2.30) ÷ 2 × 20 × 1.20 = 40.8000 m3 comes off.
 
 ## 4. Sloped walls, a trench box, and when support is required
 
@@ -470,7 +553,10 @@ all the way up, with sloped walls too.
      whatever the depth, and the walls are `vertical` unless a slope is given
      with it. This holds even where the kind of support is left open, as in
      "shore this trench with a box or timber shoring". Where they give only the
-     walls, support follows the depth test. "The contractor must design the
+     walls, support follows the depth test. A detail made for that dig which
+     draws its sides upright gives `vertical`, and one which draws them sloped
+     gives `sloped`. A note that leaves the method to the contractor does not
+     undo what that detail draws. "The contractor must design the
      shoring" plainly requires shoring. A wall or support drawn only as an
      option, or as one choice beside a slope, belongs to step 2, even if a
      detail draws it.
@@ -484,9 +570,15 @@ all the way up, with sloped walls too.
      - every kind is vertical or supported: the walls are `vertical`;
      - some are sloped and some are not: use the crossing test. No crossing
        gives `sloped`. A crossing gives `vertical`.
-  3. **Silent.** They say nothing about it, leave the method to the contractor
-     and name neither a kind of wall nor support, or only point to the safety
-     regulations. Use the crossing test. Support follows the depth test.
+  3. **Silent.** No detail draws the dig's sides, and the words say nothing
+     about it, leave the method to the contractor and name neither a kind of
+     wall nor support, or only point to the safety regulations. Use the crossing
+     test. Support follows the depth test.
+
+  Look at every section and detail of the dig before using step 3. A trench
+  detail whose sides go straight up past the pipe draws them upright, with or
+  without words, so it is step 1. For step 1 the sum names the detail or the
+  clause, such as `walls vertical, drawn in 2/C-5`.
 
   Words on how to build the support, such as "to meet the safety regulations",
   do not leave open whether it is needed. "As required to meet the safety
@@ -511,7 +603,11 @@ all the way up, with sloped walls too.
   property line, a work-limit line, or open water), the walls are `vertical`.
   The top edge is drawn on the plan at the top width from the centre line, top
   width ÷ 2 each side (for a pit, the bottom outline moved out by D × slope);
-  it crosses a thing when any part of that thing lies inside it. Where it
+  it crosses a thing when any part of that thing lies inside it. Only the
+  things in that list count: not a fence, sign, tree, curb or walk, nor a pipe,
+  duct or cable left in the ground out of use. A thing that lies across the
+  bottom of the dig on plan does not count for that pit, or for the straight
+  stretch of run it lies across: upright walls would meet it too. Where it
   crosses for only part of a run, split the run where the crossing starts and
   stops, as in rule 2, and give each piece its own walls. A pit is one piece:
   any crossing makes its walls vertical. Pavement does not count as something
@@ -552,6 +648,21 @@ all the way up, with sloped walls too.
     plan area is over 1 m2 each.
   - Removal and new paving use the same area, unless the documents give
     another.
+  - Pavement is cut only where a dig's own top outline, before the cutback,
+    lies at least partly on it. Try the top outline of every dig, the small
+    holes for new and old posts too, against each edge of pavement that stays,
+    and split a run where that changes. A dig that only touches the pavement's
+    edge, or comes near it, has no patch.
+  - **What a patch is made of.** Use the layers the documents give for the
+    patch or for the road it is in. If they give none, the job's own new
+    pavement is the general figure (rule 2A): its asphalt or concrete over the
+    whole patch, and its base layers only inside the hole. The part of them in
+    the hole comes off the backfill (rule 3). If the job has no new pavement
+    either, the thickness is not given. Worked line (made up): a trench 1.00 m
+    wide with upright sides runs 6.00 m under a lane, and the job's new
+    pavement is 0.08 m of asphalt on 0.30 m of base. The patch is (1.00 + 2 ×
+    0.3) × 6.00 = 9.6000 m2, its base is 1.00 × 6.00 × 0.30 = 1.8000 m3, and
+    1.00 × 6.00 × (0.08 + 0.30) = 2.2800 m3 comes off the backfill.
 - **Rock.** Trench excavation counts all material, rock included. Rock found
   in the trench is measured as extra over trench excavation
   (`rock_excavation`): it pays only the extra cost of breaking and removing
@@ -563,9 +674,22 @@ all the way up, with sloped walls too.
   the one with the deepest trench at the junction. The others are branches.
   Measure the main run through the junction. Measure the branch from the main
   trench's centre line, less half the main trench's bottom width W. FreeBid
-  choice: the wedge left where sloped walls and pavement cuts overlap is
-  counted twice, which errs on the safe side. The same wedge is counted twice
-  where a run ends at a pit.
+  choice: the wedge of earth left where sloped walls overlap is counted twice,
+  which errs on the safe side. The same wedge is counted twice where a run ends
+  at a pit.
+- **The surface is counted once.** Patches, and areas of grass or topsoil put
+  back, never overlap. Draw the outline of each patch or top on the plan, at
+  pits, branches and crossings too, and measure the ground they cover together.
+  Where they are on two lines, the shared area stays with the dig that the
+  order in **Other digs that overlap**, below, puts first: a new pit before a
+  new trench. A strip along a run ends where its trench length ends. At a bend
+  its area is its width × the length along the centre line, with nothing added
+  for the corner. Worked line (made up): a trench with upright walls, 0.90 m
+  wide, ends at an upright pit 2.00 m square, all under asphalt. The patch over
+  the pit is 2.60 × 2.60 = 6.7600 m2. The strip is 1.50 m wide and starts at
+  the side of the pit, so its first 0.30 m is in the pit's patch already. A
+  trench 10.00 m long adds 1.50 × (10.00 − 0.30) = 14.5500 m2. FreeBid choice:
+  one piece of ground has one surface.
 - **Other digs that overlap.** Everywhere else, ground that two digs share is
   dug once: runs side by side, runs that cross, pits beside pits, and a pit
   beside a run that does not end at it. Ground the documents show filled, then
@@ -586,6 +710,8 @@ all the way up, with sloped walls too.
     bottom, middle and top of h. Split h wherever different edges start to
     bound the shared area. Split a run wherever its depth, ground or walls
     change.
+  - Where the size or depth of one dig is not given, take nothing off the other
+    for it. Only the dig with no size is unresolved. Name it in the other's sum.
   - Overlapping pavement areas, restored areas and pipe zones count once too,
     and stay with the same dig. Each pipe comes out of the zone it lies in.
   - The dig that keeps the shared ground also has the backfill in it.
@@ -638,7 +764,11 @@ all the way up, with sloped walls too.
     the run, work the same formulas by hand.
   - A pipe, duct or cable run takes rule 1's width round its own outside
     diameter, and is `excavation_trench`. Anything else takes the pit size and
-    shape below, round its own base outline, and is `excavation_structure`.
+    shape below, round its own base outline, and is `excavation_structure`. But
+    an old post footing of the shape in **Holes for posts**, below, comes out
+    in its own outline: no ground round it is dug, so it has no digging row,
+    and its space is filled. Rule 7 takes its space off the haul, even one not
+    over 0.05 m3.
   - The hole is filled back to the level the dig started from, unless the
     documents show it left open or filled by other work.
   - If the size or depth of the thing this dig is made for is not given, the
@@ -684,6 +814,8 @@ all the way up, with sloped walls too.
   - the work limit line;
   - the centre of a valve, hydrant, pump or cap it ends at;
   - the drawn end of the pipe, as at a headwall, building, tank or open outlet.
+    At a flared end section or another end piece, that is where the pipe goes
+    into the piece, not the far end of it.
 
   Nothing else ends a run: not a matchline, and not a valve, fitting, meter or
   any other thing set in the line part way along, whatever its length. Count
@@ -713,9 +845,43 @@ all the way up, with sloped walls too.
   and its walls follow the same support rule as the trench (rule 4). The layer
   under the base, default or drawn, is `granular`, or `concrete_footing` if it
   is concrete. It covers the whole bottom of the dig, straight up, unless the
-  documents draw or print another size for it. On the standard list the pit is
+  documents draw or print another size for it. A detail that draws the layer
+  ending in line with the base, or a set way past it, has drawn its size: the
+  rest of the bottom is filled back. On the standard list the pit is
   part of the structure item, not trench excavation. FreeBid choice: each cubic
   metre belongs to exactly one item, and one working-room figure serves both.
+- **Holes for posts.** A concrete footing that only holds a fence, rail, gate,
+  bollard, sign or pole, and is deeper than its longer side or its diameter, is
+  cast straight against the ground. Its hole is the footing's own outline, with
+  the sides straight up, down to its underside. It has no working room, default
+  bedding or support, and no forms below the ground. Rule 4 does not apply to
+  it.
+  - Only the footing goes in the hole, so nothing is filled back, and all of
+    the footing in the hole is hauled, with any layer drawn under it, even when
+    they are not over 0.05 m3. Where its top is below the ground, the hole goes
+    on up at the same size and is filled above it.
+  - A layer drawn under the footing makes the hole that much deeper. A form,
+    tube or fill drawn round it below the ground makes it an ordinary pit.
+  - Everything else is as for a pit: `excavation_structure`, the level it
+    starts from, the cutback round it, and ground shared with another dig.
+
+  Worked line (made up): 8 sign posts stand in round footings 0.50 m across and
+  1.40 m deep, with their tops at the ground. The holes are 8 × π × 0.25² ×
+  1.40 = 2.1991 m3, and so is the concrete. The haul is 2.1991 × 1.25 = 2.7489
+  m3 loose. FreeBid choice: such a hole is drilled, or dug to size, in one
+  pass.
+- **A layer laid flat in the ground** with no structure on it, such as a riprap
+  apron, a loose paver or a walk, is not a structure and has no pit. Its dig is
+  the layer's own outline × the depth to the underside of it and of any bed
+  drawn under it, with the sides straight up and no working room, and is
+  `excavation_bulk`. It is a bulk dig like any other in rules 2, 5 and 7, and
+  inside another bulk dig it starts at the bottom of that one. A patch over a
+  dig, and topsoil or grass put back over one, are not such layers: rule 3
+  covers them. Nothing lies under the layer but what is drawn. The edges of
+  cast-in-place concrete laid this way, such as a walk, still need forms (rule
+  13.5), because the neat outline only leaves a little digging out of the sum.
+  Worked line (made up): an apron 5.00 × 2.00 m, its underside 0.40 m down, is
+  5.00 × 2.00 × 0.40 = 4.0000 m3.
 - **Pit shape.** The pit takes the plan shape of the **base outline**: the
   base slab where it sticks out past the walls, else the structure. Size
   and shape both use this one outline, whatever the shape of the structure
@@ -788,8 +954,8 @@ all the way up, with sloped walls too.
 - Haul from pits and trenches is worked from what goes into the hole, not from
   the backfill. For each dig, haul in bank =
   - the new things the dig was made for: the pipe zone with its pipe,
-    structures over 0.05 m3 each with the layers under them, and new surface
-    layers (rule 3);
+    structures over 0.05 m3 each, the layers under any structure, even a
+    smaller one, and new surface layers (rule 3);
   - plus any new solid thing over 0.05 m3 in the ground this dig keeps (rule 5)
     that no dig hauls for yet, such as a pipe past the end of its trench;
   - plus any space the documents leave unfilled;
@@ -818,7 +984,10 @@ all the way up, with sloped walls too.
 
   What is left over is hauled, and what is still short is imported, each on the
   line that has it. Leave out optional lines and digs whose soil cannot go back
-  (below). FreeBid choice: nobody trucks soil away and buys the same soil back.
+  (below). Leave out digs with no size given too. A dig with no size makes the
+  haul of its own line unresolved, unless it is only dug and filled back:
+  nothing goes into it, nothing but soil comes out of it, and that soil can go
+  back. FreeBid choice: nobody trucks soil away and buys the same soil back.
 - Imported fill stays in `fill` on a lump-sum line, and the sum gives the
   amount. On the standard list it moves from `backfill` to `imported_fill`.
 - Worked lines (made up): a trench has a pipe zone of 15 m3, new surface layers
@@ -847,15 +1016,22 @@ all the way up, with sloped walls too.
   common tandem dump body; ask the hauler.
 - **When native material is unsuitable.** If a soils report or a person says
   the dug material cannot go back, all the backfill becomes imported fill, and
-  the haul is all the ground dug (rule 5), less the old pavement surface. If
-  such a dig shares ground, directly or through other digs, with one whose soil
-  can go back, the haul of them all is unresolved, and so are `backfill` and
-  `imported_fill` on the standard list. FreeBid choice: what is not put back
-  must leave the site, and what replaces it must come in. Worked line, with
-  example t01 (backfill 40.5000 m3, haul 33.7500 m3 bank, swell 0.25, 10 m3
-  trucks): imported fill = 40.5000 m3; haul in bank = 33.7500 + 40.5000 =
-  74.2500 m3, which is the whole excavation; loose = 74.2500 × 1.25 = 92.8125
-  m3; truck loads = 92.8125 ÷ 10 = 9.28, so 10.
+  the haul is all the ground dug (rule 5), less the old pavement surface. Where
+  only some of the soil cannot go back, such as one layer, none of the soil of
+  a dig that meets it goes back. Topsoil is not such a layer: rule 3 covers it.
+  A dig meets the layer unless the first of these that there is shows none of
+  it between the level the dig starts from and its bottom: a section of that
+  dig; the borehole or test pit log nearest to it on plan. Compare levels where
+  the log gives them, and depths below the existing ground where it does not.
+  If such a dig shares ground, directly or through other digs, with one whose
+  soil can go back, the haul of them all is unresolved, and so are `backfill`
+  and `imported_fill` on the standard list. FreeBid choice: what is not put
+  back must leave the site, and what replaces it must come in; and the good and
+  bad soil of one dig come up together. Worked line, with example t01 (backfill
+  40.5000 m3, haul 33.7500 m3 bank, swell 0.25, 10 m3 trucks): imported fill =
+  40.5000 m3; haul in bank = 33.7500 + 40.5000 = 74.2500 m3, which is the whole
+  excavation; loose = 74.2500 × 1.25 = 92.8125 m3; truck loads = 92.8125 ÷ 10 =
+  9.28, so 10.
 
 ## 8. Rounding
 
@@ -1211,7 +1387,12 @@ throughout, except where a source is named.
      work that line's own clause leaves out.
 - **Supporting work** is work that is there only so a thing can be built or
   taken out: its digging, support, bedding, fill, haul, forming, reinforcing
-  and fixings.
+  and fixings, and cutting out and putting back the pavement over its dig.
+  - A line for paving, for gravel or for removing pavement names the patch over
+    another line's dig only where its words or its clause name the patch, the
+    trench, or the road that is cut. Otherwise the patch, with its
+    `removal_pavement`, `granular` and paving, is supporting work of the thing
+    the dig is for, even where another line names the digging.
   - "Remove", "demolish", "supply", "install" and "complete" do not name
     digging. "Excavation" with no limit names all digging. "Excavation for the
     footings" names only that digging.
@@ -1345,7 +1526,8 @@ These points give the detail:
      accessory is joined to one thing, and only holds, covers, closes, connects
      or works that one thing, or only marks, protects or decorates it and has
      no use apart from it: a manhole's base, barrels, frame and cover; a
-     valve's box or actuator; a sign's post. In words such as "a sign and post"
+     valve's box or actuator; a sign's post; a platform's safety chain; a pin
+     or stake driven into soil or asphalt. In words such as "a sign and post"
      or "frame and cover", one article or number in front of both, or none,
      says they are joined. A piece that serves two or more things is not an
      accessory. Neither are a sign, a gate or hatch in a weighed piece,
@@ -1463,6 +1645,9 @@ These points give the detail:
   openings and embedded items over 0.05 m3 each; do not deduct reinforcing or
   smaller voids. FreeBid choice: a fixed size threshold so two runs deduct
   the same voids, small enough that a missed void barely moves the total.
+- **Small work that goes with a slab, wall or paving**: joint filler, sealant,
+  saw cuts, curing and tack coat have no row. The sum of that slab, wall or
+  paving names them.
 - **Concrete that meets concrete** is counted once. Old concrete that stays
   keeps its space: what lies inside a new member's drawn size comes off by the
   0.05 m3 limit above. It stays unless the documents show it cut or taken out,
@@ -1473,8 +1658,11 @@ These points give the detail:
   code for that concrete**, below, with the old one as the other thing. Where
   new members meet, the space goes in this order:
   1. a footing keeps its full drawn size, and everything else stops at it;
-  2. a slab runs across the full thickness of every wall it meets. A wall below
-     stops at the slab's underside, and a wall above starts at its top, whether
+  2. a slab runs across the full thickness of every wall it meets, with one
+     exception: a slab on the ground, such as a walk, an apron or a ground
+     floor, stops at the near face of a wall that carries on both above and
+     below it, and that wall keeps the space. At any other slab, a wall below
+     stops at the slab's underside and a wall above starts at its top, whether
      or not the wall carries on past the slab. Only a joint that is both drawn
      and labelled as one (a construction, expansion, isolation, cold or bearing
      joint) changes this: each then stops at the joint. The line of a wall's
@@ -1486,8 +1674,8 @@ These points give the detail:
   Where two things of the same code cross, such as two footings, the space they
   share is counted once, on the earlier line.
 
-  Worked line (made up): a slab 0.25 m thick meets a wall 0.30 m thick and 10 m
-  long that carries on above it. The 0.25 × 0.30 × 10 = 0.7500 m3 they share is
+  Worked line (made up), clear of the ground: a slab 0.25 m thick meets a wall
+  0.30 m thick and 10 m long that carries on above it. The 0.25 × 0.30 × 10 = 0.7500 m3 they share is
   `concrete_slab`.
 
   **The kind of an old element**, cast in place or precast, here and where fill
@@ -1529,8 +1717,10 @@ These points give the detail:
      size of it, it goes with the thing it holds, and that thing's sum names
      it. A block drawn to scale has sizes. If some sizes are given but not all,
      it is measured by itself and unresolved (13.7).
-- **The code for that concrete.** Judge it alone, as if the other thing's space
-  were concrete too, by the first of these that fits:
+- **The code for that concrete.** These steps are also for any other new
+  cast-in-place concrete whose name is not in the list of codes. Judge it alone,
+  as if the other thing's space were concrete too, by the first of these that
+  fits:
   1. A rule names the code, as rule 5 does for tubes cast into concrete in a
      trench and for a layer under a base.
   2. It lies over the heads of piles, bearing or sheet (they end inside it with
@@ -1539,8 +1729,8 @@ These points give the detail:
      Concrete only round the sides of a pile, even level with its top, does not
      fit here.
   3. The documents give the concrete itself a member's name. Footing, pile cap,
-     grade beam and base slab are `concrete_footing`; wall, abutment, wing wall
-     and upstand are `concrete_wall`; column, pier, beam and cap are
+     grade beam and base slab are `concrete_footing`; wall, abutment, wing
+     wall, upstand and curb are `concrete_wall`; column, pier, beam and cap are
      `concrete_frame`; slab, deck, landing, topping and concrete paving are
      `concrete_slab`. If two names give two codes, the first of these wins.
      Words for the other thing do not count: in "column encasement", the column
@@ -1578,26 +1768,50 @@ These points give the detail:
   steeper than 15 degrees; deduct openings over 1 m2; none against earth,
   anything already there, or a new thing not cast in place, such as a pile,
   steel decking or a joint board. A thing taken out before the concrete is cast
-  is not there, and only the part of a face that touches is left out. FreeBid
-  choice: fixed thresholds, so the same faces are counted.
+  is not there, and only the part of a face that touches is left out. But
+  nothing comes off a face for a pipe, duct, fitting or bar that meets it or
+  goes through it, unless that one thing covers over 1 m2 of the face. Where
+  two new cast-in-place members meet, neither has forms on the part that
+  touches, unless the documents show or ask for an upright joint there with no
+  board in it. Then that part is formed once, on the line that comes first on
+  the form. An edge beside a gap left open, or filled only with sealant, needs
+  forms, however narrow the gap. FreeBid choice: fixed thresholds, so the same
+  faces are counted.
 - **Counting bars at a spacing.** Use the count for pieces at a spacing, for
   each layer and each direction. "Each face" is two layers. The length is the
-  concrete's own size across the bars. The edge distance is the first of these:
-  a printed distance to the first bar; the printed concrete cover at that edge;
-  half the spacing. Ignore the bar's own thickness. Worked line (made up): a
-  wall 4.1 m long with upright bars at 0.3 m on each face and 0.05 m cover:
-  floor((4.1 − 2 × 0.05) ÷ 0.3) + 1 = 14 a face, so 28 bars. Half the spacing
-  would give 13 a face. At "0.3 m max" it is ceil((4.1 − 2 × 0.05) ÷ 0.3) + 1 =
-  15 a face.
-- **Length of a bar.** The scheduled or printed length. Otherwise the
-  concrete's size along the bar, less the printed cover at each end, plus hooks
-  and bends with printed sizes. If the cover is not printed, find the bar's
-  length by rule 2A, from kind 2 to kind 5. If that gives none, the part is
-  unresolved. On a face that is not a rectangle, bars run like the rows above.
-  A bar line that only touches an opening's edge is solid. Where a bar line
-  crosses an opening, the bar stops at each edge of it, less the cover, and
-  each solid stretch is its own bar. Extra bars round an opening count only
-  where drawn.
+  concrete's own size across the bars. Where two walls meet at a corner, the
+  longer runs through and the shorter stops at its face, for upright bars and
+  for the bars that tie the walls to a base. If they are equal, the one with
+  the first name runs through, or with no names the upper one on the plan. The
+  end that stops has no cover of its own: bars along the wall run to the face
+  there, and for the count the edge distance is a printed distance to the first
+  bar, or else half the spacing. At any other end the edge distance is the
+  first of these: a printed distance to the first bar; the printed concrete
+  cover at that edge; half the spacing. Ignore the bar's own thickness. Worked
+  line (made up): a wall 4.1 m long with upright bars at 0.3 m on each face and
+  0.05 m cover: floor((4.1 − 2 × 0.05) ÷ 0.3) + 1 = 14 a face, so 28 bars. Half
+  the spacing would give 13 a face. At "0.3 m max" it is ceil((4.1 − 2 × 0.05)
+  ÷ 0.3) + 1 = 15 a face.
+- **Length of a bar.** The scheduled or printed length, even for a bar that
+  meets an opening. Otherwise the concrete's size along the bar, less the
+  printed cover at each end, plus hooks and bends with printed sizes. If the
+  cover is not printed, find the bar's length by rule 2A, from kind 2 to
+  kind 5. If that gives none, the part is unresolved. On a face that is not a
+  rectangle, bars run like the rows above. A bar line that only touches an
+  opening's edge is solid. Where a bar line crosses an opening, the bar stops
+  at each edge of it, less the cover, and each solid stretch is its own bar.
+  Extra bars round an opening count only where drawn.
+- **A bar that runs right round an outline** and closes on itself, such as the
+  edge bars of a slab, with no length, lap or hook drawn. L is the outline of
+  the concrete moved in by the cover, the same for every bar of the set. It
+  takes ceil(L ÷ (12 − lap)) laps. Worked line (made up): 2 bars run round a
+  slab 5.10 × 3.10 m with 0.05 m cover and a lap of 0.60 m. L = 2 × (5.00 +
+  3.00) = 16.00 m, and ceil(16.00 ÷ 11.40) = 2 laps, so the bars are 2 × (16.00
+  + 2 × 0.60) = 34.40 m.
+- **A closed tie, stirrup or hoop** has no lap, and no hook unless its size is
+  printed. Its length is the outline of the concrete moved in by the cover.
+  Worked line (made up): 20 ties in a column 0.45 × 0.35 m with 0.04 m cover
+  are 20 × 2 × (0.37 + 0.27) = 25.60 m.
 - **Reinforcing bars**: kg = (run length L + n × lap) × the nominal mass
   per metre of the bar size in [CSA G30.18][csa] (cited by title only):
 
@@ -1690,14 +1904,18 @@ These points give the detail:
     line without it. Write their count in the sum of that pipe's row, even an
     unresolved one, or of its unit-price line, and give them no row. In a
     lump-sum line any other fitting is 1 in `installed_unit`, never weighed or
-    `open`, such as one on an old pipe that stays or one only supplied. Valves,
-    hydrants, meters and pumps are `installed_unit`. On the standard list,
-    fittings are their own item, and leads and service connections stay in
-    `hydrants`, `catch_basins` and `service_connections`.
-- **Welded wire mesh**: kg = net area covered × the mass per m2 of the mesh
-  style (maker's table, or worked from wire sizes and spacing). Laps drawn
-  are counted; where none are drawn, none are added and the order waste
-  carries them. FreeBid choice.
+    `open`, such as one on an old pipe that stays or one only supplied. Where
+    an old pipe that runs on both ways is cut and the documents ask for caps
+    but give no number, each cut has two ends, and each end left in the ground
+    that nothing new is joined to is 1 cap. Valves, hydrants, meters and pumps
+    are `installed_unit`. On the standard list, fittings are their own item,
+    and leads and service connections stay in `hydrants`, `catch_basins` and
+    `service_connections`.
+- **Welded wire mesh**: kg = its area × the mass per m2 of the mesh, worked from
+  its wire sizes and spacing, or from the maker's table where no wire size is
+  given. Its area is that of the slab or face it is drawn in, less openings
+  over 1 m2, and no edge cover comes off. Laps drawn are counted; where none
+  are drawn, none are added and the order waste carries them. FreeBid choice.
 - **Which metal pieces are weighed.** The kind of piece decides, never what is
   known about it. An accessory goes with its thing (**How finely to count**),
   but a steel or aluminium one of a kind listed here is weighed where its thing
@@ -1712,8 +1930,8 @@ These points give the detail:
     duct, cable or machine, or another kind in this list;
   - a hanger or bracket shown carrying any of those but pipe, duct or cable;
   - a plate, sheet, angle, channel, bar or rod used as such;
-  - a rail, handrail or guardrail with its posts, a grating, ladder, stair,
-    ramp, walkway or platform;
+  - a rail, handrail or guardrail with its posts, a grating or grate of any
+    size with its frame, a ladder, stair, ramp, walkway or platform;
   - any other piece with no name, drawn as plain sections, bars or plates.
 
   A new support that carries only pipe, duct or cable goes by the documents'
@@ -1747,6 +1965,14 @@ These points give the detail:
   length. Faces bearing on concrete or on each other are not counted. A face
   counts once, however many coats it gets and wherever they go on. FreeBid
   choice.
+  - *How far on a wall.* Where the words coat a wall up or down to a limit,
+    such as "below grade", the coat runs to that limit, over the edge of any
+    slab or roof flush with the wall's face. With no limit it is the wall's own
+    height. Either way it stops at the top of the footing or base slab under the
+    wall, unless the words name that as well. Worked line (made up): walls 14.0
+    m round and 1.75 m high stand on a base slab, with a roof slab over them
+    flush with their outside. The base slab's top is 1.90 m below grade, and the
+    roof's top is at grade. The coat is 14.0 × 1.90 = 26.6000 m2.
   - *Comes with the thing.* A new thing in `installed_unit`, `pipe`,
     `reinforcing` or `anchors_dowels`, or one that goes with another thing,
     comes with its finish. The finish has no row, and the thing's sum names it.
@@ -1758,10 +1984,10 @@ These points give the detail:
     goes on, such as paint, sealer or galvanizing. A layer made solid first,
     such as a sheet, film, board, pad, felt or tile, is part of its thing in
     `installed_unit`, new or put back, wherever, whenever and however it is
-    fixed on: it has no row, and the thing's sum names it. On anything else it
-    goes by the rules for that thing and that material, or in `open`. But a
-    sheet membrane or waterproofing on concrete, block or brick counts as a
-    coat.
+    fixed on: it has no row, and the thing's sum names it. The same goes for
+    such a layer on a piece measured by weight. On anything else it goes by the
+    rules for that thing and that material, or in `open`. But a sheet membrane
+    or waterproofing on concrete, block or brick counts as a coat.
   - *Always measured*, in the shop or at the site: on `steel`, `piles`,
     `sheet_piling`, cast-in-place concrete, a new thing that fits no code, such
     as a block wall, and an old thing that stays or is put back.
@@ -1796,7 +2022,9 @@ These points give the detail:
      that same element, in concrete, mortar or grout, at any depth:
      `repair_concrete`.
   4. *Part of an element taken out and not put back*, such as an opening cut in
-     a wall: `removal_concrete`, by the volume removed.
+     a wall: `removal_concrete`, by the volume removed. A hole broken or cored
+     in an existing structure only to bring in a pipe, duct or cable, and made
+     good round it, is one `open` row instead.
 
   One continuous cut is one space. Judge it part by part, on the drawn face. A
   part is put back where the same element fills it out to the old face again,
@@ -1852,7 +2080,9 @@ These points give the detail:
 - **Removals**: pavement by plan area, concrete and masonry elements, whole or
   part, by volume in place before removal, everything else by count; never
   inside a repair outline, meaning the outline of work that counts as a repair
-  by the test above.
+  by the test above. A concrete footing or base that only holds one thing taken
+  out follows the rule for a holding block, above. With no size at all it goes
+  with that thing, whose sum names it. With any size it is `removal_concrete`.
 - **Each removed thing is counted once**, under the removal code that fits and
   on the line found by 13.3's order. Count only symbols that stand for things
   (above). On one drawing, each symbol is a separate thing, however close it is
@@ -2065,12 +2295,13 @@ the plan area in hectares.
 A part is **unresolved** when any of its work cannot be measured: part of it is
 not drawn, a level or size it needs is not given, or it depends on another part
 that is unresolved (for example fill or surplus haul that needs an excavation
-depth that is not given, or support that rule 4's depth test decides). This
-holds however small the missing piece is. A size that rule 2A finds is given.
-Where a rule says what to do without a figure, such as half the spacing for an
-edge distance, or nothing taken off for a buried thing of unknown size met in
-another dig (rule 5), the work can be measured. There is one form for every
-such part, whatever the reason:
+depth that is not given). This holds however small the missing piece is. A size
+that rule 2A finds is given. Support, pavement or any other part that is needed
+only if a depth not given turns out large enough has no row. The sum of the
+digging names it. Where a rule says what to do without a figure, such as half
+the spacing for an edge distance, or nothing taken off for a buried thing of
+unknown size met in another dig (rule 5), the work can be measured. There is
+one form for every such part, whatever the reason:
 
 - kind `unresolved`;
 - `quantity`: the subtotal of the work that can be measured, as decimal text,
