@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from freebid import commands, mcp
+from freebid import commands, mcp, wording
 from freebid.buildup import price as calculate
 from freebid.codec import canonical, digest
 from freebid.commands import COMMANDS, run
@@ -143,6 +143,190 @@ class Desk(unittest.TestCase):
         return self.ok(agent, "save_answer", **dict(dict(ASKED, rows=list(names), asked_version=self.version()), **more))
 
 
+WAIT = dict(id="wait", kind="waiting", paid_use="yes", events=["2", "3", "4"], minutes_each="45", terms_ref="plans",
+            terms=dict(free_minutes="15", charge="started_block", block_minutes="15", rate_per_hour="120"))
+STONE = dict(id="stone", kind="delivered", paid_use="yes", stone_per_t="12", selection_per_t="0", loading_per_t="3",
+             transport_per_t_km="0.5", distance_km="10", source_ref="plans", distance_ref="plans",
+             grades=[dict(id="g1", needed_t="52.5", loss_rate=["0.02", "0.03", "0.05"], premium_per_t="1",
+                          premium_includes=[])])
+
+
+def blanked(value):
+    """Every copy of a value with one thing inside it blank, in each way that the calculator takes as a blank."""
+    for blank in (None, "", "   "):
+        for key in value if isinstance(value, dict) else range(len(value)):
+            if key in ("id", "kind", "paid_use"):
+                continue
+            copy = deepcopy(value)
+            copy[key] = blank
+            yield copy
+    for key in value if isinstance(value, dict) else range(len(value)):
+        if isinstance(value[key], (dict, list)):
+            for inner in blanked(value[key]):
+                copy = deepcopy(value)
+                copy[key] = inner
+                yield copy
+
+
+def mangled(value):
+    """Every copy of a value with one thing inside it missing, or of a kind it should not be."""
+    for key in value if isinstance(value, dict) else range(len(value)):
+        if key in ("kind", "paid_use"):
+            continue
+        for bad in (None, "", "bad", 42, True, [], {}, {"a": 1}, [None], ["bad"], [{}], [None, "1", "2"]):
+            copy = deepcopy(value)
+            copy[key] = bad
+            yield copy
+        copy = deepcopy(value)
+        del copy[key]
+        yield copy
+        if isinstance(value[key], (dict, list)):
+            for inner in mangled(value[key]):
+                copy = deepcopy(value)
+                copy[key] = inner
+                yield copy
+
+
+class Questions(Desk):
+    """Whatever is blank, refused or withdrawn, the price answers, and the owner is asked in plain words."""
+    CODE = r"\bNone\b|[a-z]_[a-z]|[{}\[\]]|program_fault"
+
+    def asked(self):
+        found = {row["row"]: row["question"] for row in self.price()["to_ask"]}
+        for question in found.values():
+            self.assertNotRegex(question, self.CODE)
+        return found
+
+    def test_any_blank_in_a_waiting_or_delivered_part(self):
+        tried = 0
+        for number, part in enumerate([*blanked(WAIT), *blanked(STONE)]):
+            self.job = f"blank-{number}"
+            self.start(("add_quantity", form("1", "Haul stone", "1", "ls", True)))
+            reply = self.call("estimator", "propose_rate", item="1", why="By the load.", source=PLANS, days="job",
+                              no_shared_cost="There is none.", parts=[part])
+            if reply["ok"]:
+                tried += 1
+                with self.subTest(part=part):
+                    self.assertIn("not given", self.asked()["rate/1"])
+            else:
+                self.assertNotEqual(reply["reason"], "program_fault")
+        self.assertGreater(tried, 60)
+
+    def test_a_held_item_is_checked_like_one_in_use(self):
+        """Whatever is wrong inside a part, it is refused at the save, so nothing later can trip on it."""
+        row = dict(item="1", why="By the load.", source=PLANS, days="job", no_shared_cost="There is none.")
+        shift = {"hours": "8", "round_up_to_shifts": "0.5"}
+        sent = [dict(row, parts=[part]) for whole in (WAIT, STONE) for part in mangled(whole)]
+        sent += [dict(row, parts=[WAIT], shift=bad) for bad in mangled(shift)]
+        spaced = [dict(PLANS, kind="tender", id=key, revision=revision, text=f"The sheet {key}.")
+                  for key, revision in ((" s1 ", "1"), ("s2", " 1 "))]
+        sent += [dict(row, source=source, parts=[dict(part, **{ref: source["id"]})]) for source in spaced
+                 for part, ref in ((WAIT, "terms_ref"), (STONE, "source_ref"), (STONE, "distance_ref"))]
+        sent += [dict(row, parts=[dict(lump("stone", "50"), **bad)]) for bad in
+                 (dict(id="-h1"), dict(zero_rate_reason="=free"), dict(quantity="0"))]
+        answers = []
+        for use in ("in_use", "left_out", "owner_said_no", "share_base_unknown"):
+            self.job = use
+            item = form("1", "Haul stone", "1", "ls", True)
+            self.start(("add_quantity", item), ("add_quantity", form("2", "Lay pipe", "120", "m")),
+                       ("propose_rate", dict(row, parts=[WAIT, STONE])))
+            if use == "left_out":
+                self.ok("estimator", "add_quantity", **dict(item, included=False, replace=True))
+            if use == "owner_said_no":
+                self.yes("conditions", words="No.", read_as="no")
+            answers.append([])
+            for inputs in sent:
+                if use == "share_base_unknown":
+                    share = dict(id="tools", kind="share_of_cost", name="Tools", of=["2"], fraction="0.02")
+                    inputs = dict(inputs, parts=[*inputs["parts"], share])
+                reply = self.call("estimator", "propose_rate", **inputs, replace=True)
+                answers[-1].append((reply["ok"], reply.get("reason")))
+                if reply["ok"]:
+                    with self.subTest(use=use, inputs=inputs):
+                        self.asked()
+        for inputs, *found in zip(sent, *answers):
+            with self.subTest(inputs=inputs):
+                self.assertEqual(len(set(found)), 1, found)
+                self.assertNotEqual(found[0][1], "program_fault")
+        self.assertGreater(sum(not ok for ok, _ in answers[0]), 150)
+        self.assertEqual([reason for _, reason in answers[0][-9:-3]], ["outer_space"] * 6)
+        self.assertEqual([ok for ok, _ in answers[0][-3:-1]], [False] * 2)
+
+    def test_days_since_a_clients_price(self):
+        """1 and 0 are numbers here, and not yes and no."""
+        self.assertEqual([wording.figure(value) for value in (1, 0, True, False)], ["1", "0", "yes", "no"])
+        for given_on, words in (("2031-03-10", "gave 0 days before"), ("2031-03-09", "gave 1 day before"),
+                                ("2031-03-08", "gave 2 days before")):
+            self.job = given_on
+            quote = dict(CLIENT, unit="m", given_on=given_on, given_for="last_year", answers_for=None)
+            pipe = dict(PIPE, parts=[dict(PIPE["parts"][1], money=dict(quote="ours"))], no_shared_cost="There is none.")
+            self.start(("add_quantity", form("2", "Lay pipe", "120", "m")), ("add_quote", quote), ("propose_rate", pipe))
+            self.assertIn(words, self.asked()["rate/2"])
+
+    def test_the_dollar_sign_goes_on_a_figure(self):
+        part = dict(STONE, stone_per_t=[None, "12", "15"])
+        self.start(("add_quantity", form("1", "Haul stone", "1", "ls", True)),
+                   ("propose_rate", dict(item="1", why="By the load.", source=PLANS, days="job",
+                                         no_shared_cost="There is none.", parts=[part])))
+        self.assertIn("stone not given / $12 / 15", self.asked()["rate/1"])
+
+    def test_whole_parts_are_said_in_full(self):
+        self.start(("add_quantity", form("1", "Haul stone", "1", "ls", True)),
+                   ("propose_rate", dict(item="1", why="By the load.", source=PLANS, days="job",
+                                         no_shared_cost="There is none.", parts=[WAIT, STONE])))
+        question = self.asked()["rate/1"]
+        for words in ("2 / 3 / 4 visits of 45 minutes each", "Free minutes: 15.", "Price an hour: $120",
+                      "each started block of 15 minutes", "stone $12, sorting $0, loading $3",
+                      "hauling each kilometre $0.5", "Distance: 10 km", "52.5 tonnes needed, 2% / 3% / 5% lost"):
+            self.assertIn(words, question)
+        self.assertNotIn("not given", question)
+
+    def test_form_and_quote_gone_blank(self):
+        pipe = dict(PIPE, parts=[dict(PIPE["parts"][1], money=dict(quote="signs"))], no_shared_cost="There is none.")
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")), ("add_quote", dict(SIGNS, unit="m")),
+                   ("propose_rate", pipe), ("add_quantity", form("2", "Lay pipe", None, None, replace=True)),
+                   ("add_quote", dict(SIGNS, unit="m", status="left_out", range=None, given_on=None, valid_until=None,
+                                      replace=True)))
+        question = self.asked()["rate/2"]
+        for words in ("no quantity of work", "a price not given", "given on not given"):
+            self.assertIn(words, question)
+        self.ok("estimator", "add_quantity", **form("2", "Lay pipe", None, "m", replace=True))
+        self.assertIn("an unknown number of m of work", self.asked()["rate/2"])
+        self.ok("estimator", "add_quantity", **form("2", "Lay pipe", None, "m", replace=True, included=False))
+        self.assertIn("an unknown number of m on the form, left out", self.asked()["item/2"])
+
+    def test_notes_reach_a_left_out_buyers_sum(self):
+        out = dict(kind="buyer_sum", item="B1", words="Signs", amount="500", included=False, source=PLANS)
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")), ("add_quantity", out),
+                   ("add_fact", dict(FACT, id="n2", statement="Second word", owner_note=["B1"])),
+                   ("add_fact", dict(FACT, id="n1", statement="First word", owner_note=["B1", "2"])))
+        question = self.asked()["item/B1"]
+        self.assertTrue(question.endswith("State: not seen by Robin. Before anyone asked, Robin said: First word "
+                                          "Before anyone asked, Robin said: Second word"), question)
+
+    def test_book_rate_says_that_payroll_is_in_it(self):
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")), ("propose_rate", PIPE))
+        self.assertIn("no payroll burden added, as the book's cost already holds it", self.asked()["rate/2"])
+
+    def test_tonnes_that_differ_are_decimal(self):
+        self.start(("add_quantity", form("1", "Place stone", "50", "t")),
+                   ("propose_rate", dict(item="1", why="By the load.", source=PLANS, parts=[STONE],
+                                         production_per_hour="10", no_shared_cost="There is none.")))
+        for name in ("conditions", "rate/1"):
+            self.yes(name)
+        self.assertIn("Item 1 needs 52.5 / 52.5 / 52.5 tonnes delivered, and the form pays for 50",
+                      self.price()["seal_question"])
+
+    def test_clean_up_leaves_links_and_folders(self):
+        heads = self.root / "heads"
+        (heads / ".pending-folder").mkdir()
+        (self.root / "kept").write_text("kept", "utf-8")
+        (heads / ".pending-link").symlink_to(self.root / "kept")
+        (heads / ".pending-old").write_text("cut off", "utf-8")
+        self.start()
+        self.assertEqual(sorted(path.name for path in heads.glob(".pending-*")), [".pending-folder", ".pending-link"])
+
+
 class WorkedJob(Desk):
     """The contract's job from empty to sealed, with its table of dollars."""
 
@@ -187,7 +371,7 @@ class WorkedJob(Desk):
             ("conditions", "10181.32"), ("quantity/2", "6841.20"), ("rate/2", "6841.20"), ("match/3", "2839.03"),
             ("rate/3", "2839.03"), ("rate/1", "501.09"), ("shared/site-hut", "300.00")])
         self.assertEqual(asked[-1]["state"], "agreed")
-        for word in ("rate/2", "Lay pipe", "6841.20", "pipe-crew", "90", "40", "0.03", "not seen by Robin"):
+        for word in ("rate/2", "Lay pipe", "6841.20", "pipe-crew", "90", "40", "3% waste", "not seen by Robin"):
             self.assertIn(word, asked[2]["question"])
         self.ok("daily", "save_answer", **dict(ASKED, rows=rows, asked_version=14))
         reply = self.ok("daily", "save_answer", **dict(ASKED, rows=["rate/3"], asked_version=14, read_as="no",
@@ -966,7 +1150,7 @@ class Mcp(Desk):
     def test_list_equals_the_table(self):
         listed = self.talk(self.ask("a", "tools/list"))[0]["result"]
         self.assertEqual([tool["name"] for tool in listed["tools"]], list(COMMANDS))
-        self.assertEqual((len(COMMANDS), listed["resultType"], listed["cacheScope"]), (11, "complete", "public"))
+        self.assertEqual((len(COMMANDS), listed["resultType"], listed["cacheScope"]), (12, "complete", "public"))
         for tool in listed["tools"]:
             command, schema = COMMANDS[tool["name"]], tool["inputSchema"]
             names = {name.rstrip("?") for way in command.ways for name in way} | {"job"}

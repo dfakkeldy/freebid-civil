@@ -309,7 +309,7 @@ class TheRunnerItself(unittest.TestCase):
                 list(failures(path))
 
     def test_every_command_is_known(self):
-        self.assertEqual(len(COMMANDS), 11)
+        self.assertEqual(len(COMMANDS), 12)
 
 
 if __name__ == "__main__":

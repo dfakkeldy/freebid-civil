@@ -7,10 +7,11 @@ A state is never stored. A sealed version gives back the price it was sealed wit
 from datetime import date, datetime
 from fractions import Fraction
 
-from . import buildup
+from . import buildup, wording
 from .codec import digest
 from .record import basis
 from .resources import _same_unit, cents, money, number
+from .wording import amount, decimal_text, figure, percent
 
 LUMP_SUM = ("ls", "l.s.", "lump", "lump sum", "sum")
 OPEN = ("proposed", "agreed")
@@ -101,6 +102,13 @@ def _unit(item):
 
 # Prices someone gave us.
 
+def stale(data):
+    """Name the rate rows in the price whose basis is not the present one, in order of name."""
+    items = {key: item for key, item in forms(data).items() if item["included"]}
+    return sorted("rate/" + line["id"] for line in data["lines"]
+                  if line["id"] in items and line["basis"] != item_basis(data, items[line["id"]]))
+
+
 def moment(closes_at):
     return None if closes_at is None else datetime.fromisoformat(closes_at)
 
@@ -185,15 +193,6 @@ def _times(days, hours):
     return decimal_text(number(days) * number(hours))
 
 
-def decimal_text(value):
-    """Write an exact fraction as decimal text. Its denominator must divide a power of ten."""
-    places = 0
-    while (value * 10 ** places).denominator != 1:
-        places += 1
-    digits = str(int(value * 10 ** places)).rjust(places + 1, "0")
-    return digits[:-places] + "." + digits[-places:] if places else digits
-
-
 class Version:
     """One record worked out: what is withheld, the calculator's input and result, and the states."""
 
@@ -231,6 +230,16 @@ class Version:
                     self.withheld[name] = _cause("share_base_unknown", unknown)
         self.input = self._input(self.withheld.keys())
         self.out = buildup.price(self.input)
+
+    def try_in_use(self, name):
+        """Price the job once with this row in use, though it is withheld or its item is left out.
+
+        The calculator passes over such a row, so a fault in it would be saved and stop a later call."""
+        if name in self.built and name not in self.withheld:
+            return
+        for part in self.rows[name]["parts"]:
+            self.bases.setdefault((name, part["id"]), None)
+        buildup.price(self._input(self.withheld.keys() - {name}, name))
 
     def rate_of(self, name, part):
         """The rates row behind a part's money, or None for a quote or a part that has no money."""
@@ -278,8 +287,9 @@ class Version:
 
     # The calculator's input.
 
-    def _input(self, blank):
-        items = {key: self._item("rate/" + key, item, blank) for key, item in self.forms.items()}
+    def _input(self, blank, in_use=None):
+        items = {key: self._item(name, dict(item, included=True) if name == in_use else item, blank)
+                 for key, item in self.forms.items() for name in ["rate/" + key]}
         shared = {row["id"]: self._shared(name, row, blank) for name, row in self.shared.items()}
         fixed = {item["id"]: dict(words=item["description"], amount=None if name in blank else item["buyer_sum"])
                  for name, item in self.sums.items()}
@@ -380,6 +390,8 @@ class Version:
                 for part in self.built[name]["parts"]] if self.out else []
         found = [dict(reason="sector_unconfirmed", row=name, part=part["id"]) for name, part, rate in used
                  if rate and rate.get("sector_unconfirmed")]
+        found += [dict(reason="union_status_unknown", row=name, part=part["id"]) for name, part, rate in used
+                  if rate and rate.get("union_unknown")]
         found += [dict(reason="rate_rights_unknown", row=name, part=part["id"]) for name, part, rate in used
                   if self._rights(part, rate) == "unknown"]
         found += [dict(reason="mostly_typed", row=name, part=None) for name in sorted(self.built)
@@ -393,6 +405,12 @@ class Version:
             if differs(quote):
                 found.append(dict(reason="book_differs", row="quote/" + quote["id"], part=None,
                                   client=quote["client"], book=quote["book"]))
+        for name in sorted(self.lines) if self.out else []:
+            line = self.out["lines"][name.partition("/")[2]]
+            if line["status"] == "priced":
+                form, paid = line["form"][1], money(cents(Fraction(line["target"][1]) + Fraction(line["variance"][1])))
+                if form != paid:
+                    found.append(dict(reason="paid_on_our_quantity", row=name, part=None, form=form, paid=paid))
         return (self.out["warnings"] if self.out else []) + found
 
     def dollars(self, name):
@@ -458,40 +476,52 @@ class Version:
             self.states[name], "not seen by " + owner["owner_name"])
         dollars = self.dollars(name) if self.out else None
         item = self.items.get(key) if kind != "shared" else None
+        whole = {"item": "", "conditions": " for the whole job", "shared": " for this shared cost"}.get(
+            kind, " for the whole item")
         words = [f"{name}: {item['description'] if item else row.get('words', 'the conditions of the job')}.",
-                 f"Likely ${dollars}." if dollars else "No price yet."]
+                 f"Likely ${dollars}{whole}." if dollars else "No price yet."]
         words += getattr(self, "_ask_" + kind)(row, item)
         for warning in self.warnings():
             quoted = warning["reason"] == "book_differs" and warning["row"].partition("/")[2] in quote_ids(row)
             if warning.get("row") == name or quoted:
-                words.append("Warning: " + say(warning) + ".")
-        return " ".join([*words, f"State: {state}."])
+                words.append("Warning: " + wording.warning(warning) + ".")
+        words.append(f"State: {state}.")
+        if kind == "rate" or item and is_sum(item):
+            words += [f"Before anyone asked, {owner['owner_name']} said: {fact['statement']}"
+                      for fact in self.notes() if key in fact["owner_note"]]
+        return " ".join(words)
+
+    def notes(self):
+        """The facts that hold the owner's own words, given before anyone asked."""
+        return [row for name, row in self.rows.items() if name.startswith("fact/") and "owner_note" in row]
 
     def _ask_conditions(self, row, _):
-        words = [f"{key.replace('_', ' ')}: {figure(row[key])}." for key in (
-            "scope_revision", "firm", "place", "sector", "paid", "pricing_date", "closes_at", "days", "hours_per_day")]
-        words.append("markup: " + ("none given, so the calculator's 0.10" if row["markup"] is None
-                                   else figure(row["markup"])) + ".")
+        words = [f"Scope revision {row['scope_revision']}.", f"Priced for {row['firm']}, in {row['place']}, "
+                 f"sector {figure(row['sector'])}, on {row['pricing_date']}.",
+                 "It is a paid job." if row["paid"] else "It is not a paid job.",
+                 f"It closes at {row['closes_at']}." if row["closes_at"] else "It has no closing time.",
+                 f"{figure(row['days'])} working days of {row['hours_per_day']} hours.",
+                 "No markup was given, so 10% is used." if row["markup"] is None else f"{percent(row['markup'])} markup."]
         return words + [f"{line['id']}: {line['statement']}" for line in row["conditions"]]
 
     def _ask_quantity(self, row, item):
         note = f" Why it differs: {row['difference_note']}" if "difference_note" in row else ""
-        return [f"We measured {figure(row['quantity'])} {row['unit']}. The form says {figure(item['quantity'])} "
-                f"{figure(item['unit'])}. Sheet {row['sheet']}. Sum: {row['sum']}.{note} {self._where(row)}"]
+        return [f"We measured {amount(row['quantity'], row['unit'])}. The form says "
+                f"{amount(item['quantity'], item['unit'])}. Sheet {row['sheet']}. Sum: {row['sum']}.{note} {self._where(row)}"]
 
     def _ask_match(self, row, _):
         return [f"The same work as the standard item {row['scope']}. {row['why']} {self._where(row)}"]
 
     def _ask_item(self, row, item):
         what = f"The buyer's sum of ${item['buyer_sum']}" if is_sum(item) else \
-            f"{figure(item['quantity'])} {figure(item['unit'])} on the form"
+            f"{amount(item['quantity'], item['unit'])} on the form"
         return [what + (", in the price." if item["included"] else ", left out of the price."), self._where(row)]
 
     def _ask_rate(self, row, item):
         quantity, unit = work(item)
-        words = [f"{figure(quantity)} {figure(unit)} of work."]
+        words = [f"{amount(quantity, unit)} of work."]
         if "production_per_hour" in row:
-            words.append(f"{figure(row['production_per_hour'])} {unit} an hour.")
+            words.append(f"{amount(row['production_per_hour'], unit)} an hour.")
         return words + self._ask_parts("rate/" + row["id"], row)
 
     def _ask_shared(self, row, _):
@@ -513,26 +543,28 @@ class Version:
         kind = part["kind"]
         reasons = "".join(f" {part[key]}" for key in ("zero_rate_reason", "same_cost_reason") if key in part)
         if kind in ("waiting", "delivered"):
-            fields = {key: value for key, value in part.items() if key not in ("id", "kind")}
-            return f"{kind}, " + ", ".join(f"{key} {tell(value)}" for key, value in fields.items()) + "."
+            rights = {"yes": "It may", "no": "It may not"}.get(part["paid_use"], "Nobody knows if it may")
+            return f"{getattr(wording, kind)(part)}. {rights} be used on a paid job.{reasons}"
         if kind == "share_of_cost":
-            return (f"{part['name']}, {figure(part['fraction'])} as a fraction of the direct cost of items "
+            return (f"{part['name']}, {percent(part['fraction'])} of the direct cost of items "
                     f"{', '.join(part['of'])}.{reasons}")
         rate, quote = self.rate_of(name, part), self.quotes.get(part["money"].get("quote"))
         unit = self.part_unit(name, part)
-        amount = f"${figure((rate or quote)['range'])} per {unit}"
+        cost = wording.price((rate or quote)["range"], unit)
         if quote:
-            origin = (f"from {quote['from']} {quote['name']}, quote/{quote['id']}, given on {quote['given_on']}. "
+            origin = (f"from {quote['from']} {quote['name']}, quote/{quote['id']}, given on {figure(quote['given_on'])}. "
                       + self._where(quote))
         elif "asked" in rate:
             origin = f"from the book, {rate['name']}, dated {rate['date']}: {rate['source_text']}."
         else:
             origin = (f"a new rate, {rate['label']}, dated {rate['date']}, as the book was tried for {rate['name']}. "
                       f"{rate['source_text']} {self._where(rate)}")
-        counted = {"hourly": lambda: f"{figure(part['count'])} at {amount}, burden "
-                                     f"{figure(part.get('burden_rate', '0'))}",
-                   "material": lambda: f"{amount}, waste {figure(part['waste_rate'])}",
-                   "unit_cost": lambda: f"{figure(part['quantity'])} {unit} at {amount}, counted as {part['sum']}"}
+        payroll = wording.burden(part.get("burden_rate", "0"))
+        if rate and "asked" in rate:
+            payroll += ", as the book's cost already holds it"
+        counted = {"hourly": lambda: f"{figure(part['count'])} at {cost}, {payroll}",
+                   "material": lambda: f"{cost}, {wording.waste(part['waste_rate'])}",
+                   "unit_cost": lambda: f"{amount(part['quantity'], unit)} at {cost}, counted as {part['sum']}"}
         return f"{counted[kind]()}, {origin}{reasons}"
 
     def _where(self, row):
@@ -549,7 +581,7 @@ class Version:
                  f"Not seen by {owner['owner_name']}: ${seen['not_seen']['form']} on "
                  f"{seen['not_seen']['lines']} lines.",
                  "Left out: " + ("; ".join(left) if left else "nothing") + "."]
-        words += ["Warning: " + say(warning) + "." for warning in warnings]
+        words += ["Warning: " + wording.warning(warning) + "." for warning in warnings]
         for row in out["signoffs"]:
             what = "Rounding difference" if row["type"] == "variance_signature" else "Loss"
             words.append(f"{what} on item {row['line']}: ${row['amount']}.")
@@ -563,23 +595,6 @@ def _cause(reason, parts):
 
 def differs(quote):
     return "book" in quote and any(number(value) != Fraction(quote["book"]) for value in quote["client"])
-
-
-def figure(value):
-    if isinstance(value, list):
-        return " / ".join(value)
-    return {None: "none", True: "yes", False: "no"}.get(value, value)
-
-
-def tell(value):
-    if isinstance(value, dict):
-        return "(" + ", ".join(f"{key} {tell(child)}" for key, child in value.items()) + ")"
-    return "[" + ", ".join(map(tell, value)) + "]" if isinstance(value, list) else str(value)
-
-
-def say(warning):
-    return warning["reason"] + "".join(f", {key.replace('_', ' ')} {tell(value)}" for key, value in warning.items()
-                                       if key != "reason" and value is not None)
 
 
 # Replies. entries is the checked history of the job, oldest first.
@@ -618,6 +633,9 @@ def fresh_price(entries, version, data, owner):
         buyer_form=form, signoffs=out["signoffs"],
         answers=[dict({key: row[key] for key in ("id", "rows", "words", "read_as", "said_on", "where")},
                       agent=row["proposed_by"]["agent"], at=row["proposed_by"]["at"]) for row in data["answers"]],
+        owner_notes=[dict(row="fact/" + row["id"], about=row["owner_note"], words=row["statement"],
+                          where=row["source"]["page"], agent=row["proposed_by"]["agent"], at=row["proposed_by"]["at"])
+                     for row in seen.notes()],
         to_ask=asked, seal_question=None if blocks else seen.seal_question(owner, warnings, accepted),
         blocks_seal=blocks), seen.input
 

@@ -127,7 +127,7 @@ def _day_rule(value, path, notes):
 
 def _moment_rule(value, path, notes):
     try:
-        good = re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}", value)
+        good = re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-5][0-9]", value)
         good = good and datetime.fromisoformat(value)
     except ValueError:
         good = None
@@ -271,7 +271,7 @@ def _cited(value, path, notes):
 
 SOURCE = record({"id": text("The source's ID. One ID means one revision for good."),
                  "page": text("The page or place."),
-                 "kind?": text("The kind of document. Needed the first time an ID is used."),
+                 "kind?": text("The kind of document, in any words. Needed the first time an ID is used."),
                  "revision?": text("Its revision. Needed the first time an ID is used."),
                  "text?": text("Its words. The first time, send this or sha256."),
                  "sha256?": text("Its SHA-256 fingerprint. The first time, send this or text.")},
@@ -282,7 +282,7 @@ REPLACE = flag("True to send the whole row again in place of the one that is the
 
 _NEW = {"amount": span("The rate."), "unit": text("What the rate is per."), "place": text("Where it applies."),
         "date": day("The rate's date."), "label": LABEL,
-        "includes": listed(text(), "What the rate already holds."), "paid_use": RIGHTS,
+        "includes": listed(text(), "What the rate already covers, as a list of words. It may be empty."), "paid_use": RIGHTS,
         "looked_for": text("The book name that was tried."), "why": text("Why this rate."), "source": SOURCE}
 
 
@@ -370,7 +370,9 @@ CONDITIONS = {
     "conditions": listed(record({"id": row_id(), "statement": text()}), "Conditions as {id, statement}.", key="id"),
     "source": SOURCE}
 
-FACT = {"id": row_id(), "statement": text("The fact, in words."), "label": LABEL, **_SENT}
+FACT = {"id": row_id(), "statement": text("The fact, in words."), "label": LABEL, **_SENT,
+        "owner_note?": listed(row_id(), "Only for the owner's own words, given before anyone asked: the pay items and "
+                              "buyer's sums they are about, or empty.")}
 PLACEHOLDER = {**FACT, "basis_label?": choice(*sorted(LABELS - {"PLACEHOLDER"}))}
 
 _KIND = {"kind": choice("form", "ours", "buyer_sum")}
@@ -429,6 +431,8 @@ PRICE = {"version?": count("The version. The current one if left out."),
          "with_input?": flag("True to add the calculator's exact input.")}
 SHOW = {"version?": count("The version. The current one if left out."), "item?": row_id("Only this pay item.")}
 COMPARE = {"from_version": count("The earlier version."), "to_version": count("The later version.")}
+LOOK_UP = {"in": choice("standard_items", "book", about="Where to look."),
+           "name?": text("One code or one book name. Left out, every one is listed.")}
 
 
 def choose_fact(inputs):

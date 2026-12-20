@@ -251,6 +251,10 @@ class Book:
         return dict(status="accepted", row_count=len(self._rows), by_kind=dict(counts),
                     overlaps=[], gaps=deepcopy(self._gaps))
 
+    def units(self):
+        """Name everything in the book, with what each is sold by."""
+        return {name: row[1] for name, row in self._items.items()}
+
     def pick(self, item, *, firm, place, on, sector, paid, asked_row=None, sector_answer=None):
         """Select one in-force row. A named row can only narrow the selection."""
         require(type(paid) is bool, "paid_flag")
