@@ -27,6 +27,7 @@ EXAMPLES = {
     b"tests/measure_examples.json": "abe7ddd18843f4ea93eca2929b35976dfc4c6c55df87fb878557f06d05f58ac6",
     b"tests/score_examples.json": "586f723588a35305cac00d2d0adbb225261dfc90518a30bbaa65d20a8408082e",
     b"tests/score_person_examples.json": "d9deb2f33aafdea420a6f7ef39f545584beb4a9a0ecd7847e35d14cf4e00419d",
+    b"tests/reality_examples.json": "8503d34c32c5e43458e1430d9be552d91269ccac79d25dc31a6d5663dfe67aad",
     b"tests/pay_basis_examples.json": "9434c81ebde06d57821385f27932fc355ac4d8c3cf3b0f776a9f822c92e85189",
     b"tests/alignment_examples.json": "25307ccd49d1bde925568c5d30bf62e0878ae8b4e4055ccf407a730fd453100b",
     b"tests/alignment_round2_examples.json": "de0de5a9d248dc1b1c28a2d37304e284c1882034509ba59e30b77e87f8a5648f",
