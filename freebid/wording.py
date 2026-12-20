@@ -84,7 +84,7 @@ _WARNINGS = {
     "client_price_age": "{where} uses a price the client gave {days} days before our pricing date, on a past job",
     "book_differs": "The client's price in {where} is ${client}, and our book says ${book}",
     "paid_on_our_quantity": "The form shows ${form} for {where}. The buyer pays for what is laid, so we expect to be "
-                            "paid ${paid}. The difference is not a loss"}
+                            "paid ${paid}. That difference is not a loss by itself"}
 
 
 def warning(row):
