@@ -261,7 +261,7 @@
     {
       "id": "pricing.unit_m2_matches_superscript",
       "title": "Measured item with unit m2 and our_quantity unit m² treats them as one unit",
-      "working": "Printed 100 m2, our_quantity 120 m², remeasured, offer $10.00, client markup 10%. Under buildup.py and rules/MEASURING.md rule 14, m2 and m² are the same unit. Cost = 120 x $10.00 = $1,200.00. Markup = $1,200.00 x 0.10 = $120.00. Target = $1,320.00. Remeasured divisor 120 gives form_rate = $1,320.00 / 120 = $11.00. Form extension = printed 100 x $11.00 = $1,100.00. form_less_cost = $1,100.00 - $1,200.00 = -$100.00 (below_cost ['p1']). Matches buildup.py.",
+      "working": "Printed 100 m2, our_quantity 120 m², remeasured, offer $10.00, client markup 10%. Under buildup.py and rules/MEASURING.md rule 14, m2 and m² are the same unit. Cost = 120 x $10.00 = $1,200.00. Markup = $1,200.00 x 0.10 = $120.00. Target = $1,320.00. Remeasured divisor 120 gives form_rate = $1,320.00 / 120 = $11.00. Form extension = printed 100 x $11.00 = $1,100.00. form_less_cost = $1,100.00 - $1,200.00 = -$100.00. Expected payment = 120 x $11.00 = $1,320.00, more than the cost, so below_cost is []. Matches buildup.py.",
       "inputs": {
         "id": "job-r2-p-m2",
         "client": "client-maple",
@@ -324,7 +324,7 @@
           "our_cost": ["1200.00", "1200.00", "1200.00"],
           "form_total": ["1100.00", "1100.00", "1100.00"],
           "forecast": ["1100.00", "1100.00", "1100.00"],
-          "below_cost": ["p1"],
+          "below_cost": [],
           "markup_source": "client",
           "final": true,
           "not_final": []
