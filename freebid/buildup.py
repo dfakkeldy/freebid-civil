@@ -236,16 +236,26 @@ def _read_resources(rows, docs, kinds=tuple(_RESOURCE_FIELDS), refusal="unknown_
     return [_read_resource(row, docs, kinds, refusal) for row in rows]
 
 
+def check_parts(parts, shift, sources):
+    """Read whole parts and a shift as price() would, for an item that it would pass over while the item is held."""
+    _read_resources(parts, sources)
+    _read_shift(shift)
+
+
+def _read_shift(shift):
+    if _blank(shift):
+        return []
+    _fields(shift, "hours round_up_to_shifts")
+    return [_one(shift[key], positive) for key in ("hours", "round_up_to_shifts")]
+
+
 def _read_activity(item, kinds):
     """Return the quantity of work, its unit, the hours it takes and what is open about them.
 
     A stated activity or shift must be whole, even on an item with no crew. With a
     blank left in it nobody could tell whether our quantity differs from the form's.
     Only an output that is left out altogether may stay out, while nothing needs it."""
-    work, shift, gaps, steps = item.get("activity"), item.get("shift"), [], []
-    if not _blank(shift):
-        _fields(shift, "hours round_up_to_shifts")
-        steps = [_one(shift[key], positive) for key in ("hours", "round_up_to_shifts")]
+    work, steps, gaps = item.get("activity"), _read_shift(item.get("shift")), []
     late = ["missing_shift"] if None in steps or ("shift" in item and not steps and not _blank(work)) else []
     if _blank(work):
         # A stated shift has nothing to round, so it needs an activity as much as a crew does.

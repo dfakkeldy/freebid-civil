@@ -28,7 +28,8 @@ def _each(value, say):
 
 
 def figure(value):
-    return _each(value, lambda one: {True: "yes", False: "no"}.get(one, str(one)))
+    # 1 equals True, so only a real yes or no may be said as one.
+    return _each(value, lambda one: ("no", "yes")[one] if type(one) is bool else str(one))
 
 
 def percent(value):
@@ -61,8 +62,13 @@ def waste(value):
 
 
 def _given(row, key, say=figure, before="", after=""):
-    said = say((row or {}).get(key))
-    return MISSING if said == MISSING else f"{before}{said}{after}"
+    """Say a field. `before` goes on the first figure that is given, as a range may start with a blank."""
+    said = say((row or {}).get(key)).split(" / ")
+    first = next((place for place, one in enumerate(said) if one != MISSING), None)
+    if first is None:
+        return MISSING
+    said[first] = before + said[first]
+    return " / ".join(said) + after
 
 
 def waiting(part):
@@ -106,7 +112,7 @@ _WARNINGS = {
     "union_status_unknown": "{where} uses the book's non-union wage, as we don't know if the firm is union in that trade",
     "rate_rights_unknown": "{where} uses a rate, and nobody knows if it may be used on a paid job",
     "mostly_typed": "More than half of the cost in {where} rests on rates that nobody quoted us",
-    "client_price_age": "{where} uses a price the client gave {days} days before our pricing date, on a past job",
+    "client_price_age": "{where} uses a price the client gave {days} before our pricing date, on a past job",
     "book_differs": "The client's price in {where} is ${client}, and our book says ${book}",
     "paid_on_our_quantity": "The form shows ${form} for {where}. The buyer pays for what is laid, so we expect to be "
                             "paid ${paid}. That difference is not a loss by itself"}
@@ -120,6 +126,8 @@ def _tonnes(value):
 def warning(row):
     said = {key: percent(value) if key == "rate" else _tonnes(value) if key == "needed_t" else figure(value)
             for key, value in row.items()}
+    if "days" in row:
+        said["days"] = f"{row['days']} day{'' if row['days'] == 1 else 's'}"
     said["where"] = f"{row.get('row')}, part {row['part']}," if row.get("part") else row.get("row")
     return _WARNINGS.get(row["reason"], row["reason"].replace("_", " ")).format_map(
         {key: str(value) for key, value in said.items()})

@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 
 from . import inputs as shape
 from .book import Book
+from .buildup import check_parts
 from .codec import canonical, decode, digest, nonblank, require
 from .history import Head, _read, history, save
 from .record import columns, draft_v2, measured_otherwise, validate
@@ -491,6 +492,9 @@ def propose_rate(call):
     touched = call.changed(name)
     if wrong:
         raise Refusal(*min(wrong, key=lambda found: _rank(found[0])))
+    own = [{word: value for word, value in part.items() if word != "paid_use"} for part in parts
+           if part["kind"] in ("waiting", "delivered")]
+    check_parts(own, row.get("shift"), {doc["id"] for doc in call.data["sources"]})
     return touched
 
 
