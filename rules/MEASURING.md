@@ -280,16 +280,27 @@ replaces. Then use the first of these that gives the size:
 
 Where a printed size does not match the line as drawn, use the printed size.
 
+**A PDF is a sheet**, however it is read. Two lines that look like one on the
+page may come apart when it is enlarged, or in the line data inside the file.
+That is still the drawing. It shows how many lines there are and where a
+dimension line ends, and a size scaled from it is kind 5. Two lines so thick
+that they overlap are still two. What is on a hidden layer, or lies wholly
+under a patch that covers it, is not drawn. On a scanned sheet there is only
+the picture.
+
 **A printed size that names no face.** A view may draw a structure with an
 inner and an outer line, and print a size that does not say which one it is. It
-is the line that its dimension line or arrow ends on. If that does not show it,
-scale both lines, on any view that has a scale, and take the one that the whole
-size is nearer to. If no view has one, take the outer line, and that is a
-finding for a person. The size of the other line then has its own place in the
-order: worked from a printed wall thickness, or else scaled. Worked line (made
-up): a box is printed 1.50 × 1.50 m, and its lines scale to 1.48 m and 1.79 m.
-So 1.50 m is the inside. With walls printed 0.15 m thick, the outside is 1.50 +
-2 × 0.15 = 1.80 m.
+is the line that its dimension line ends on. A label is different: its leader
+points at the thing and not at a face, so it does not show this, even where its
+arrow ends on one of the two lines. If no dimension line shows it, scale both
+lines, on any view that has a scale and where the two can be told apart, and
+take the one that the whole size is nearer to. If there is no such view, take
+the outer line, and that is a finding for a person. The size of the other line
+then has its own place in the order: worked from a printed wall thickness, or
+else scaled. Worked line (made up): a box is printed 1.50 × 1.50 m, and its
+lines scale to 1.48 m and 1.79 m. So 1.50 m is the inside. With walls printed
+0.15 m thick, the outside is 1.50 + 2 × 0.15 = 1.80 m. The same holds if 1.50 ×
+1.50 m stands in a label, whichever line its leader ends on.
 
 **Two figures of the same kind.** If the documents print their own order of
 precedence, use it. Where they do not, or it does not separate the two, go down
@@ -430,13 +441,14 @@ all the way up, with sloped walls too.
   before compaction of the final backfill" by machine ([PPI ch. 7][ppi]).
 - A cable laid straight in the ground, not in a tube, has neither default. Its
   zone has only the layers that the documents draw or print: one drawn only
-  under the cable stops at its underside. With none drawn, there is no pipe
-  zone and no bedding, its dig goes to its underside, and the hole is filled
-  round it. Worked line (made up): a cable 0.03 m across, its underside 0.80 m
-  down, lies alone in a trench 0.63 m wide with upright sides, 40 m long. The
-  hole is 0.63 × 0.80 × 40 = 20.1600 m3. The cable is π × (0.03/2)² × 40 =
-  0.0283 m3, not over 0.05 m3, so all 20.1600 m3 is filled back and nothing is
-  hauled. FreeBid choice: both defaults come from a guide for pipe.
+  under the cable stops at its underside, and the cable does not come off it.
+  With none drawn, there is no pipe zone and no bedding, its dig goes to its
+  underside, and the hole is filled round it. Worked line (made up): a cable
+  0.03 m across, its underside 0.80 m down, lies alone in a trench 0.63 m wide
+  with upright sides, 40 m long. The hole is 0.63 × 0.80 × 40 = 20.1600 m3. The
+  cable is π × (0.03/2)² × 40 = 0.0283 m3, not over 0.05 m3, so all 20.1600 m3
+  is filled back and nothing is hauled. FreeBid choice: both defaults come from
+  a guide for pipe.
 - Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L) −
   any other solid thing in the zone over 0.05 m3, new or left in place − any
   part of a new surface layer that reaches into the zone. The pipe and any such
@@ -833,7 +845,8 @@ all the way up, with sloped walls too.
     - at a structure already there, half its outside size along the run. But
       where this job digs a pit there, at least as deep as the trench, and the
       edge of its bottom is farther out, it is the distance from the
-      structure's centre to that edge;
+      structure's centre to that edge. A pit whose size or depth is not given
+      changes nothing here;
     - for a branch where it meets the main run, half the main trench's W;
     - at any other end, nothing.
 

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "about": "One standard list of items for a buried-pipe or site job that has no printed list of items. fed_by is exactly one trench() output name, or the word measured when the item has its own measurement. That output is the whole answer only for a plain trench: for a run with new surface layers, part-width pavement, buried things, shared ground, several tubes or support the documents require, start from it and make the changes in MEASURING.md rules 3, 4, 5 and 7 in the sum. how says how to get the quantity. Items with coverage need their own drawing or measured source with a sheet and sum (see rules/MEASURING.md).",
+  "about": "One standard list of items for a buried-pipe or site job that has no printed list of items. fed_by is exactly one trench() output name, or the word measured when the item has its own measurement. That output is the whole answer only for a plain trench: for a run with new surface layers, part-width pavement, buried things, shared ground, several tubes, a cable with no tube or support the documents require, start from it and make the changes in MEASURING.md rules 3, 4, 5 and 7 in the sum. how says how to get the quantity. Items with coverage need their own drawing or measured source with a sheet and sum (see rules/MEASURING.md).",
   "items": [
     {"code": "mobilization", "words": "Mobilization and demobilization", "unit": "lump sum",
      "fed_by": "measured", "how": "One per job: move in, set up, keep the site, move out."},

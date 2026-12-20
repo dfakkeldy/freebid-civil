@@ -1818,14 +1818,23 @@ class SevenMoreChoices(unittest.TestCase):
 
     RULES = (
         "A view may draw a structure with an inner and an outer line, and print a size that does not say which one it is.",
-        "It is the line that its dimension line or arrow ends on.",
-        "If that does not show it, scale both lines, on any view that has a scale, and take the one that the whole size is "
-        "nearer to.",
-        "If no view has one, take the outer line, and that is a finding for a person.",
+        "It is the line that its dimension line ends on.",
+        "A label is different: its leader points at the thing and not at a face, so it does not show this, even where its "
+        "arrow ends on one of the two lines.",
+        "If no dimension line shows it, scale both lines, on any view that has a scale and where the two can be told apart, "
+        "and take the one that the whole size is nearer to.",
+        "If there is no such view, take the outer line, and that is a finding for a person.",
+        "**A PDF is a sheet**, however it is read.",
+        "Two lines that look like one on the page may come apart when it is enlarged, or in the line data inside the file.",
+        "It shows how many lines there are and where a dimension line ends, and a size scaled from it is kind 5.",
+        "That is still the drawing.",
+        "Two lines so thick that they overlap are still two.",
+        "What is on a hidden layer, or lies wholly under a patch that covers it, is not drawn.",
+        "On a scanned sheet there is only the picture.",
         "The size of the other line then has its own place in the order: worked from a printed wall thickness, or else scaled.",
         "A cable laid straight in the ground, not in a tube, has neither default.",
         "Its zone has only the layers that the documents draw or print: one drawn only under the cable stops at its "
-        "underside.",
+        "underside, and the cable does not come off it.",
         "With none drawn, there is no pipe zone and no bedding, its dig goes to its underside, and the hole is filled round "
         "it.",
         "part-width pavement, buried things, shared ground, several tubes or a cable with no tube.",
@@ -1842,7 +1851,8 @@ class SevenMoreChoices(unittest.TestCase):
         "on that stretch.",
         "A thing that reaches in less than 0.10 m counts as if it were outside.",
         "But where this job digs a pit there, at least as deep as the trench, and the edge of its bottom is farther out, it "
-        "is the distance from the structure's centre to that edge;",
+        "is the distance from the structure's centre to that edge.",
+        "A pit whose size or depth is not given changes nothing here;",
         "A material's name belongs to a mark only where the words stand inside its outline, their leader or arrow ends in "
         "it, or a legend, note or clause ties the name to that mark or that place.",
         "The same mark then has that name on every sheet, unless a sheet gives it another.",
@@ -1862,11 +1872,20 @@ class SevenMoreChoices(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertEqual(text.count(words), 1)
 
+    def test_the_standard_list_names_the_same_runs(self):
+        """The runs that a trench() output doesn't settle are the same in the rules and in the standard list."""
+        about = json.loads((ROOT / "rules" / "standard_items.json").read_text(encoding="utf-8"))["about"]
+        runs = ("new surface layers, part-width pavement, buried things, shared ground, several tubes{} a cable with no tube")
+        self.assertIn(runs.format(" or"), flat(TEXT))
+        self.assertIn("for a run with " + runs.format(",") + " or support the documents require, start from it", about)
+
     def test_a_size_that_names_no_face(self):
-        printed, again, inner, outer, inside, wall, a, b, outside = find(
+        printed, again, inner, outer, inside, wall, a, b, outside, label, too = find(
             self, r"a box is printed " + NUM + r" × " + NUM + r" m, and its lines scale to " + NUM + r" m and " + NUM +
             r" m\. So " + NUM + r" m is the inside\. With walls printed " + NUM + r" m thick, the outside is " + NUM +
-            r" \+ 2 × " + NUM + r" = " + NUM + r" m", SIZES)
+            r" \+ 2 × " + NUM + r" = " + NUM + r" m\. The same holds if " + NUM + r" × " + NUM +
+            r" m stands in a label, whichever line its leader ends on", SIZES)
+        self.assertEqual((label, too), (printed, printed))
         self.assertLess(abs(D(printed) - D(inner)), abs(D(printed) - D(outer)))
         self.assertLess(D(inner), D(outer))
         self.assertEqual((again, inside, a, b), (printed, printed, printed, wall))
