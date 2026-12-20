@@ -252,6 +252,22 @@ class Questions(Desk):
         self.assertEqual([reason for _, reason in answers[0][-9:-3]], ["outer_space"] * 6)
         self.assertEqual([ok for ok, _ in answers[0][-3:-1]], [False] * 2)
 
+    def test_a_share_of_another_line_saves_on_a_held_item(self):
+        """A new share has no base yet. That is no fault, whatever holds the item."""
+        share = dict(id="tools", kind="share_of_cost", name="Tools", of=["2"], fraction="0.02")
+        row = dict(item="1", why="By the load.", source=PLANS, no_shared_cost="There is none.")
+        for use in ("in_use", "left_out", "owner_said_no"):
+            with self.subTest(use=use):
+                self.job = use
+                item = form("1", "Haul stone", "1", "ls", True)
+                self.start(("add_quantity", item), ("add_quantity", form("2", "Lay pipe", "120", "m")),
+                           ("propose_rate", dict(row, parts=[WAIT])))
+                if use == "left_out":
+                    self.ok("estimator", "add_quantity", **dict(item, included=False, replace=True))
+                if use == "owner_said_no":
+                    self.yes("conditions", words="No.", read_as="no")
+                self.ok("estimator", "propose_rate", **row, parts=[WAIT, share], replace=True)
+
     def test_days_since_a_clients_price(self):
         """1 and 0 are numbers here, and not yes and no."""
         self.assertEqual([wording.figure(value) for value in (1, 0, True, False)], ["1", "0", "yes", "no"])
