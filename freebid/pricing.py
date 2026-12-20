@@ -25,6 +25,8 @@ rounds to $0.00 in any column holds with form_rate_rounds_to_zero. The form alwa
 prints and extends its own quantity.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from datetime import date
 from fractions import Fraction

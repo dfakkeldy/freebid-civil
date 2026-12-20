@@ -26,6 +26,8 @@ its target, or its imported amount, by our own measured quantity. Any other line
 quantity. The form always prints and extends its own quantity.
 """
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass
 from fractions import Fraction
