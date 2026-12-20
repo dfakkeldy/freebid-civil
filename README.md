@@ -60,6 +60,9 @@ stays provisional. The caller must verify the sources, supply the policy and
 decide who may accept a draft.
 
 `final` describes the calculation only. Review `below_cost` separately.
+It names each line where the likely payment we expect is less than the likely cost.
+On a remeasured line that payment is the form rate times our measured quantity, so
+a form amount below cost isn't a loss by itself.
 A price below cost needs a loss acknowledgement before close, even after
 the calculation has been accepted. No action here grants that permission,
 files or publishes a bid.

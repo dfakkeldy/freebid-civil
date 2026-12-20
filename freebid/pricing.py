@@ -264,6 +264,7 @@ class _Line:
     cost: tuple | None = None
     rate: tuple | None = None
     form: tuple | None = None
+    paid: tuple | None = None
 
     def display(self):
         difference = None
@@ -290,7 +291,7 @@ def _line(item, job, today, days, policy):
         amount = positive(item["amount"]) * 100
         require(amount.denominator == 1, "fractional_cent")
         fixed = (int(amount),) * 3
-        return _Line(None, pay, {}, cost=fixed, rate=fixed, form=fixed)
+        return _Line(None, pay, {}, cost=fixed, rate=fixed, form=fixed, paid=fixed)
     require("offers" in item and "amount" not in item, "invalid_price_basis")
     basis = _read_pay_basis(item.get("pay_basis"), item["unit"], lump=pay == "lump_sum")
     ours = _measurement(item, quantity)
@@ -312,19 +313,18 @@ def _line(item, job, today, days, policy):
         # Nobody can tell which quantity the buyer pays for. Show the cost and hold.
         return _Line(**chosen, held="missing_pay_basis", cost=cost)
     if cost is None:
-        # An all-in offer is already the price of one issued unit.
-        rate = tuple(map(cents, rates))
+        # An all-in offer is already the price of one issued unit. Its cost is unknown, so it is never below cost.
+        paid, rate = None, tuple(map(cents, rates))
         form = tuple(cents(quantity * Fraction(r, 100)) for r in rate)
     else:
         target = tuple(c + _markup(c, 0, m) for c, m in zip(cost, policy.markup))
         divisor = ours if basis == "remeasured" else (quantity,) * 3
         shown = [_pay_basis_form(t, quantity, d) for t, d in zip(target, divisor)]
-        rate = tuple(r for r, _, _ in shown)
-        form = tuple(f for _, f, _ in shown)
+        rate, form, paid = zip(*shown)
     if not all(rate):
         # A rate the form shows as $0.00 in any column would give the work away.
         return _Line(**chosen, held="form_rate_rounds_to_zero", cost=cost)
-    return _Line(**chosen, cost=cost, rate=rate, form=form)
+    return _Line(**chosen, cost=cost, rate=rate, form=form, paid=paid)
 
 
 def _sum(values):
@@ -359,8 +359,10 @@ def _totals(job, policy, lines, pending):
     known = _sum(costs) if costs else None
     subtotal = _sum(line.form for line in lines.values() if line.form is not None)
     complete_cost = all(line.cost is not None for line in lines.values())
+    # A loss is judged on what we expect to be paid, as in freebid.estimate. On a
+    # remeasured line that is our quantity at the form's rate, not the form's amount.
     below = [key for key, line in lines.items()
-             if None not in (line.cost, line.form) and line.form[1] < line.cost[1]]
+             if None not in (line.cost, line.paid) and line.paid[1] < line.cost[1]]
     result = dict(known_cost=_money(known), our_cost=_money(known) if complete_cost else None,
                   priced_subtotal=_money(subtotal), form_total=None, forecast=None,
                   covered=None, eligible=None, resting_on_guesses=None, below_cost=below,
