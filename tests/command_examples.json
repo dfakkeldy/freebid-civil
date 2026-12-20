@@ -1611,7 +1611,7 @@
               "dollars": null,
               "question_must_contain": [
                 "rate/1",
-                "0.05"
+                "5%"
               ]
             },
             {
@@ -1712,6 +1712,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6841.20",
+              "paid": "7183.26"
             }
           ]
         }
@@ -2063,6 +2070,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6841.20",
+              "paid": "7183.26"
             }
           ],
           "buyer_form": {
@@ -2169,7 +2183,7 @@
                 "rate/1",
                 "Set up",
                 "501.09",
-                "0.05",
+                "5%",
                 "not seen by Pat"
               ]
             },
@@ -2349,6 +2363,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6841.20",
+              "paid": "7183.26"
             }
           ]
         }
@@ -2700,6 +2721,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6841.20",
+              "paid": "7183.26"
             }
           ],
           "buyer_form": {
@@ -2864,6 +2892,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6841.20",
+              "paid": "7183.26"
             }
           ]
         }
@@ -3215,6 +3250,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6841.20",
+              "paid": "7183.26"
             }
           ],
           "buyer_form": {
@@ -3699,6 +3741,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6814.80",
+              "paid": "7155.54"
             }
           ]
         }
@@ -4050,6 +4099,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6814.80",
+              "paid": "7155.54"
             }
           ],
           "buyer_form": {
@@ -4268,6 +4324,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6814.80",
+              "paid": "7155.54"
             }
           ]
         }
@@ -4619,6 +4682,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6814.80",
+              "paid": "7155.54"
             }
           ],
           "buyer_form": {
@@ -4710,8 +4780,8 @@
               "2031-03-20T14:00:00-03:00",
               "11567.89",
               "0.00",
-              "rate_rights_not_checked",
-              "mostly_typed",
+              "nobody has checked that every rate may be used",
+              "rests on rates that nobody quoted us",
               "-0.48"
             ],
             "must_not_contain": [
@@ -4780,6 +4850,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6814.80",
+              "paid": "7155.54"
             }
           ]
         }
@@ -4818,6 +4895,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6814.80",
+              "paid": "7155.54"
             }
           ]
         }
@@ -5229,6 +5313,13 @@
               "reason": "mostly_typed",
               "row": "shared/site-hut",
               "part": null
+            },
+            {
+              "reason": "paid_on_our_quantity",
+              "row": "rate/2",
+              "part": null,
+              "form": "6814.80",
+              "paid": "7155.54"
             }
           ],
           "buyer_form": {
@@ -5332,8 +5423,8 @@
               "2031-03-20T14:00:00-03:00",
               "11567.89",
               "0.00",
-              "rate_rights_not_checked",
-              "mostly_typed",
+              "nobody has checked that every rate may be used",
+              "rests on rates that nobody quoted us",
               "-0.48"
             ],
             "must_not_contain": [
@@ -7778,9 +7869,9 @@
               "Temporary gate",
               "F2",
               "Optional signs",
-              "default_markup_used",
-              "sector_unconfirmed",
-              "mostly_typed",
+              "No markup was given, so 10% is used",
+              "nobody has confirmed which sector's wages apply",
+              "rests on rates that nobody quoted us",
               "-0.17",
               "-0.37"
             ],
@@ -22730,7 +22821,7 @@
               "450.00",
               "B2",
               "Left-out buyer sum",
-              "mostly_typed"
+              "rests on rates that nobody quoted us"
             ],
             "must_not_contain": [
               "2031-06-01T09:27:00-03:00"

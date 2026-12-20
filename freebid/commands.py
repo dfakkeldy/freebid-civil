@@ -1,4 +1,4 @@
-"""The eleven commands an agent uses to price a job. COMMANDS.md is the contract.
+"""The twelve commands an agent uses to price a job. COMMANDS.md is the contract.
 
     python3 -m freebid.commands --as AGENT COMMAND
 
@@ -16,7 +16,7 @@ import json
 import os
 import re
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from copy import deepcopy
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -32,7 +32,7 @@ from .record import columns, draft_v2, measured_otherwise, validate
 from .resources import _same_unit, nonnegative, number
 from .view import (Refusal, Version, compare, decimal_text, entry, figure, fingerprint, forms, fresh_price, is_sum,
                    item_basis, lump, moment, plain, price, priced, quote_problems, rated_row, rows, seal_fingerprint,
-                   show, states, work)
+                   show, stale, states, work)
 
 LEVELS = ("read", "propose", "answer", "seal", "close")
 CODES = Path(__file__).resolve().parents[1] / "rules" / "standard_items.json"
@@ -168,6 +168,11 @@ def _save(owner, job, entries, data):
     _sync(folder)
     _sync(folder.parent)
     _put(trusted, saved._asdict())
+    # Every save holds the lock on this folder, so any such file is left over from one that was cut off.
+    for left in trusted.parent.glob(".pending-*"):
+        if left.is_file() and not left.is_symlink():
+            with suppress(OSError):
+                left.unlink()
     return saved
 
 
@@ -378,10 +383,13 @@ def set_conditions(call):
 def add_fact(call):
     name = "fact/" + call.inputs["id"]
     call.expect(name)
-    call.put("facts", call.row("id", "statement", "label", "basis_label", reader=call.agent, checker=None))
+    call.put("facts", call.row("id", "statement", "label", "basis_label", "owner_note", reader=call.agent, checker=None))
     touched = call.changed(name)
     if call.inputs["label"] == "VERIFIED":
         raise Refusal("needs_second_reader", "Save it as CLAIMED. It is VERIFIED when another model agrees with it.")
+    for key in call.inputs.get("owner_note", []):
+        if not call.item(key):
+            raise Refusal("unknown_item", f"{key} is neither a pay item nor a buyer's sum on the form.")
     return touched
 
 
@@ -608,16 +616,59 @@ def _book_rate(call, key, name, book, found):
     amount = decimal_text(found["unit_cost"])
     if len(amount.partition(".")[2]) > 12:
         return None
-    tables, _, mark = book
-    root = tables["rows"][found["rows"][0]]
+    mark, copied = book[2], _copied(book, found)
     source = dict(id="book-" + mark[:12], kind="book", revision=mark, sha256=mark)
     if not call.doc(source["id"]):
         call.data["sources"].append(source)
-    return dict(id=key, kind="book", name=name, unit=found["unit"], place=root["place"], date=root["date"],
-                source_text=root["source_text"], range=amount, includes=sorted({*root["includes"], *found["added"]}),
-                paid_use=found["paid_use"], asked=found["asked"],
-                sector_unconfirmed=found["status"] == "needs_confirmation", proposed_by=call.mine(),
+    return dict(copied, id=key, kind="book", name=name, range=amount, asked=found["asked"], proposed_by=call.mine(),
                 source=dict(id=source["id"], revision=mark, page=", ".join(found["rows"])))
+
+
+def _copied(book, found):
+    """What a rate row keeps of a book cost, beside its amount."""
+    root = book[0]["rows"][found["rows"][0]]
+    return dict(unit=found["unit"], place=root["place"], date=root["date"], source_text=root["source_text"],
+                includes=sorted({*root["includes"], *found["added"]}), paid_use=found["paid_use"],
+                sector_unconfirmed=found["status"] == "needs_confirmation",
+                union_unknown="union_status_unknown" in found["warnings"])
+
+
+def _codes():
+    return json.loads(CODES.read_text("utf-8"))["items"]
+
+
+def look_up(entries, owner, name=None, **given):
+    """Show what a match or a book rate can name. It reads the files as they are now."""
+    found = (_standard if given["in"] == "standard_items" else _in_book)(entries[-1]["data"], owner, name)
+    return dict(ok=True, job=entries[-1]["data"]["job"], found=found, **given)
+
+
+def _standard(_, owner, name):
+    found = [{key: row[key] for key in ("code", "words", "unit", "how")} for row in _codes()
+             if name in (None, row["code"])]
+    if not found:
+        raise Refusal("unknown_standard_item", f"{name} is not a code in rules/standard_items.json.")
+    return found
+
+
+def _in_book(data, owner, name):
+    if not owner["book"]:
+        raise Refusal("no_book", "The owner's settings name no book.")
+    try:
+        book = _open_book(owner["book"])
+    except (OSError, ValueError, TypeError) as exc:
+        raise Refusal("book_faulty", f"The book won't load: {exc}") from None
+    if name is None:
+        return [dict(name=key, unit=unit) for key, unit in sorted(book[1].units().items())]
+    found, reason = _ask(book, name, data["settings"])
+    if not found:
+        raise Refusal("book_" + reason, f"The book gives no cost for {name}: {reason}.")
+    amount = decimal_text(found["unit_cost"])
+    if len(amount.partition(".")[2]) > 12:
+        raise Refusal("rate_too_long", f"The book's cost of {name} needs more than 12 decimals.")
+    copied = _copied(book, found)
+    del copied["source_text"]
+    return [dict(copied, name=name, unit_cost=amount, rows=found["rows"])]
 
 
 def propose_match(call):
@@ -633,7 +684,7 @@ def propose_match(call):
     touched = call.changed(name)
     if not item or is_sum(item):
         raise Refusal("unknown_item", f"Item {key} is not a pay item on the form.")
-    units = {row["code"]: row["unit"] for row in json.loads(CODES.read_text("utf-8"))["items"]}
+    units = {row["code"]: row["unit"] for row in _codes()}
     if code not in units:
         raise Refusal("unknown_standard_item", f"{code} is not a code in rules/standard_items.json.")
     unit = "lump sum" if item["lump_sum"] else item["unit"]
@@ -789,6 +840,9 @@ COMMANDS = {
                        "Show what changed between two versions, in rows and in dollars."),
     "show": Command("read", show, (shape.SHOW,),
                     "Show the rows, rates and changes of a version, or only those behind one item."),
+    "look_up": Command("read", look_up, (shape.LOOK_UP,),
+                       "List the standard item codes or the book's names, or show what one book cost covers before "
+                       "it is used."),
     "save_answer": Command("answer", save_answer, (shape.ANSWER,),
                            "Save what the owner said, in their own words, about the rows it lists."),
     "seal": Command("seal", seal, ({},),
@@ -859,14 +913,17 @@ def _repeated(call):
         if (change["agent"], change["request_id"]) == (call.agent, call.inputs["request_id"]):
             if change["request"] != _request(call):
                 raise Refusal("request_id_used", "This request_id was used with other inputs. Make a new one.")
-            return dict(_written(saved), repeated=True)
+            return dict(_written(saved, call.entries[saved["version"] - 2]["data"] if saved["version"] > 1 else None),
+                        repeated=True)
     return None
 
 
-def _written(saved):
+def _written(saved, before):
+    """The reply to a write. before is the record as it was, or None for a new job."""
     data, change, state = saved["data"], saved["data"]["change"], states(saved["data"])
     return dict(ok=True, command=change["command"], job=data["job"], version=saved["version"], digest=saved["digest"],
-                rows=[dict(row=name, state=state.get(name)) for name in change["rows"]], warnings=change["warnings"])
+                rows=[dict(row=name, state=state.get(name)) for name in change["rows"]], warnings=change["warnings"],
+                stale=[name for name in stale(data) if not before or name not in stale(before)])
 
 
 def _check_version(call):
@@ -890,13 +947,13 @@ def _write(call):
         warnings = call.data["seal"]["price"]["warnings"] if call.data["seal"] else Version(call.data).warnings()
         call.data["change"] = dict(
             call.mine(), level=call.level, command=call.name, request_id=call.inputs["request_id"],
-            request=_request(call), rows=touched, warnings=warnings)
+            request=_request(call), rows=touched, warnings=warnings, **call.given("dropped"))
         head = _save(call.owner, job, call.entries, call.data)
     except Refusal:
         raise
     except ValueError as exc:
         raise Refusal(str(exc), f"The record or the calculator refuses this: {exc}.") from None
-    return _written(dict(head._asdict(), data=call.data))
+    return _written(dict(head._asdict(), data=call.data), call.before)
 
 
 def _answer(call):

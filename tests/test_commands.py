@@ -187,7 +187,7 @@ class WorkedJob(Desk):
             ("conditions", "10181.32"), ("quantity/2", "6841.20"), ("rate/2", "6841.20"), ("match/3", "2839.03"),
             ("rate/3", "2839.03"), ("rate/1", "501.09"), ("shared/site-hut", "300.00")])
         self.assertEqual(asked[-1]["state"], "agreed")
-        for word in ("rate/2", "Lay pipe", "6841.20", "pipe-crew", "90", "40", "0.03", "not seen by Robin"):
+        for word in ("rate/2", "Lay pipe", "6841.20", "pipe-crew", "90", "40", "3% waste", "not seen by Robin"):
             self.assertIn(word, asked[2]["question"])
         self.ok("daily", "save_answer", **dict(ASKED, rows=rows, asked_version=14))
         reply = self.ok("daily", "save_answer", **dict(ASKED, rows=["rate/3"], asked_version=14, read_as="no",
@@ -966,7 +966,7 @@ class Mcp(Desk):
     def test_list_equals_the_table(self):
         listed = self.talk(self.ask("a", "tools/list"))[0]["result"]
         self.assertEqual([tool["name"] for tool in listed["tools"]], list(COMMANDS))
-        self.assertEqual((len(COMMANDS), listed["resultType"], listed["cacheScope"]), (11, "complete", "public"))
+        self.assertEqual((len(COMMANDS), listed["resultType"], listed["cacheScope"]), (12, "complete", "public"))
         for tool in listed["tools"]:
             command, schema = COMMANDS[tool["name"]], tool["inputSchema"]
             names = {name.rstrip("?") for way in command.ways for name in way} | {"job"}

@@ -1,4 +1,4 @@
-"""The eleven commands as an MCP server over standard input and output.
+"""The twelve commands as an MCP server over standard input and output.
 
     python3 -m freebid.mcp --as AGENT
 

@@ -32,7 +32,8 @@ EXAMPLES = {
     b"tests/alignment_round2_examples.json": "de0de5a9d248dc1b1c28a2d37304e284c1882034509ba59e30b77e87f8a5648f",
     b"tests/spot_level_examples.json": "3537e1946d0d0227ee46a380e22da405e88e716a30e7a64522ad60de5e47dc3a",
     b"tests/rule_question_examples.json": "8ece35a3fc9e5d0293c7665c040b193bf9ddce7d9e5ba42ff8d06cbfbddae619",
-    b"tests/command_examples.json": "313cb6726a771cb07aa2394cb0af2d0a540181c2cde7e57163f5c39168713f06",
+    b"tests/command_examples.json": "6bef401163230b112967bbbb5dd58b0a884f9a4832392bee7afda5a83b3428f0",
+    b"tests/small_change_examples.json": "ffbb70b622274f74bad464771a85730f0f45c93e0d9b07f2959328e3efd441bb",
     b"tests/command_inputs/s01_v17.json": "0e28c9cdcd53aef475d7a06b9b9021e1f1d754fc9b664def6e4161b74bbd4325",
     b"tests/command_inputs/s02_v14.json": "31829e2f3ed5ce22cde57c3b3e0f76f0b2c0e0a9ec7ff2d4099dccd09309aa13",
 }
