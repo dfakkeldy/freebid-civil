@@ -280,6 +280,17 @@ replaces. Then use the first of these that gives the size:
 
 Where a printed size does not match the line as drawn, use the printed size.
 
+**A printed size that names no face.** A view may draw a structure with an
+inner and an outer line, and print a size that does not say which one it is. It
+is the line that its dimension line or arrow ends on. If that does not show it,
+scale both lines, on any view that has a scale, and take the one that the whole
+size is nearer to. If no view has one, take the outer line, and that is a
+finding for a person. The size of the other line then has its own place in the
+order: worked from a printed wall thickness, or else scaled. Worked line (made
+up): a box is printed 1.50 × 1.50 m, and its lines scale to 1.48 m and 1.79 m.
+So 1.50 m is the inside. With walls printed 0.15 m thick, the outside is 1.50 +
+2 × 0.15 = 1.80 m.
+
 **Two figures of the same kind.** If the documents print their own order of
 precedence, use it. Where they do not, or it does not separate the two, go down
 this list until one is left:
@@ -417,6 +428,15 @@ all the way up, with sloped walls too.
 - Cover above: 300 mm. FreeBid choice between PPI's embedment "to at least 6
   inches over the pipe" and its "at least one foot of cover over the pipe
   before compaction of the final backfill" by machine ([PPI ch. 7][ppi]).
+- A cable laid straight in the ground, not in a tube, has neither default. Its
+  zone has only the layers that the documents draw or print: one drawn only
+  under the cable stops at its underside. With none drawn, there is no pipe
+  zone and no bedding, its dig goes to its underside, and the hole is filled
+  round it. Worked line (made up): a cable 0.03 m across, its underside 0.80 m
+  down, lies alone in a trench 0.63 m wide with upright sides, 40 m long. The
+  hole is 0.63 × 0.80 × 40 = 20.1600 m3. The cable is π × (0.03/2)² × 40 =
+  0.0283 m3, not over 0.05 m3, so all 20.1600 m3 is filled back and nothing is
+  hauled. FreeBid choice: both defaults come from a guide for pipe.
 - Bedding volume = pipe zone volume − the pipe's own volume (π × (OD/2)² × L) −
   any other solid thing in the zone over 0.05 m3, new or left in place − any
   part of a new surface layer that reaches into the zone. The pipe and any such
@@ -485,8 +505,10 @@ all the way up, with sloped walls too.
   a layer or a structure goes with it. Space that a new surface layer shares
   with the pipe zone goes with the layer. For a plain trench with no new
   surface layers this is excavation − pipe zone. If a new layer is required and
-  its thickness is not given, the backfill and the haul are unresolved. FreeBid
-  choice: native soil cannot be where something else is.
+  its thickness is not given, the backfill and the haul are unresolved. A
+  surface that has to be put back over the hole and that nothing names (rule
+  13.5) is such a layer. FreeBid choice: native soil cannot be where something
+  else is.
 - **Fill drawn above or below the level of a long pit** (rule 2). Behind a wall
   the fill may be drawn higher than that level, and in front of it lower. Take
   each side of the wall alone: a width × the length × the height between the
@@ -534,7 +556,8 @@ all the way up, with sloped walls too.
   the dig at that level, and any surface layer or shared ground that crosses
   it. Work each part alone, from its own bottom and top. That is for volumes
   and areas: the depth test takes the whole depth, and the walls are a safe
-  slope only if every part is.
+  slope only if every part is, leaving out an upright part at the bottom no
+  more than 1.2 m high, which the regulation allows ([s. 166(1)(b)][ns]).
 - **The depth test.** `needs_support` is true when D is over the support depth
   (1.2 m, from s. 166(1)) and the walls do not count as a safe slope: they are
   vertical, or they are sloped steeper than 1 m rise to 1 m run
@@ -556,10 +579,18 @@ all the way up, with sloped walls too.
      walls, support follows the depth test. A detail made for that dig which
      draws its sides upright gives `vertical`, and one which draws them sloped
      gives `sloped`. A note that leaves the method to the contractor does not
-     undo what that detail draws. "The contractor must design the
-     shoring" plainly requires shoring. A wall or support drawn only as an
-     option, or as one choice beside a slope, belongs to step 2, even if a
-     detail draws it.
+     undo what that detail draws. "The contractor must design the shoring"
+     plainly requires shoring. A wall or support drawn only as an option, or as
+     one choice beside a slope, belongs to step 2, even if a detail draws it.
+     But a part of a side that every choice draws the same way is not a choice:
+     it stands as drawn, and step 2 settles only the rest. Where the drawn part
+     is upright and at the bottom, the slope and the crossing test start from
+     its top. If the rest comes out vertical, the whole side is vertical.
+     Worked line (made up): a pit 2.00 m square and 2.00 m deep is drawn
+     upright for the lowest 0.50 m, with a slope of 1.2 or timber bracing above
+     that, and nothing is near it. It is 2.00 × 2.00 × 0.50 = 2.0000 m3, and
+     above that 1.50 ÷ 6 × (4.00 + 4 × 14.44 + 31.36) = 23.2800 m3, so 25.2800
+     m3, with no support.
   2. **Named, but left open.** They name a kind of wall or support, or more
      than one, but leave open which wall, or whether support is needed ("as
      required", "if necessary", "where needed", "as directed", "may", or a
@@ -605,17 +636,24 @@ all the way up, with sloped walls too.
   width ÷ 2 each side (for a pit, the bottom outline moved out by D × slope);
   it crosses a thing when any part of that thing lies inside it. Only the
   things in that list count: not a fence, sign, tree, curb or walk, nor a pipe,
-  duct or cable left in the ground out of use. A thing that lies across the
-  bottom of the dig on plan does not count for that pit, or for the straight
-  stretch of run it lies across: upright walls would meet it too. Where it
-  crosses for only part of a run, split the run where the crossing starts and
-  stops, as in rule 2, and give each piece its own walls. A pit is one piece:
-  any crossing makes its walls vertical. Pavement does not count as something
-  to stay: its removal follows the top width (rule 5). Where the documents are
-  silent, the sum says `walls sloped, drawings silent` or
-  `walls vertical, slope would cross <what>`. FreeBid choice: both ways are
-  lawful under [s. 166(1)][ns]; sloping is the one that needs nothing drawn to
-  choose it, and the exception hangs only on what is drawn.
+  duct or cable left in the ground out of use. A thing in the bottom of the dig
+  on plan does not count, because upright walls would meet it too. It is in the
+  bottom if it reaches 0.10 m or more inside the bottom outline, whether or not
+  it goes right across. For a pit, the thing then does not count at all. For a
+  run, it does not count along the stretch where it stays inside the top edge,
+  if it is in the bottom anywhere on that stretch. A thing that reaches in less
+  than 0.10 m counts as if it were outside. Worked line (made up): a pit 2.00 m
+  square is 1.70 m deep, and a garden shed to stay is beside it. If the shed
+  reaches 0.20 m inside the bottom, the walls are sloped and there is no
+  support. If it reaches in 0.05 m, they are vertical, with 8.00 m of support.
+  Where it crosses for only part of a run, split the run where the crossing
+  starts and stops, as in rule 2, and give each piece its own walls. A pit is
+  one piece: any crossing makes its walls vertical. Pavement does not count as
+  something to stay: its removal follows the top width (rule 5). Where the
+  documents are silent, the sum says `walls sloped, drawings silent` or
+  `walls vertical, slope would cross <what>`. FreeBid choice: both ways are lawful
+  under [s. 166(1)][ns]; sloping is the one that needs nothing drawn to choose
+  it, and the exception hangs only on what is drawn.
 - **Which slope.** Where the documents give a slope, or allow several, use the
   steepest one they allow for that dig that is no steeper than 1 to 1. If every
   slope they allow is steeper than 1 to 1, use the flattest, and support
@@ -792,8 +830,10 @@ all the way up, with sloped walls too.
     length on plan, so a drop or riser adds nothing, less this at each end:
     - at a structure this job sets in a pit, half the pit's length along the
       run;
-    - at a structure already there, with no new pit, half its outside size
-      along the run;
+    - at a structure already there, half its outside size along the run. But
+      where this job digs a pit there, at least as deep as the trench, and the
+      edge of its bottom is farther out, it is the distance from the
+      structure's centre to that edge;
     - for a branch where it meets the main run, half the main trench's W;
     - at any other end, nothing.
 
@@ -805,7 +845,10 @@ all the way up, with sloped walls too.
     Used by every `trench()` output and by `trench_support`. Worked line (made
     up): a run is 40 m between centres. At one end is a new manhole in a pit
     1.8 m across, at the other an existing chamber 2.4 m long. Trench length =
-    40 − 1.8 ÷ 2 − 2.4 ÷ 2 = 37.9 m.
+    40 − 1.8 ÷ 2 − 2.4 ÷ 2 = 37.9 m. Worked line (made up): a run is 25 m from
+    its drawn open end to the centre of an old stone fountain, 1.60 m across
+    outside. This job digs a pit 2.60 m long round the fountain, as deep as the
+    trench. Trench length = 25 − 2.60 ÷ 2 = 23.7 m.
 - **Where a run ends.** Going along the pipe, at whichever of these comes
   first:
   - the centre of a manhole, catch basin, chamber or vault it connects to;
@@ -933,10 +976,11 @@ all the way up, with sloped walls too.
   pavement over its full width or none. It does not know what support the
   documents require, so a run that rule 4 gives support has it even where
   `needs_support` is false. Its outputs are only where the sum starts for a run
-  with new surface layers, part-width pavement, buried things, shared ground or
-  several tubes. For such a run do not use `excavation_m3`, `bedding_m3`,
-  `backfill_m3`, the haul outputs, `truck_loads` or `paving_m2` as they come
-  out. Make the changes in rules 3, 5 and 7, and show them in the sum.
+  with new surface layers, part-width pavement, buried things, shared ground,
+  several tubes or a cable with no tube. For such a run do not use
+  `excavation_m3`, `bedding_m3`, `backfill_m3`, the haul outputs, `truck_loads`
+  or `paving_m2` as they come out. Make the changes in rules 3, 5 and 7, and
+  show them in the sum.
 
 ## 6. Waste and compaction
 
@@ -1508,6 +1552,12 @@ These points give the detail:
   of marks. If its depth or area is not given, the part is unresolved. FreeBid
   choice: a stone pattern shows where the stone is, not how many stones there
   are.
+  **Whose name a mark has.** A material's name belongs to a mark only where the
+  words stand inside its outline, their leader or arrow ends in it, or a
+  legend, note or clause ties the name to that mark or that place. The same
+  mark then has that name on every sheet, unless a sheet gives it another.
+  Words that only stand near an outline name nothing in it. A surface with no
+  name is not taken as pavement (rule 5), grass or anything else.
 - **Loose material taken out.** Existing soil, gravel, stone, riprap or rubble
   that is dug out is excavation, not `removal_other`. Inside a pit or trench it
   is part of that dig. Anywhere else it is `excavation_bulk`, by the depth the
@@ -2193,8 +2243,11 @@ These points give the detail:
   where pavement is put back (rule 5), and any other thing standing at the
   surface with a plan area over 1 m2. Exactly 1 is not over, and nothing
   smaller comes off. The area beside the dig is not added. Where the surface is
-  not over a dig and no limit is given, it is unresolved. Where nothing
-  requires a surface, there is no part.
+  not over a dig and no limit is given, it is unresolved. Where the surface has
+  to be put back and nothing names it (**Symbols**, above), it fits no code
+  yet: it goes in `<line key>/open` (13.3), and no surface code has a row for
+  it. But if every surface it could be has the same code, use that code. Where
+  nothing requires a surface, there is no part.
 - **Overlaps**: each quantity belongs to one key. Digging, fill and concrete at
   the same place are different work, and each is counted. Pits belong to
   `excavation_structure`, not to the trench; bedding under riprap is
@@ -2298,10 +2351,13 @@ that is unresolved (for example fill or surplus haul that needs an excavation
 depth that is not given). This holds however small the missing piece is. A size
 that rule 2A finds is given. Support, pavement or any other part that is needed
 only if a depth not given turns out large enough has no row. The sum of the
-digging names it. Where a rule says what to do without a figure, such as half
-the spacing for an edge distance, or nothing taken off for a buried thing of
-unknown size met in another dig (rule 5), the work can be measured. There is
-one form for every such part, whatever the reason:
+digging names it. That is for a row with nothing else in it. Where another dig
+in the same row needs the part anyway, the row is unresolved: that dig gives
+the subtotal, and the sum names the one whose depth is not given. Where a rule
+says what to do without a figure, such as half the spacing for an edge
+distance, or nothing taken off for a buried thing of unknown size met in
+another dig (rule 5), the work can be measured. There is one form for every
+such part, whatever the reason:
 
 - kind `unresolved`;
 - `quantity`: the subtotal of the work that can be measured, as decimal text,
