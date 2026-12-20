@@ -218,17 +218,27 @@ class Questions(Desk):
         shift = {"hours": "8", "round_up_to_shifts": "0.5"}
         sent = [dict(row, parts=[part]) for whole in (WAIT, STONE) for part in mangled(whole)]
         sent += [dict(row, parts=[WAIT], shift=bad) for bad in mangled(shift)]
+        spaced = [dict(PLANS, kind="tender", id=key, revision=revision, text=f"The sheet {key}.")
+                  for key, revision in ((" s1 ", "1"), ("s2", " 1 "))]
+        sent += [dict(row, source=source, parts=[dict(part, **{ref: source["id"]})]) for source in spaced
+                 for part, ref in ((WAIT, "terms_ref"), (STONE, "source_ref"), (STONE, "distance_ref"))]
+        sent += [dict(row, parts=[dict(lump("stone", "50"), **bad)]) for bad in
+                 (dict(id="-h1"), dict(zero_rate_reason="=free"), dict(quantity="0"))]
         answers = []
-        for use in ("in_use", "left_out", "owner_said_no"):
+        for use in ("in_use", "left_out", "owner_said_no", "share_base_unknown"):
             self.job = use
             item = form("1", "Haul stone", "1", "ls", True)
-            self.start(("add_quantity", item), ("propose_rate", dict(row, parts=[WAIT, STONE])))
+            self.start(("add_quantity", item), ("add_quantity", form("2", "Lay pipe", "120", "m")),
+                       ("propose_rate", dict(row, parts=[WAIT, STONE])))
             if use == "left_out":
                 self.ok("estimator", "add_quantity", **dict(item, included=False, replace=True))
             if use == "owner_said_no":
                 self.yes("conditions", words="No.", read_as="no")
             answers.append([])
             for inputs in sent:
+                if use == "share_base_unknown":
+                    share = dict(id="tools", kind="share_of_cost", name="Tools", of=["2"], fraction="0.02")
+                    inputs = dict(inputs, parts=[*inputs["parts"], share])
                 reply = self.call("estimator", "propose_rate", **inputs, replace=True)
                 answers[-1].append((reply["ok"], reply.get("reason")))
                 if reply["ok"]:
@@ -239,6 +249,8 @@ class Questions(Desk):
                 self.assertEqual(len(set(found)), 1, found)
                 self.assertNotEqual(found[0][1], "program_fault")
         self.assertGreater(sum(not ok for ok, _ in answers[0]), 150)
+        self.assertEqual([reason for _, reason in answers[0][-9:-3]], ["outer_space"] * 6)
+        self.assertEqual([ok for ok, _ in answers[0][-3:-1]], [False] * 2)
 
     def test_days_since_a_clients_price(self):
         """1 and 0 are numbers here, and not yes and no."""

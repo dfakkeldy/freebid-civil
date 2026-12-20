@@ -231,6 +231,16 @@ class Version:
         self.input = self._input(self.withheld.keys())
         self.out = buildup.price(self.input)
 
+    def try_in_use(self, name):
+        """Price the job once with this row in use, though it is withheld or its item is left out.
+
+        The calculator passes over such a row, so a fault in it would be saved and stop a later call."""
+        if name in self.built and name not in self.withheld:
+            return
+        for part in self.rows[name]["parts"]:
+            self.bases.setdefault((name, part["id"]), None)
+        buildup.price(self._input(self.withheld.keys() - {name}, name))
+
     def rate_of(self, name, part):
         """The rates row behind a part's money, or None for a quote or a part that has no money."""
         return self.rates.get(f"{name}/{part['id']}")
@@ -277,8 +287,9 @@ class Version:
 
     # The calculator's input.
 
-    def _input(self, blank):
-        items = {key: self._item("rate/" + key, item, blank) for key, item in self.forms.items()}
+    def _input(self, blank, in_use=None):
+        items = {key: self._item(name, dict(item, included=True) if name == in_use else item, blank)
+                 for key, item in self.forms.items() for name in ["rate/" + key]}
         shared = {row["id"]: self._shared(name, row, blank) for name, row in self.shared.items()}
         fixed = {item["id"]: dict(words=item["description"], amount=None if name in blank else item["buyer_sum"])
                  for name, item in self.sums.items()}

@@ -26,7 +26,6 @@ from zoneinfo import ZoneInfo
 
 from . import inputs as shape
 from .book import Book
-from .buildup import check_parts
 from .codec import canonical, decode, digest, nonblank, require
 from .history import Head, _read, history, save
 from .record import columns, draft_v2, measured_otherwise, validate
@@ -492,9 +491,6 @@ def propose_rate(call):
     touched = call.changed(name)
     if wrong:
         raise Refusal(*min(wrong, key=lambda found: _rank(found[0])))
-    own = [{word: value for word, value in part.items() if word != "paid_use"} for part in parts
-           if part["kind"] in ("waiting", "delivered")]
-    check_parts(own, row.get("shift"), {doc["id"] for doc in call.data["sources"]})
     return touched
 
 
@@ -948,7 +944,13 @@ def _write(call):
     try:
         touched = _agree(call) if "agrees_with" in call.inputs else call.command.run(call)
         validate(job, call.data)
-        warnings = call.data["seal"]["price"]["warnings"] if call.data["seal"] else Version(call.data).warnings()
+        if call.data["seal"]:
+            warnings = call.data["seal"]["price"]["warnings"]
+        else:
+            priced_now = Version(call.data)
+            warnings = priced_now.warnings()
+            if call.name == "propose_rate" and "parts" in call.inputs:
+                priced_now.try_in_use(touched[0])
         call.data["change"] = dict(
             call.mine(), level=call.level, command=call.name, request_id=call.inputs["request_id"],
             request=_request(call), rows=touched, warnings=warnings, **call.given("dropped"))

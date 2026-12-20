@@ -109,7 +109,7 @@ Only the first one found is given. A command's own refusals come next, in the or
 | `nothing_changed` | The replacement is the same as the row |
 
 ## The commands
-An input marked `?` may be left out. All others are required. `null` is a stated blank, allowed only where this file says so. The shared checks above look only at the names of the fields of `waiting` and `delivered`, and not inside those fields or `shift`. The calculator checks the rest at every save, even when the item is held or left out.
+An input marked `?` may be left out. All others are required. `null` is a stated blank, allowed only where this file says so. The shared checks above look only at the names of the fields of `waiting` and `delivered`, and not inside those fields or `shift`. The calculator checks the rest when `propose_rate` saves the row. It reads the row as if it were in use, even when the row is held or its item is left out.
 
 ### `set_conditions`
 Inputs: `scope_revision`, `paid` (true or false), `pricing_date`, `closes_at` (when the tender closes, or `null` if it has no closing), `firm` (the client: the firm whose bid this is), `place`, `sector` (or `null`), `days` (range), `hours_per_day` (one figure), `markup` (range as a fraction, or `null`), `conditions` (a list of `{id, statement}`), `source`. Writes `settings` and `scope_revision`, as the whole set every time. With `base_version` 0 it makes the job. A `null` markup uses the calculator's 10 percent and its `default_markup_used` warning. Refuses: `closing_needs_answer`, when `closes_at` was set and this call makes it later or `null` without the owner's answer. Making it earlier needs no answer. Then `client_price_needs_answer`, as in `add_quote`, when a new `firm` or `pricing_date` would end a client's price.
