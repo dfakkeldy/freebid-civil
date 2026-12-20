@@ -510,7 +510,7 @@ class BackfillAndHaul(unittest.TestCase):
         haul = {}
         for word, rest in steps:
             for name in ("pipe zone", "structures", "new surface layers", "unfilled", "buried things",
-                         "old pavement surface", "left in place inside those", "no dig hauls for yet"):
+                         "old pavement surface", "left in place inside those", "no dig hauls for yet", "`granular`"):
                 if name in rest:
                     haul[name] = -1 if word == "less" else 1
         return signs, haul
@@ -520,25 +520,36 @@ class BackfillAndHaul(unittest.TestCase):
         signs, haul = self.terms()
         self.assertEqual(set(haul), {"pipe zone", "structures", "new surface layers", "unfilled",
                                      "buried things", "old pavement surface", "left in place inside those",
-                                     "no dig hauls for yet"})
+                                     "no dig hauls for yet", "`granular`"})
         self.assertIn("Take each space off once. A thing inside the pipe zone, a layer or a structure goes with it. "
-                      "Space that a new surface layer shares with the pipe zone goes with the layer.", flat(ZONE))
+                      "All `granular` placed in the hole beside or round a structure, such as drainage stone, "
+                      "comes off too. Space that a new surface layer shares with the pipe zone goes with the layer.", flat(ZONE))
         self.assertIn("any other solid thing in the zone over 0.05 m3, new or left in place − any part of a new "
                       "surface layer that reaches into the zone.", flat(ZONE))
-        for hole, zone, layers, base, new, stays, inside, out, old, left in (
-                (60, 15, 10, 0, 0, 0, 0, 0, 3, 0), (40, 8, 0, 2, 5, 1, 0, 4, 0, 0),
-                (90, 12, 6, 1, 3, 2, 0, 7, 2, 10), (20, 0, 0, 0, 0, 0, 0, 6, 0, 0),
-                (50, 15, 0, 0, 0, 0, 4, 0, 0, 0), (70, 12, 6, 2, 3, 2, 5, 7, 2, 9)):
+        for hole, zone, layers, base, new, stays, inside, out, old, left, stone in (
+                (60, 15, 10, 0, 0, 0, 0, 0, 3, 0, 0), (40, 8, 0, 2, 5, 1, 0, 4, 0, 0, 7),
+                (90, 12, 6, 1, 3, 2, 0, 7, 2, 10, 4), (20, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0),
+                (50, 15, 0, 0, 0, 0, 4, 0, 0, 0, 0), (70, 12, 6, 2, 3, 2, 5, 7, 2, 9, 1)):
             put_back = (signs["hole"] * hole + signs["pipe zone"] * zone
                         + signs["new surface layers"] * layers
                         + signs["bedding or base layers"] * base
                         + signs["every other solid thing"] * (new + stays)
-                        + signs["any space the documents leave unfilled"] * left)
+                        + signs["any space the documents leave unfilled"] * left - stone)
             worked = (haul["pipe zone"] * zone + haul["structures"] * (new + base)
                       + haul["new surface layers"] * layers + haul["unfilled"] * left
                       + haul["left in place inside those"] * inside
-                      + haul["buried things"] * out + haul["old pavement surface"] * old)
+                      + haul["buried things"] * out + haul["old pavement surface"] * old
+                      + haul["`granular`"] * stone)
             self.assertEqual(hole - stays - inside - out - old - put_back, worked)
+
+    def test_stone_round_a_structure_takes_the_room_of_soil(self):
+        chamber, bed, hole, stone, a, b, c, d, back, e, f, g, haul = find(
+            self, r"a chamber of " + NUM + r" m3 stands on a bed of " + NUM + r" m3, in a hole of " + NUM + r" m3, with " + NUM +
+            r" m3 of drainage stone round it\. The backfill is " + NUM + r" − " + NUM + r" − " + NUM + r" − " + NUM + r" = " +
+            NUM + r" m3\. The haul in bank is " + NUM + r" \+ " + NUM + r" \+ " + NUM + r" = " + NUM + r" m3", HAUL)
+        self.assertEqual((a, b, c, d, e, f, g), (hole, chamber, bed, stone, chamber, bed, stone))
+        self.assertEqual(D(hole) - D(chamber) - D(bed) - D(stone), D(back))
+        self.assertEqual(D(hole) - D(back), D(haul))  # What isn't put back leaves.
 
     def test_a_group_nets_before_hauling(self):
         steps = numbered(HAUL, "- **Net before you haul or import.**")
@@ -1038,7 +1049,8 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertEqual(four(volume), dug)
         self.assertEqual(four(volume * (1 + D(str(PARAMS["swell"])))), loose)
         self.assertIn("The hole for a post footing deeper than its longer side or its diameter is the footing's own "
-                      "outline, with no working room or bedding, and no forms below the ground (rule 5).", HOW["excavation_structure"])
+                      "outline, with no working room or bedding, and no forms below the ground, except "
+                      "where a form, tube or fill goes round it (rule 5).", HOW["excavation_structure"])
 
     def test_the_surface_is_counted_once_worked_line(self):
         wide, pit, over, strip, lost, long, adds = find(
@@ -1497,7 +1509,18 @@ class SettledChoices(unittest.TestCase):
         "It has no working room, default bedding or support, and no forms below the ground. Rule 4 does not apply to it.",
         "so nothing is filled back, and all of the footing in the hole is hauled, with any layer drawn under it, even when "
         "they are not over 0.05 m3.",
-        "A form, tube or fill drawn round it below the ground makes it an ordinary pit.",
+        "A form, tube or fill round it below the ground makes it an ordinary pit, whether the documents draw it or only "
+        "name it.",
+        "It is named by one label, note, schedule row or clause about that footing or that kind of footing.",
+        "A clause on formwork in general, or for all concrete or all footings, names none.",
+        "Where nothing says how far down it goes, it goes to the underside.",
+        "Where it stops part way down, the pit stops there too, with no bedding at that level, and the walls and support go by "
+        "the pit's own depth.",
+        "Below it, the footing stands in a hole of its own outline, as above, with no forms.",
+        "The pit and that hole are one dig: all of the footing in it, with any layer drawn under it, comes off the fill "
+        "and is hauled, even when it is not over 0.05 m3.",
+        "If the documents also say that the same part of the footing is cast against the ground, it is, and that is a finding "
+        "for a person.",
         "Below it, the width is the mean of the hole's widths on that side at the drawn top and at the dig's level, so that "
         "no ground outside a sloped hole is counted.",
         "The longer arm keeps the square at a corner; if they are equal, the one on the earlier line or with the first name.",
@@ -1929,6 +1952,71 @@ class SevenMoreChoices(unittest.TestCase):
         self.assertTrue(D(near) < D(least) <= D(far))
         self.assertGreater(D(depth), D(PARAMS["support_depth_m"]))
         self.assertEqual(4 * D(side), D(support))
+
+
+class TwoChoicesOnWidthAndForms(unittest.TestCase):
+    """Each deciding sentence stands whole, and its sum is worked again."""
+
+    def test_drawn_sides_at_a_printed_clearance(self):
+        text = flat(TEXT)
+        for words in (
+                "A printed clearance goes into that sum, and the minimum width still applies unless the documents give one.",
+                "The minimum width is for trenches: a pit has none.",
+                "With no width and no clearance printed, two sides drawn on a view that has a scale give W, read or scaled "
+                "from it (kind 4 or 5), even under the minimum.",
+                "For the two sides of a trench, **Width** says when the drawing gives W."):
+            with self.subTest(words=words):
+                self.assertEqual(text.count(words), 1)
+        pipe, side, a, b, total, width, still = find(
+            self, r"OD " + NUM + r" m and a printed clearance of " + NUM + r" m a side give " + NUM + r" \+ 2 × " + NUM +
+            r" = " + NUM + r" m, under the minimum, so W = " + NUM + r" m\. Two trench sides drawn at a printed clearance only "
+            r"show that clearance: they give no width of their own, and W is still " + NUM + r" m", SIZES)
+        self.assertEqual((a, b), (pipe, side))
+        self.assertEqual(D(pipe) + 2 * D(side), D(total))
+        self.assertLess(D(total), D(PARAMS["min_width_m"]))
+        self.assertEqual((D(width), still), (D(PARAMS["min_width_m"]), width))
+
+    def test_a_form_that_is_only_named(self):
+        side, again, deep, bed, a, room, dig, hole, b, c, forms, d, e, f, plain = find(
+            self, r"a gate post footing is " + NUM + r" × " + NUM + r" m and " + NUM + r" m deep, with its top at the ground and "
+            + NUM + r" m of gravel drawn under it\. Its label says it is cast in a plywood box, and no box is drawn\. The "
+            r"documents ask for upright walls\. It is an ordinary pit: \(" + NUM + r" \+ 2 × " + NUM + r"\)² × " + NUM + r" = " + NUM + r" m3, with 4 × " + NUM + r" × " +
+            NUM + r" = " + NUM + r" m2 of forms\. With no form drawn or named, the hole is " + NUM + r" × " + NUM + r" × " + NUM
+            + r" = " + NUM + r" m3, with no forms", OVERLAPS)
+        self.assertEqual({side}, {again, a, b, d, e})
+        self.assertEqual((c, D(room), f), (deep, D(PARAMS["side_clearance_m"]), dig))
+        self.assertGreater(D(deep), D(side))  # It has the shape of a post footing.
+        self.assertEqual(D(deep) + D(bed), D(dig))
+        self.assertLessEqual(D(dig), D(PARAMS["support_depth_m"]))  # The upright walls it asks for need no support.
+        self.assertEqual(four((D(side) + 2 * D(room)) ** 2 * D(dig)), hole)
+        self.assertEqual(four(4 * D(side) * D(deep)), forms)
+        self.assertEqual(four(D(side) ** 2 * D(dig)), plain)
+
+    def test_a_form_that_stops_part_way_down(self):
+        side, again, deep, top, bottom, over, dig, a1, am, a2, pit, b, c, low, hole, total, e, f, forms, g, h, i, footing, fill, gone, \
+            swell, loose = find(
+            self, r"a rail post footing is " + NUM + r" × " + NUM + r" m and " + NUM + r" m deep, with its top at the ground\. A "
+            r"note puts a form round the top " + NUM + r" m, and nothing is said about walls\. The pit is " + NUM + r" m square "
+            r"at the bottom and " + NUM + r" m square at the top, " + NUM + r" ÷ 6 × \(" + NUM + r" \+ 4 × " + NUM + r" \+ " +
+            NUM + r"\) = " + NUM + r" m3\. The hole below it is " + NUM + r" × " + NUM + r" × " + NUM + r" = " + NUM +
+            r" m3\. The dig is " + NUM + r" m3, with 4 × " + NUM + r" × " + NUM + r" = " + NUM + r" m2 of forms\. The "
+            r"footing is " + NUM + r" × " + NUM + r" × " + NUM + r" = " + NUM + r" m3, so the fill is " + NUM + r" m3 and the "
+            r"haul is " + NUM + r" × " + NUM + r" = " + NUM + r" m3 loose", OVERLAPS)
+        self.assertEqual((g, h, i, gone, D(swell)), (side, side, deep, footing, 1 + D(str(PARAMS["swell"]))))
+        self.assertEqual(D(side) ** 2 * D(deep), D(footing))
+        self.assertEqual(D(total) - D(footing), D(fill))
+        self.assertEqual(four(D(footing) * D(swell)), loose)
+        self.assertEqual({side}, {again, b, c, e})
+        self.assertEqual({top}, {dig, f})
+        self.assertGreater(D(deep), D(side))  # It has the shape of a post footing.
+        self.assertEqual(D(side) + 2 * D(PARAMS["side_clearance_m"]), D(bottom))  # No bedding: the pit stops with the form.
+        self.assertEqual(D(bottom) + 2 * D(top) * D(PARAMS["slope_h_per_v"]), D(over))  # Silent walls slope.
+        self.assertEqual((D(bottom) ** 2, ((D(bottom) + D(over)) / 2) ** 2, D(over) ** 2), (D(a1), D(am), D(a2)))
+        self.assertEqual(four(D(top) / 6 * (D(a1) + 4 * D(am) + D(a2))), pit)
+        self.assertEqual(D(deep) - D(top), D(low))
+        self.assertEqual(four(D(side) ** 2 * D(low)), hole)
+        self.assertEqual(D(pit) + D(hole), D(total))
+        self.assertEqual(four(4 * D(side) * D(top)), forms)
 
 
 class BarsInHoles(unittest.TestCase):

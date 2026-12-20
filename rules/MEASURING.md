@@ -363,9 +363,14 @@ figure of kinds 1 to 5. A printed bedding changes the bedding and nothing else.
 
 - **Width.** A printed trench or pit width is W, in place of both the minimum
   width and OD + 2 × side clearance. A printed clearance goes into that sum,
-  and the minimum width still applies unless the documents give one. Worked
-  line (made up): OD 0.40 m and a printed clearance of 0.05 m a side give
-  0.40 + 2 × 0.05 = 0.50 m, under the minimum, so W = 0.60 m.
+  and the minimum width still applies unless the documents give one. The
+  minimum width is for trenches: a pit has none. Worked line (made up): OD 0.40
+  m and a printed clearance of 0.05 m a side give 0.40 + 2 × 0.05 = 0.50 m,
+  under the minimum, so W = 0.60 m. Two trench sides drawn at a printed
+  clearance only show that clearance: they give no width of their own, and W is
+  still 0.60 m. With no width and no clearance printed, two sides drawn on a
+  view that has a scale give W, read or scaled from it (kind 4 or 5), even
+  under the minimum.
 - **Working room** is measured from the face the documents name. If they name
   none, measure it from the pipe's outside or the base outline (rule 5).
 - **Under a pipe or a structure.** Where a section or detail labels or hatches
@@ -377,8 +382,9 @@ figure of kinds 1 to 5. A printed bedding changes the bedding and nothing else.
 - **Over a pipe.** If native soil or other fill is shown straight on the pipe,
   the cover is 0. If nothing is shown, the default applies.
 - **A limit for the dig.** A side or bottom of the dig that the documents draw
-  or print is used in place of rules 1 to 5 for that side or bottom. A limit
-  given only for payment follows **Payment limits**.
+  or print is used in place of rules 1 to 5 for that side or bottom. For the
+  two sides of a trench, **Width** says when the drawing gives W. A limit given
+  only for payment follows **Payment limits**.
 
 **Payment limits.** Some documents, or a standard they name, give dig sizes
 only for payment: how much of a dig the buyer pays for, not the room the work
@@ -514,13 +520,14 @@ all the way up, with sloped walls too.
   under a structure − every other solid thing over 0.05 m3 in the hole when it
   is filled, new or left in place − any space the documents leave unfilled. It
   is never below zero. Take each space off once. A thing inside the pipe zone,
-  a layer or a structure goes with it. Space that a new surface layer shares
-  with the pipe zone goes with the layer. For a plain trench with no new
-  surface layers this is excavation − pipe zone. If a new layer is required and
-  its thickness is not given, the backfill and the haul are unresolved. A
-  surface that has to be put back over the hole and that nothing names (rule
-  13.5) is such a layer. FreeBid choice: native soil cannot be where something
-  else is.
+  a layer or a structure goes with it. All `granular` placed in the hole beside
+  or round a structure, such as drainage stone, comes off too. Space that a new
+  surface layer shares with the pipe zone goes with the layer. For a plain
+  trench with no new surface layers this is excavation − pipe zone. If a new
+  layer is required and its thickness is not given, the backfill and the haul
+  are unresolved. A surface that has to be put back over the hole and that
+  nothing names (rule 13.5) is such a layer. FreeBid choice: native soil cannot
+  be where something else is.
 - **Fill drawn above or below the level of a long pit** (rule 2). Behind a wall
   the fill may be drawn higher than that level, and in front of it lower. Take
   each side of the wall alone: a width × the length × the height between the
@@ -917,7 +924,18 @@ all the way up, with sloped walls too.
     they are not over 0.05 m3. Where its top is below the ground, the hole goes
     on up at the same size and is filled above it.
   - A layer drawn under the footing makes the hole that much deeper. A form,
-    tube or fill drawn round it below the ground makes it an ordinary pit.
+    tube or fill round it below the ground makes it an ordinary pit, whether
+    the documents draw it or only name it. It is named by one label, note,
+    schedule row or clause about that footing or that kind of footing. A clause
+    on formwork in general, or for all concrete or all footings, names none.
+    Where nothing says how far down it goes, it goes to the underside. Where it
+    stops part way down, the pit stops there too, with no bedding at that
+    level, and the walls and support go by the pit's own depth. Below it, the
+    footing stands in a hole of its own outline, as above, with no forms. The
+    pit and that hole are one dig: all of the footing in it, with any layer
+    drawn under it, comes off the fill and is hauled, even when it is not over
+    0.05 m3. If the documents also say that the same part of the footing is
+    cast against the ground, it is, and that is a finding for a person.
   - Everything else is as for a pit: `excavation_structure`, the level it
     starts from, the cutback round it, and ground shared with another dig.
 
@@ -925,7 +943,19 @@ all the way up, with sloped walls too.
   1.40 m deep, with their tops at the ground. The holes are 8 × π × 0.25² ×
   1.40 = 2.1991 m3, and so is the concrete. The haul is 2.1991 × 1.25 = 2.7489
   m3 loose. FreeBid choice: such a hole is drilled, or dug to size, in one
-  pass.
+  pass. Worked line (made up): a gate post footing is 0.50 × 0.50 m and 0.80 m
+  deep, with its top at the ground and 0.10 m of gravel drawn under it. Its
+  label says it is cast in a plywood box, and no box is drawn. The documents
+  ask for upright walls. It is an ordinary pit: (0.50 + 2 × 0.30)² × 0.90 =
+  1.0890 m3, with 4 × 0.50 × 0.80 = 1.6000 m2 of forms. With no form drawn or
+  named, the hole is 0.50 × 0.50 × 0.90 = 0.2250 m3, with no forms. Worked line
+  (made up): a rail post footing is 0.40 × 0.40 m and 1.20 m deep, with its top
+  at the ground. A note puts a form round the top 0.50 m, and nothing is said
+  about walls. The pit is 1.00 m square at the bottom and 2.00 m square at the
+  top, 0.50 ÷ 6 × (1.00 + 4 × 2.25 + 4.00) = 1.1667 m3. The hole below it is
+  0.40 × 0.40 × 0.70 = 0.1120 m3. The dig is 1.2787 m3, with 4 × 0.40 × 0.50 =
+  0.8000 m2 of forms. The footing is 0.40 × 0.40 × 1.20 = 0.1920 m3, so the
+  fill is 1.0867 m3 and the haul is 0.1920 × 1.25 = 0.2400 m3 loose.
 - **A layer laid flat in the ground** with no structure on it, such as a riprap
   apron, a loose paver or a walk, is not a structure and has no pit. Its dig is
   the layer's own outline × the depth to the underside of it and of any bed
@@ -1013,6 +1043,8 @@ all the way up, with sloped walls too.
   - the new things the dig was made for: the pipe zone with its pipe,
     structures over 0.05 m3 each, the layers under any structure, even a
     smaller one, and new surface layers (rule 3);
+  - plus all `granular` placed beside or round a structure, such as drainage
+    stone (rule 3);
   - plus any new solid thing over 0.05 m3 in the ground this dig keeps (rule 5)
     that no dig hauls for yet, such as a pipe past the end of its trench;
   - plus any space the documents leave unfilled;
@@ -1026,9 +1058,12 @@ all the way up, with sloped walls too.
 
   Count only the part of each that is inside the hole, and each space once, as
   rule 3 does for the backfill. For a plain unpaved trench this is just the
-  pipe zone: haul in bank = Z × W × L. FreeBid choice: the soil that must leave
-  is the soil whose room something else now takes, and old pavement is already
-  taken away in its own item.
+  pipe zone: haul in bank = Z × W × L. Worked line (made up): a chamber of
+  6.0000 m3 stands on a bed of 1.0000 m3, in a hole of 20.0000 m3, with 4.0000
+  m3 of drainage stone round it. The backfill is 20.0000 − 6.0000 − 1.0000 −
+  4.0000 = 9.0000 m3. The haul in bank is 6.0000 + 1.0000 + 4.0000 = 11.0000
+  m3. FreeBid choice: the soil that must leave is the soil whose room something
+  else now takes, and old pavement is already taken away in its own item.
 - **Net before you haul or import.** A dig's figure below zero means it is
   short of soil.
   1. Put the digs in groups, bulk digs included. Digs are in one group if they
