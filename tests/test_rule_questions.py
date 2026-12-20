@@ -415,6 +415,22 @@ class SharedGround(unittest.TestCase):
         for one, two in ((fill1, fill2), (less1, more2)):  # what is dug is put back or hauled
             self.assertEqual(D(dug1) + D(dug2), D(one) + D(two) + 2 * D(haul))
 
+    def test_a_bulk_dig_too_narrow_for_the_trench(self):
+        run, w, d, wide, deep, top, hole, kept, left, zone, fill = map(D, find(
+            self, r"a run " + NUM + r" m long, W " + NUM + r" m, D " + NUM + r" m from the existing ground, sides 1 to "
+            r"1, lies under a walk whose own dig is " + NUM + r" m wide and " + NUM + r" m deep\. From the bottom of "
+            r"the walk's dig the top width would be [^=]+ = " + NUM + r" m, over [\d.]+ m, so the trench is worked "
+            r"from the existing ground: [^=]+ = " + NUM + r" m3\. The walk's dig keeps [^=]+ = " + NUM + r" m3 of it, "
+            r"and the trench is [^=]+ = " + NUM + r" m3\. With a pipe zone of " + NUM + r" m3 the trench's fill is "
+            r"[^=]+ = " + NUM + r" m3: the walk is not in the trench's ground", flat(TEXT)))
+        self.assertEqual(top, w + 2 * (d - deep))
+        self.assertGreater(top, wide)  # so it does not fit in the walk's dig
+        one = dig(od_mm="300", invert_depth_m=d - D(PARAMS["bedding_below_m"]), length_m=run)
+        self.assertEqual((D(one["width_m"]), D(one["excavation_m3"]), D(one["haul_bank_m3"])), (w, hole, zone))
+        # The walk's dig lies wholly inside the sloped hole, and no soil is lost or counted twice.
+        self.assertEqual((kept, left), (wide * deep * run, hole - kept))
+        self.assertEqual(kept + left, fill + zone + kept)
+
     def test_split_height_worked_line(self):
         shape = find(self, r"Shared volume = (h ÷ 6 × \([^)]+\))\.", OVERLAPS)
         w, d, run, apart, near, far, ground = map(D, find(
@@ -857,7 +873,7 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertIn("Never scale it, even from a view drawn to scale.", flat(PARTS))
 
     def test_bars_use_the_cover(self):
-        order = find(self, r"The edge distance is the first of these: ([^.]+)\.", PARTS).split("; ")
+        order = find(self, r"At any other end the edge distance is the first of these: ([^.]+)\.", PARTS).split("; ")
         self.assertEqual(order, ["a printed distance to the first bar",
                                  "the printed concrete cover at that edge", "half the spacing"])
         length, spacing, cover, face, total, wrong = find(
@@ -944,6 +960,139 @@ class CountsAndConcrete(unittest.TestCase):
                 area = round(float(across) ** 2 * 3.14159265 / 4 / 100) * 100
                 self.assertEqual(D(area) * density / 10 ** 6, D(mass))
 
+    def test_long_pit_worked_line(self):
+        long, wide, bottom, *levels, total, ground, depth = find(
+            self, r"a wall's pit is " + NUM + r" × " + NUM + r" m at the bottom, at " + NUM + r", with sides 1 to 1\. "
+            r"The nearest levels to its corners are " + NUM + r" and " + NUM + r" in front and " + NUM + r" and " + NUM
+            + r" behind, so the ground is " + NUM + r" ÷ 4 = " + NUM + r" and D is " + NUM + r" m\.", TEXT)
+        self.assertEqual(sum(map(D, levels)), D(total))
+        self.assertEqual(D(total) / 4, D(ground))
+        self.assertEqual(D(ground) - D(bottom), D(depth))
+        long, wide, depth = D(long), D(wide), D(depth)
+        areas = [(long + n * depth) * (wide + n * depth) for n in (0, 1, 2)]
+        shown = find(self, r"The pit is 2\.00 ÷ 6 × \(53\.56 \+ 4 × 22\.6 × 4\.6 \+ 24\.6 × 6\.6\) = " + NUM + " m3", TEXT)
+        self.assertEqual(four(depth / 6 * (areas[0] + 4 * areas[1] + areas[2])), shown)
+
+    def test_fill_above_a_long_pit_worked_line(self):
+        wide, long, level, one, two, a, b, high, shown = find(
+            self, r"the hole reaches " + NUM + r" m behind a wall " + NUM + r" m long at level " + NUM + r", and the fill "
+            r"there is drawn up to " + NUM + r" at one end and " + NUM + r" at the other: " + NUM + r" × " + NUM + r" × "
+            + NUM + r" = " + NUM + r" m3 is added", TEXT)
+        self.assertEqual((a, b), (wide, long))
+        self.assertEqual((D(one) + D(two)) / 2 - D(level), D(high))
+        self.assertEqual(four(D(wide) * D(long) * D(high)), shown)
+
+    def test_fill_above_a_pit_that_turns_a_corner(self):
+        one, two, wide, high, total = find(
+            self, r"with outside faces " + NUM + r" m and " + NUM + r" m long, the hole reaching " + NUM + r" m past them "
+            r"and the fill drawn " + NUM + r" m above the dig's level, that side adds [^=]+= " + NUM + " m3", TEXT)
+        # The outside square, wide x wide, is left at the dig's level.
+        self.assertEqual(four(D(wide) * (D(one) + D(two)) * D(high)), total)
+
+    def test_fill_below_the_level_of_a_sloped_pit(self):
+        low, narrow, wide, level, a, b, long, high, total = find(
+            self, r"the fill is drawn down to " + NUM + r", where the sloped hole is " + NUM + r" m wide, and it is " + NUM
+            + r" m wide at " + NUM + r": \(" + NUM + r" \+ " + NUM + r"\) ÷ 2 × " + NUM + r" × " + NUM + r" = " + NUM
+            + " m3 comes off", TEXT)
+        low, narrow, wide, level, long, high = map(D, (low, narrow, wide, level, long, high))
+        self.assertEqual((D(a), D(b), high), (narrow, wide, level - low))
+        self.assertEqual(wide - narrow, high * D(str(PARAMS["slope_h_per_v"])))
+        # The space really left empty, by thin level slices of the sloped hole.
+        slices = 1000
+        empty = sum((narrow + (wide - narrow) * (2 * k + 1) / (2 * slices)) * high / slices for k in range(slices)) * long
+        self.assertEqual(four(empty), total)
+        self.assertGreater(wide * long * high, empty)
+
+    def test_patch_over_a_trench_worked_line(self):
+        wide, long, asphalt, base, area, stone, off = find(
+            self, r"a trench " + NUM + r" m wide with upright sides runs " + NUM + r" m under a lane, and the job's new "
+            r"pavement is " + NUM + r" m of asphalt on " + NUM + r" m of base\. The patch is [^=]+= " + NUM
+            + r" m2, its base is [^=]+= " + NUM + r" m3, and [^=]+= " + NUM + " m3 comes off the backfill", TEXT)
+        wide, long, asphalt, base = map(D, (wide, long, asphalt, base))
+        cutback = D(str(PARAMS["cutback_m"]))
+        self.assertEqual(four((wide + 2 * cutback) * long), area)
+        self.assertEqual(four(wide * long * base), stone)
+        self.assertEqual(four(wide * long * (asphalt + base)), off)
+
+    def test_layer_laid_flat_worked_line(self):
+        long, wide, deep, shown = find(
+            self, r"an apron " + NUM + r" × " + NUM + r" m, its underside " + NUM + r" m down, is [^=]+= " + NUM + " m3", TEXT)
+        self.assertEqual(four(D(long) * D(wide) * D(deep)), shown)
+        self.assertIn("The dig for a layer laid flat in the ground, such as a riprap apron, a loose paver or a walk, is here (rule 5).",
+                      HOW["excavation_bulk"])
+
+    def test_holes_for_posts_worked_line(self):
+        count, across, deep, dug, loose = find(
+            self, NUM + r" sign posts stand in round footings " + NUM + r" m across and " + NUM + r" m deep, with their tops at "
+            r"the ground\. The holes are [^=]+= " + NUM + r" m3, and so is the concrete\. The haul is [^=]+= " + NUM
+            + " m3 loose", TEXT)
+        volume = D(count) * trench_area(D(across)) * D(deep)
+        self.assertGreater(D(deep), D(across))
+        self.assertEqual(four(volume), dug)
+        self.assertEqual(four(volume * (1 + D(str(PARAMS["swell"])))), loose)
+        self.assertIn("The hole for a post footing deeper than its longer side or its diameter is the footing's own "
+                      "outline, with no working room or bedding, and no forms below the ground (rule 5).", HOW["excavation_structure"])
+
+    def test_the_surface_is_counted_once_worked_line(self):
+        wide, pit, over, strip, lost, long, adds = find(
+            self, r"a trench with upright walls, " + NUM + r" m wide, ends at an upright pit " + NUM + r" m square, all under "
+            r"asphalt\. The patch over the pit is [^=]+= " + NUM + r" m2\. The strip is " + NUM + r" m wide and starts at the side "
+            r"of the pit, so its first " + NUM + r" m is in the pit's patch already\. A trench " + NUM + r" m long adds [^=]+= "
+            + NUM + " m2", TEXT)
+        wide, pit, long = map(D, (wide, pit, long))
+        cut = D(str(PARAMS["cutback_m"]))
+        self.assertEqual((wide + 2 * cut, cut), (D(strip), D(lost)))
+        self.assertEqual(four((pit + 2 * cut) ** 2), over)
+        # The ground covered, counted on a 50 mm grid: the pit's patch centred on 0, the strip from the pit's side.
+        step, half = D("0.05"), (pit / 2 + cut)
+        cells = set()
+        for x0, x1, y in ((-half, half, half), (pit / 2, pit / 2 + long, wide / 2 + cut)):
+            cells |= {(a, b) for a in range(int(x0 / step), int(x1 / step)) for b in range(int(-y / step), int(y / step))}
+        self.assertEqual(four(len(cells) * step * step), four(D(over) + D(adds)))
+
+    def test_a_bar_round_an_outline_worked_line(self):
+        bars, a, b, cover, lap, ring, laps, total = find(
+            self, NUM + r" bars run round a slab " + NUM + r" × " + NUM + r" m with " + NUM + r" m cover and a lap of " + NUM
+            + r" m\. L = [^=]+= " + NUM + r" m, and ceil\([^)]+\) = " + NUM + r" laps, so the bars are [^=]+= " + NUM + " m", TEXT)
+        bars, a, b, cover, lap, ring = map(D, (bars, a, b, cover, lap, ring))
+        self.assertEqual(2 * (a + b) - 8 * cover, ring)
+        # The fewest 12 m bars that close the ring, each lapped on to the next.
+        need = next(n for n in range(1, 99) if n * (12 - lap) >= ring)
+        self.assertEqual(need, int(laps))
+        self.assertEqual(bars * (ring + need * lap), D(total))
+
+    def test_closed_ties_worked_line(self):
+        ties, a, b, cover, total = find(
+            self, NUM + r" ties in a column " + NUM + r" × " + NUM + r" m with " + NUM + r" m cover are [^=]+= " + NUM + " m", TEXT)
+        self.assertEqual(int(ties) * 2 * (D(a) + D(b) - 4 * D(cover)), D(total))
+
+    def test_environmental_and_turned_up_edges(self):
+        for words in ("use the log nearest to the dig on plan, and compare levels where it gives them, else depths below the existing ground.",
+                      "Every line with such a dig has its own row, unless another line names dewatering or environmental "
+                      "controls, but a hole for a post (rule 5) never brings one in."):
+            self.assertIn(words, HOW["environmental"])
+        self.assertIn("An edge turned up counts only where a drawing shows it turned up; words alone add nothing, and the sum "
+                      "names them.", HOW["geotextile"])
+
+    def test_a_coat_below_grade_worked_line(self):
+        around, high, down, coat = find(
+            self, r"walls " + NUM + r" m round and " + NUM + r" m high stand on a base slab, with a roof slab over them flush with "
+            r"their outside\. The base slab's top is " + NUM + r" m below grade, and the roof's top is at grade\. The coat is "
+            r"[^=]+= " + NUM + " m2", TEXT)
+        self.assertGreater(D(down), D(high))
+        self.assertEqual(four(D(around) * D(down)), coat)
+        self.assertIn("On a wall, rule 13.5 says how far up and down.", HOW["coating_concrete"])
+
+    def test_silent_needs_no_detail_and_no_words(self):
+        steps = numbered(WALLS, "  1. ")
+        self.assertIn("No detail draws the dig's sides, and the words say nothing", steps[2])
+        self.assertIn("draws them upright, with or without words, so it is step 1", flat(WALLS))
+
+    def test_a_patch_goes_with_its_dig(self):
+        self.assertIn("and cutting out and putting back the pavement over its dig.", flat(LINES))
+        self.assertIn("names the patch over another line's dig only where its words or its clause name the patch, the "
+                      "trench, or the road that is cut.", flat(LINES))
+
     def test_slab_runs_across_the_wall(self):
         steps = numbered(PARTS, "- **Concrete that meets concrete**")
         self.assertEqual([place(self, steps, words) for words in (
@@ -960,7 +1109,13 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertEqual(code, "concrete_slab")
         self.assertIn("runs across the full thickness of every new wall it meets, unless a joint is drawn and labelled there.",
                       HOW["concrete_slab"])
-        self.assertIn("gives way to every new slab it meets", HOW["concrete_wall"])
+        self.assertIn("gives way to the new slabs it meets", HOW["concrete_wall"])
+        self.assertIn("with one exception: a slab on the ground, such as a walk, an apron or a ground floor, stops at the near "
+                      "face of a wall that carries on both above and below it, and that wall keeps the space. At any other slab, "
+                      "a wall below stops", steps[1])
+        self.assertIn("A slab on the ground stops at the face of a wall that carries on above and below it.", HOW["concrete_slab"])
+        self.assertIn("But a wall that carries on above and below a slab on the ground keeps its space, and that slab stops at its "
+                      "face.", HOW["concrete_wall"])
 
     def test_repair_worked_line(self):
         steps = numbered(PARTS, "- **What counts as a repair.**")
@@ -1057,8 +1212,9 @@ class FormulasInTheCodeLists(unittest.TestCase):
             "Bars: (run length + laps) x nominal mass per metre (CSA G30.18).",
             "A run with no drawn lap that is longer than 12 m gets n = ceil((L - 12) / (12 - lap)) laps, lap as in "
             "the general notes or else 40 bar diameters.",
-            "Mesh: net area covered x mass per m2 of the mesh style, laps as drawn and none added where none are "
-            "drawn.",
+            "A bar that closes on itself gets ceil(L / (12 - lap)) laps, and a closed tie, stirrup or hoop none (rule 13.5).",
+            "Mesh: area of the slab or face it is drawn in, with no edge cover off, less openings over 1 m2, x mass per m2 "
+            "of the mesh style, laps as drawn and none added where none are drawn.",
         ],
         "anchors_dowels": [
             "Where given by spacing, count each face as rows x columns, never area / spacing squared: per direction"
@@ -1234,6 +1390,33 @@ class SettledChoices(unittest.TestCase):
         "There is no smallest size or length.", "couplings and caps belong to `pipe`",
         "the bar stops at each edge of it, less the cover, and each solid stretch is its own bar",
         "The area beside the dig is not added.", "Never use a density from anywhere else.",
+        "each cut has two ends, and each end left in the ground that nothing new is joined to is 1 cap.",
+        "a pin or stake driven into soil or asphalt.", "a grating or grate of any size with its frame,",
+        "The scheduled or printed length, even for a bar that meets an opening.",
+        "the longer runs through and the shorter stops at its face, for upright bars and for the bars that tie the walls to a "
+        "base.", "The end that stops has no cover of its own: bars along the wall run to the face there, and for the count the "
+        "edge distance is a printed distance to the first bar, or else half the spacing. At any other end", "wall, abutment, wing wall, upstand and curb are `concrete_wall`",
+        "These steps are also for any other new cast-in-place concrete whose name is not in the list of codes.",
+        "is measured to its drawn edge, scaled if no size is printed (kind 5).",
+        "A missing dimension is never a reason to leave it out.",
+        "The dig goes out at least that far, and soil drawn over it inside the dig, up to the underside of any imported topsoil, is "
+        "`fill`.", "If no view of it gives a scale, its work is unresolved.",
+        "But nothing comes off a face for a pipe, duct, fitting or bar that meets it or goes through it, unless that one thing "
+        "covers over 1 m2 of the face.",
+        "the coat runs to that limit, over the edge of any slab or roof flush with the wall's face.",
+        "Ground cut away past the bulk dig's own surface so that a wall, beam or other member fits is a pit with its own row, "
+        "`excavation_structure`, even where the words call it trimming.",
+        "Where a section draws soil straight against the member, the member's faces are the sides of that pit: no working room "
+        "there, and no forms. Trimming a floor or a slope to its drawn surface has no row.",
+        "Where two new cast-in-place members meet, neither has forms on the part that touches, unless the documents show or ask "
+        "for an upright joint there with no board in it.",
+        "Then that part is formed once, on the line that comes first on the form.",
+        "An edge beside a gap left open, or filled only with sealant, needs forms, however narrow the gap.",
+        "has no lap, and no hook unless its size is printed.",
+        "With no size at all it goes with that thing, whose sum names it. With any size it is `removal_concrete`.",
+        "The same goes for such a layer on a piece measured by weight.",
+        "With no limit it is the wall's own height. Either way it stops at the top of the footing or base slab under the wall, "
+        "unless the words name that as well.",
         # Choices that a blind try at breaking the rules got past the checks above
         "but leave open which wall, or whether support is needed",
         "or a slope allowed in its place)", "The word \"support\" with no kind counts as a supported kind.",
@@ -1284,22 +1467,65 @@ class SettledChoices(unittest.TestCase):
         "a pipe past the end of its trench;",
         "Count only the part of each that is inside the hole, and each space once, as rule 3 does for the backfill.",
         "the haul is all the ground dug (rule 5), less the old pavement surface",
-        "FreeBid choice: the wedge left where sloped walls and pavement cuts overlap is counted twice, which errs on "
-        "the safe side. The same",
+        "FreeBid choice: the wedge of earth left where sloped walls overlap is counted twice, which errs on the safe "
+        "side. The same",
+        "Patches, and areas of grass or topsoil put back, never overlap. Draw the outline of each patch or top on the "
+        "plan, at pits, branches and crossings too, and measure the ground they cover together.",
+        "At a bend its area is its width × the length along the centre line, with nothing added for the corner.",
         "Only the 2 percent test between two measurements uses the recorded 4-decimal figures (rule 9).",
-        "Measure t down from the level the dig starts from. A layer above that level, or in the cutback beyond the "
-        "hole, takes nothing off.",
+        "Measure t down from the level the dig starts from.",
         "rounded **up** to a whole load", "Loose volume = bank × (1 + swell).",
         "The dig that keeps the shared ground also has the backfill in it.",
         "all the backfill becomes imported fill",
         "On the standard list it moves from `backfill` to `imported_fill`.",
         "Inside it, where the bulk dig's bottom is at or below",
         "or for a run the drawn side slope where the spot is on the slope.",
+        "Where only some of the soil cannot go back, such as one layer, none of the soil of a dig that meets it goes back. "
+        "Topsoil is not such a layer: rule 3 covers it. A dig meets the layer unless the first of these that there is shows "
+        "none of it between the level the dig starts from and its bottom: a section of that dig; the borehole or test pit log "
+        "nearest to it on plan. Compare levels where the log gives them, and depths below the existing ground where it does not.",
+        "unless it is only dug and filled back: nothing goes into it, nothing but soil comes out of it, and that soil can go "
+        "back.",
+        "and is deeper than its longer side or its diameter, is cast straight against the ground.",
+        "It has no working room, default bedding or support, and no forms below the ground. Rule 4 does not apply to it.",
+        "so nothing is filled back, and all of the footing in the hole is hauled, with any layer drawn under it, even when "
+        "they are not over 0.05 m3.",
+        "A form, tube or fill drawn round it below the ground makes it an ordinary pit.",
+        "Below it, the width is the mean of the hole's widths on that side at the drawn top and at the dig's level, so that "
+        "no ground outside a sloped hole is counted.",
+        "The longer arm keeps the square at a corner; if they are equal, the one on the earlier line or with the first name.",
+        "Where the bottom of a pit is over 5 m long and not round,",
+        "and where a pipe runs out of a bank to an open end, at the ground.",
+        "A detail that draws the layer ending in line with the base, or a set way past it, has drawn its size: the rest of the "
+        "bottom is filled back.",
+        "take nothing off the other for it. Only the dig with no size is unresolved. Name it in the other's sum.",
+        "that is where the pipe goes into the piece, not the far end of it.",
+        "But an old post footing of the shape in **Holes for posts**, below, comes out in its own outline: no ground round it is "
+        "dug, so it has no digging row, and its space is filled. Rule 7 takes its space off the haul, even one not over 0.05 m3.",
+        "The edges of cast-in-place concrete laid this way, such as a walk, still need forms (rule 13.5), because the neat "
+        "outline only leaves a little digging out of the sum.",
+        "Where two pieces join, the cut between them is upright. Every other side stands or slopes by rule 4. The whole pit is "
+        "one piece there, so one crossing anywhere makes all those sides vertical. The depth test takes each piece's own D, and "
+        "support is counted along its sides that are not cuts.",
+        "Where they are on two lines, the shared area stays with the dig that the order in **Other digs that overlap**, below, "
+        "puts first: a new pit before a new trench.",
+        "the depth to the underside of it and of any bed drawn under it,",
         # Walls
+        "Only the things in that list count: not a fence, sign, tree, curb or walk, nor a pipe, duct or cable left in the "
+        "ground out of use.",
+        "A thing that lies across the bottom of the dig on plan does not count for that pit, or for the straight stretch of "
+        "run it lies across",
         "A wall or support drawn only as an option, or as one choice beside a slope, belongs to step 2, even if a "
         "detail draws it.",
         "\"As required to meet the safety regulations\" does: \"as required\" wins.",
         # Lines, codes and counts
+        "is supporting work of the thing the dig is for, even where another line names the digging.",
+        "less openings over 1 m2, and no edge cover comes off.",
+        "joint filler, sealant, saw cuts, curing and tack coat have no row. The sum of that slab, wall or paving names them.",
+        "A hole broken or cored in an existing structure only to bring in a pipe, duct or cable, and made good round it, is "
+        "one `open` row instead.",
+        "Support, pavement or any other part that is needed only if a depth not given turns out large enough has no row. The "
+        "sum of the digging names it.",
         "For two printed levels, any difference is a finding: the 2 percent is only for sizes.",
         "the code that comes **first** in the list wins", "the code that comes first in the list keeps the space.",
         "If two lines fit at the same step, the earlier by position takes the work.",
@@ -1320,7 +1546,7 @@ class SettledChoices(unittest.TestCase):
         "The sum says `support required` for step 1's support.",
         "Support by any of the steps above, other than required sheet piling, is `trench_support`",
         "The tool refuses such a run, so work its digging by the formulas.",
-        "or support that rule 4's depth test decides)", "Where they leave the need or the kind open, rule 4 decides;",
+        "Where they leave the need or the kind open, rule 4 decides;",
         "or open water), the walls are `vertical`.",
     )
 
@@ -1329,6 +1555,184 @@ class SettledChoices(unittest.TestCase):
         for words in self.CHOICES:
             with self.subTest(words=words):
                 self.assertEqual(text.count(words), 1)
+
+
+NAMES = {part["code"]: part["words"] for part in json.loads((ROOT / "rules/lump_sum_parts.json").read_text(encoding="utf-8"))["parts"]}
+
+
+class WhatTheRehearsalsSettled(unittest.TestCase):
+    """Every deciding sentence added after the made-up jobs, whole, so that none can be turned round or cut short unseen.
+
+    The sums in their worked lines are worked again in the tests above.
+    """
+
+    RULES = (
+        "**A long pit.** Where the bottom of a pit is over 5 m long and not round, such as under a wall or a "
+        "building, one level at its centre would miss the slope of the ground.",
+        "Work it like this instead, with the tag `ground: corner levels`:",
+        "Cut the bottom into rectangles, only where its underside steps and where it turns a corner.",
+        "The ground level of each piece is the mean of the levels at its four bottom corners.",
+        "A corner takes the first of these: a surface file, read there; the nearest existing spot level printed on "
+        "the sheet, by straight line, the higher if two are equally near; then sources 6, 4, 7 and 8.",
+        "A1, Am and A2 (rule 5) follow from that. Ground that two sloped pieces share at an inside corner is dug once.",
+        "**Drawn, with no printed size.** A layer or part drawn past another one, such as gravel carried out past "
+        "the back of a wall, is measured to its drawn edge, scaled if no size is printed (kind 5).",
+        "**Cover that is cut down to fit.** In three places the cover stops lower, so the run is not refused: inside "
+        "a bulk dig (rule 2), at the level the trench starts from; under new surface layers, at the underside of the "
+        "layers over the pipe's centre line; and where a pipe runs out of a bank to an open end, at the ground.",
+        "The new pavement, its base and imported topsoil come off the backfill, each by the volume of it that lies "
+        "inside the hole.",
+        "That holds even where a clause says to fill the hole to the ground beside it: the clause says what the fill "
+        "is, and the layer drawn there is still laid.",
+        "**Fill drawn above or below the level of a long pit** (rule 2).",
+        "Behind a wall the fill may be drawn higher than that level, and in front of it lower.",
+        "Take each side of the wall alone: a width × the length × the height between the drawn top of the fill and "
+        "the dig's level.",
+        "The drawn top is the mean of its levels at the two ends.",
+        "Above the level, the width is that of the hole on that side at the dig's level.",
+        "Any layer or drainage stone drawn there comes off the width.",
+        "A side above the level adds to the backfill, and a side below it takes off.",
+        "Rule 7 takes the same amounts off the haul, or adds them.",
+        "The drawn top of the fill is the underside of any new surface layer drawn there, such as imported topsoil "
+        "or the gravel of a walk.",
+        "That layer is then not taken off a second time.",
+        "The length is the length of the wall's own face on that side.",
+        "Work each piece of the pit alone.",
+        "The square outside a corner and the ground past the ends of the wall are left at the dig's level.",
+        "Ground that two pieces share, as on the inside of a corner, is counted once.",
+        "Leave out space that lies inside another hole, below the level that hole is dug from: its own fill has it "
+        "already.",
+        "A detail made for that dig which draws its sides upright gives `vertical`, and one which draws them sloped "
+        "gives `sloped`.",
+        "A note that leaves the method to the contractor does not undo what that detail draws.",
+        "Look at every section and detail of the dig before using step 3.",
+        "A trench detail whose sides go straight up past the pipe draws them upright, with or without words, so it "
+        "is step 1.",
+        "For step 1 the sum names the detail or the clause, such as `walls vertical, drawn in 2/C-5`.",
+        "Pavement is cut only where a dig's own top outline, before the cutback, lies at least partly on it. Try the "
+        "top outline of every dig, the small holes for new and old posts too, against each edge of pavement that "
+        "stays, and split a run where that changes. A dig that only touches the pavement's edge, or comes near it, "
+        "has no patch.",
+        "Inside the bulk dig's plan outline, a pit or trench that fits there (below) starts at the bottom of the bulk "
+        "dig at that spot.",
+        "Split a run where it crosses the edge of the bulk dig, and where the test for a run, next, changes. A pit is "
+        "one piece. It starts at the bottom of the bulk dig only if the whole pit, sloped sides included, then lies "
+        "inside that bottom. A piece of a run starts there only if its whole top width, worked from there, lies "
+        "inside the bulk dig's plan outline. Any other pit or piece that reaches into the bulk dig is worked from the "
+        "existing ground, and the bulk dig keeps the ground they share (rule 5).",
+        "A layer above that level, in the cutback beyond the hole, or in ground that a bulk dig keeps (rule 5), takes "
+        "nothing off.",
+        "It is a bulk dig like any other in rules 2, 5 and 7, and inside another bulk dig it starts at the bottom of "
+        "that one. A patch over a dig, and topsoil or grass put back over one, are not such layers: rule 3 covers "
+        "them. Nothing lies under the layer but what is drawn.",
+        "the new things the dig was made for: the pipe zone with its pipe, structures over 0.05 m3 each, the layers "
+        "under any structure, even a smaller one, and new surface layers (rule 3);",
+        "**What a patch is made of.** Use the layers the documents give for the patch or for the road it is in.",
+        "If they give none, the job's own new pavement is the general figure (rule 2A): its asphalt or concrete over "
+        "the whole patch, and its base layers only inside the hole.",
+        "The part of them in the hole comes off the backfill (rule 3).",
+        "If the job has no new pavement either, the thickness is not given.",
+        "**The surface is counted once.** Patches, and areas of grass or topsoil put back, never overlap.",
+        "A strip along a run ends where its trench length ends.",
+        "Where the size or depth of one dig is not given, take nothing off the other for it.",
+        "At a flared end section or another end piece, that is where the pipe goes into the piece, not the far end "
+        "of it.",
+        "**Holes for posts.** A concrete footing that only holds a fence, rail, gate, bollard, sign or pole, and is "
+        "deeper than its longer side or its diameter, is cast straight against the ground.",
+        "Its hole is the footing's own outline, with the sides straight up, down to its underside.",
+        "Only the footing goes in the hole, so nothing is filled back, and all of the footing in the hole is "
+        "hauled, with any layer drawn under it, even when they are not over 0.05 m3.",
+        "Where its top is below the ground, the hole goes on up at the same size and is filled above it.",
+        "A layer drawn under the footing makes the hole that much deeper.",
+        "Everything else is as for a pit:",
+        "`excavation_structure`, the level it starts from, the cutback round it, and ground shared with another dig.",
+        "**A layer laid flat in the ground** with no structure on it, such as a riprap apron, a loose paver or a "
+        "walk, is not a structure and has no pit.",
+        "Its dig is the layer's own outline × the depth to the underside of it and of any bed drawn under it, with "
+        "the sides straight up and no working room, and is `excavation_bulk`.",
+        "Leave out digs with no size given too.",
+        "A dig with no size makes the haul of its own line unresolved, unless it is only dug and filled back: "
+        "nothing goes into it, nothing but soil comes out of it, and that soil can go back.",
+        "**Supporting work** is work that is there only so a thing can be built or taken out: its digging, support, "
+        "bedding, fill, haul, forming, reinforcing and fixings, and cutting out and putting back the pavement over "
+        "its dig.",
+        "A line for paving, for gravel or for removing pavement names the patch over another line's dig only where "
+        "its words or its clause name the patch, the trench, or the road that is cut.",
+        "Otherwise the patch, with its `removal_pavement`, `granular` and paving, is supporting work of the thing "
+        "the dig is for, even where another line names the digging.",
+        "An accessory is joined to one thing, and only holds, covers, closes, connects or works that one thing, or "
+        "only marks, protects or decorates it and has no use apart from it: a manhole's base, barrels, frame and "
+        "cover; a valve's box or actuator; a sign's post; a platform's safety chain; a pin or stake driven into soil "
+        "or asphalt.",
+        "**Small work that goes with a slab, wall or paving**: joint filler, sealant, saw cuts, curing and tack coat "
+        "have no row.",
+        "At any other slab, a wall below stops at the slab's underside and a wall above starts at its top, whether "
+        "or not the wall carries on past the slab.",
+        "Where two walls meet at a corner, the longer runs through and the shorter stops at its face, for upright "
+        "bars and for the bars that tie the walls to a base.",
+        "If they are equal, the one with the first name runs through, or with no names the upper one on the plan.",
+        "**Length of a bar.** The scheduled or printed length, even for a bar that meets an opening.",
+        "**A bar that runs right round an outline** and closes on itself, such as the edge bars of a slab, with no "
+        "length, lap or hook drawn.",
+        "L is the outline of the concrete moved in by the cover, the same for every bar of the set.",
+        "It takes ceil(L ÷ (12 − lap)) laps.",
+        "**A closed tie, stirrup or hoop** has no lap, and no hook unless its size is printed.",
+        "Its length is the outline of the concrete moved in by the cover.",
+        "Where an old pipe that runs on both ways is cut and the documents ask for caps but give no number, each cut "
+        "has two ends, and each end left in the ground that nothing new is joined to is 1 cap.",
+        "**Welded wire mesh**: kg = its area × the mass per m2 of the mesh, worked from its wire sizes and spacing, "
+        "or from the maker's table where no wire size is given.",
+        "Its area is that of the slab or face it is drawn in, less openings over 1 m2, and no edge cover comes off.",
+        "a rail, handrail or guardrail with its posts, a grating or grate of any size with its frame, a ladder, "
+        "stair, ramp, walkway or platform;",
+        "*How far on a wall.* Where the words coat a wall up or down to a limit, such as \"below grade\", the coat "
+        "runs to that limit, over the edge of any slab or roof flush with the wall's face.",
+        "A concrete footing or base that only holds one thing taken out follows the rule for a holding block, above.",
+        "part of it is not drawn, a level or size it needs is not given, or it depends on another part that is "
+        "unresolved (for example fill or surplus haul that needs an excavation depth that is not given).",
+    )
+    CODES = (
+        ("removal_concrete",
+         "nor a hole broken or cored only to bring in a pipe, duct or cable (open)"),
+        ("environmental",
+         "For that last test, use the log nearest to the dig on plan, and "
+         "compare levels where it gives them, else depths below the existing ground."),
+        ("removal_pavement",
+         "Ground under two patches is counted once (rule 5)."),
+        ("granular",
+         "Includes the pipe zone less its pipe (rule 3) and the layer under a structure, default or drawn, over the "
+         "whole bottom of the dig unless its own size is drawn or printed (rule 5)."),
+        ("geotextile",
+         "Laps are not counted; they belong in the order waste."),
+        ("concrete_wall",
+         "A wall runs from the top of its footing to its top, and gives way to the new slabs it meets: below, it "
+         "stops at the slab's underside; above, it starts at the slab's top."),
+        ("formwork",
+         "The edges of cast-in-place concrete laid flat in the ground, such as a walk, are formed (rule 5)."),
+        ("formwork",
+         "Nothing comes off a face for a pipe, duct, fitting or bar that covers 1 m2 of it or less."),
+        ("steel",
+         "Steel and aluminium other than bearing piles: members, plates, rails, gratings and grates, ladders, "
+         "stairs, platforms"),
+        ("paving_asphalt",
+         "Patches take the cutback of rule 5, and the same area as the removal."),
+        ("paving_asphalt",
+         "Ground under two patches is counted once."),
+        ("topsoil_seeding",
+         "Plan area restored, ground under two digs counted once: to the limit drawn or printed, else the top of the "
+         "dig, less pavement put back and anything else over 1 m2 standing at the surface (MEASURING.md rule 13.5)."),
+    )
+
+    def test_each_rule_stands_whole(self):
+        text = flat(TEXT)
+        for words in self.RULES:
+            with self.subTest(words=words[:60]):
+                self.assertEqual(text.count(words), 1)
+
+    def test_each_code_says_the_same(self):
+        for code, words in self.CODES:
+            with self.subTest(code=code, words=words[:60]):
+                self.assertIn(words, HOW[code] + " " + NAMES[code])
 
 
 class NineMoreChoices(unittest.TestCase):

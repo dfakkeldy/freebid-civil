@@ -316,7 +316,8 @@ class SpotLevels(unittest.TestCase):
             "Never skip it because a level further along the run is nearer, and never interpolate.",
             "The two sides are never compared with each other.",
             "pick one the same way and use it as printed.",
-            "Never average levels, and never carry a slope past the last level printed.",
+            "Never average levels, and never carry a slope past the last level printed. Only a long pit (below) "
+            "has its own way.",
             "For a pit, the spot is its centre: its station, and every straight-line distance, are "
             "taken from there. The 5 m limit is always measured from the run's centre line.",
             "In sources 3 to 5, a pit where runs meet belongs to the run with the largest pipe. If "
