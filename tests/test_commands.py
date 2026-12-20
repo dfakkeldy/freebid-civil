@@ -143,6 +143,113 @@ class Desk(unittest.TestCase):
         return self.ok(agent, "save_answer", **dict(dict(ASKED, rows=list(names), asked_version=self.version()), **more))
 
 
+WAIT = dict(id="wait", kind="waiting", paid_use="yes", events=["2", "3", "4"], minutes_each="45", terms_ref="plans",
+            terms=dict(free_minutes="15", charge="started_block", block_minutes="15", rate_per_hour="120"))
+STONE = dict(id="stone", kind="delivered", paid_use="yes", stone_per_t="12", selection_per_t="0", loading_per_t="3",
+             transport_per_t_km="0.5", distance_km="10", source_ref="plans", distance_ref="plans",
+             grades=[dict(id="g1", needed_t="52.5", loss_rate=["0.02", "0.03", "0.05"], premium_per_t="1",
+                          premium_includes=[])])
+
+
+def blanked(value):
+    """Every copy of a value with one thing inside it blank, in each way that the calculator takes as a blank."""
+    for blank in (None, "", "   "):
+        for key in value if isinstance(value, dict) else range(len(value)):
+            if key in ("id", "kind", "paid_use"):
+                continue
+            copy = deepcopy(value)
+            copy[key] = blank
+            yield copy
+    for key in value if isinstance(value, dict) else range(len(value)):
+        if isinstance(value[key], (dict, list)):
+            for inner in blanked(value[key]):
+                copy = deepcopy(value)
+                copy[key] = inner
+                yield copy
+
+
+class Questions(Desk):
+    """Whatever is blank, refused or withdrawn, the price answers, and the owner is asked in plain words."""
+    CODE = r"\bNone\b|[a-z]_[a-z]|[{}\[\]]|program_fault"
+
+    def asked(self):
+        found = {row["row"]: row["question"] for row in self.price()["to_ask"]}
+        for question in found.values():
+            self.assertNotRegex(question, self.CODE)
+        return found
+
+    def test_any_blank_in_a_waiting_or_delivered_part(self):
+        tried = 0
+        for number, part in enumerate([*blanked(WAIT), *blanked(STONE)]):
+            self.job = f"blank-{number}"
+            self.start(("add_quantity", form("1", "Haul stone", "1", "ls", True)))
+            reply = self.call("estimator", "propose_rate", item="1", why="By the load.", source=PLANS, days="job",
+                              no_shared_cost="There is none.", parts=[part])
+            if reply["ok"]:
+                tried += 1
+                with self.subTest(part=part):
+                    self.assertIn("not given", self.asked()["rate/1"])
+            else:
+                self.assertNotEqual(reply["reason"], "program_fault")
+        self.assertGreater(tried, 60)
+
+    def test_whole_parts_are_said_in_full(self):
+        self.start(("add_quantity", form("1", "Haul stone", "1", "ls", True)),
+                   ("propose_rate", dict(item="1", why="By the load.", source=PLANS, days="job",
+                                         no_shared_cost="There is none.", parts=[WAIT, STONE])))
+        question = self.asked()["rate/1"]
+        for words in ("2 / 3 / 4 visits of 45 minutes each", "Free minutes: 15.", "Price an hour: $120",
+                      "each started block of 15 minutes", "stone $12, sorting $0, loading $3",
+                      "hauling each kilometre $0.5", "Distance: 10 km", "52.5 tonnes needed, 2% / 3% / 5% lost"):
+            self.assertIn(words, question)
+        self.assertNotIn("not given", question)
+
+    def test_form_and_quote_gone_blank(self):
+        pipe = dict(PIPE, parts=[dict(PIPE["parts"][1], money=dict(quote="signs"))], no_shared_cost="There is none.")
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")), ("add_quote", dict(SIGNS, unit="m")),
+                   ("propose_rate", pipe), ("add_quantity", form("2", "Lay pipe", None, None, replace=True)),
+                   ("add_quote", dict(SIGNS, unit="m", status="left_out", range=None, given_on=None, valid_until=None,
+                                      replace=True)))
+        question = self.asked()["rate/2"]
+        for words in ("no quantity of work", "a price not given", "given on not given"):
+            self.assertIn(words, question)
+        self.ok("estimator", "add_quantity", **form("2", "Lay pipe", None, "m", replace=True))
+        self.assertIn("an unknown number of m of work", self.asked()["rate/2"])
+        self.ok("estimator", "add_quantity", **form("2", "Lay pipe", None, "m", replace=True, included=False))
+        self.assertIn("an unknown number of m on the form, left out", self.asked()["item/2"])
+
+    def test_notes_reach_a_left_out_buyers_sum(self):
+        out = dict(kind="buyer_sum", item="B1", words="Signs", amount="500", included=False, source=PLANS)
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")), ("add_quantity", out),
+                   ("add_fact", dict(FACT, id="n2", statement="Second word", owner_note=["B1"])),
+                   ("add_fact", dict(FACT, id="n1", statement="First word", owner_note=["B1", "2"])))
+        question = self.asked()["item/B1"]
+        self.assertTrue(question.endswith("State: not seen by Robin. Before anyone asked, Robin said: First word "
+                                          "Before anyone asked, Robin said: Second word"), question)
+
+    def test_book_rate_says_that_payroll_is_in_it(self):
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")), ("propose_rate", PIPE))
+        self.assertIn("no payroll burden added, as the book's cost already holds it", self.asked()["rate/2"])
+
+    def test_tonnes_that_differ_are_decimal(self):
+        self.start(("add_quantity", form("1", "Place stone", "50", "t")),
+                   ("propose_rate", dict(item="1", why="By the load.", source=PLANS, parts=[STONE],
+                                         production_per_hour="10", no_shared_cost="There is none.")))
+        for name in ("conditions", "rate/1"):
+            self.yes(name)
+        self.assertIn("Item 1 needs 52.5 / 52.5 / 52.5 tonnes delivered, and the form pays for 50",
+                      self.price()["seal_question"])
+
+    def test_clean_up_leaves_links_and_folders(self):
+        heads = self.root / "heads"
+        (heads / ".pending-folder").mkdir()
+        (self.root / "kept").write_text("kept", "utf-8")
+        (heads / ".pending-link").symlink_to(self.root / "kept")
+        (heads / ".pending-old").write_text("cut off", "utf-8")
+        self.start()
+        self.assertEqual(sorted(path.name for path in heads.glob(".pending-*")), [".pending-folder", ".pending-link"])
+
+
 class WorkedJob(Desk):
     """The contract's job from empty to sealed, with its table of dollars."""
 

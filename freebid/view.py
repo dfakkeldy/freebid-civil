@@ -11,7 +11,7 @@ from . import buildup, wording
 from .codec import digest
 from .record import basis
 from .resources import _same_unit, cents, money, number
-from .wording import decimal_text, figure, percent
+from .wording import amount, decimal_text, figure, percent
 
 LUMP_SUM = ("ls", "l.s.", "lump", "lump sum", "sum")
 OPEN = ("proposed", "agreed")
@@ -475,7 +475,7 @@ class Version:
             if warning.get("row") == name or quoted:
                 words.append("Warning: " + wording.warning(warning) + ".")
         words.append(f"State: {state}.")
-        if kind == "rate" or name in self.sums:
+        if kind == "rate" or item and is_sum(item):
             words += [f"Before anyone asked, {owner['owner_name']} said: {fact['statement']}"
                       for fact in self.notes() if key in fact["owner_note"]]
         return " ".join(words)
@@ -495,22 +495,22 @@ class Version:
 
     def _ask_quantity(self, row, item):
         note = f" Why it differs: {row['difference_note']}" if "difference_note" in row else ""
-        return [f"We measured {figure(row['quantity'])} {row['unit']}. The form says {figure(item['quantity'])} "
-                f"{figure(item['unit'])}. Sheet {row['sheet']}. Sum: {row['sum']}.{note} {self._where(row)}"]
+        return [f"We measured {amount(row['quantity'], row['unit'])}. The form says "
+                f"{amount(item['quantity'], item['unit'])}. Sheet {row['sheet']}. Sum: {row['sum']}.{note} {self._where(row)}"]
 
     def _ask_match(self, row, _):
         return [f"The same work as the standard item {row['scope']}. {row['why']} {self._where(row)}"]
 
     def _ask_item(self, row, item):
         what = f"The buyer's sum of ${item['buyer_sum']}" if is_sum(item) else \
-            f"{figure(item['quantity'])} {figure(item['unit'])} on the form"
+            f"{amount(item['quantity'], item['unit'])} on the form"
         return [what + (", in the price." if item["included"] else ", left out of the price."), self._where(row)]
 
     def _ask_rate(self, row, item):
         quantity, unit = work(item)
-        words = [f"{figure(quantity)} {figure(unit)} of work."]
+        words = [f"{amount(quantity, unit)} of work."]
         if "production_per_hour" in row:
-            words.append(f"{figure(row['production_per_hour'])} {unit} an hour.")
+            words.append(f"{amount(row['production_per_hour'], unit)} an hour.")
         return words + self._ask_parts("rate/" + row["id"], row)
 
     def _ask_shared(self, row, _):
@@ -539,9 +539,9 @@ class Version:
                     f"{', '.join(part['of'])}.{reasons}")
         rate, quote = self.rate_of(name, part), self.quotes.get(part["money"].get("quote"))
         unit = self.part_unit(name, part)
-        amount = f"${figure((rate or quote)['range'])} per {unit}"
+        cost = wording.price((rate or quote)["range"], unit)
         if quote:
-            origin = (f"from {quote['from']} {quote['name']}, quote/{quote['id']}, given on {quote['given_on']}. "
+            origin = (f"from {quote['from']} {quote['name']}, quote/{quote['id']}, given on {figure(quote['given_on'])}. "
                       + self._where(quote))
         elif "asked" in rate:
             origin = f"from the book, {rate['name']}, dated {rate['date']}: {rate['source_text']}."
@@ -551,9 +551,9 @@ class Version:
         payroll = wording.burden(part.get("burden_rate", "0"))
         if rate and "asked" in rate:
             payroll += ", as the book's cost already holds it"
-        counted = {"hourly": lambda: f"{figure(part['count'])} at {amount}, {payroll}",
-                   "material": lambda: f"{amount}, {wording.waste(part['waste_rate'])}",
-                   "unit_cost": lambda: f"{figure(part['quantity'])} {unit} at {amount}, counted as {part['sum']}"}
+        counted = {"hourly": lambda: f"{figure(part['count'])} at {cost}, {payroll}",
+                   "material": lambda: f"{cost}, {wording.waste(part['waste_rate'])}",
+                   "unit_cost": lambda: f"{amount(part['quantity'], unit)} at {cost}, counted as {part['sum']}"}
         return f"{counted[kind]()}, {origin}{reasons}"
 
     def _where(self, row):

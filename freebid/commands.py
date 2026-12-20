@@ -738,8 +738,8 @@ def _asked(call, asked):
         else:
             raise Refusal("not_asked", f"{name} was not a question in version {given['asked_version']}.")
     if "closes_at" in given:
-        questions.append(f"Closing time: {figure(asked['settings']['closes_at'])}, changed to "
-                         f"{figure(given['closes_at'])}.")
+        questions.append(f"Closing time: {asked['settings']['closes_at'] or 'none'}, changed to "
+                         f"{given['closes_at'] or 'none'}.")
     for key in given.get("quotes", []):
         quote = seen.quotes.get(key)
         if not quote or quote["from"] != "client" or seen.problems[key] is not None:
