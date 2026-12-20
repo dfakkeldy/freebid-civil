@@ -228,3 +228,31 @@ run lists it in `missing_by_run` and the job fails. If every run has it,
 `omitted_open` shows each run's words, so a reviewer can see what was settled.
 If no run has it, `omitted_absent` lists it. Other omitted items are simply
 dropped. `omitted` keeps every reason as given.
+
+## Compare a sealed price with the posted result
+
+`freebid.reality` checks a price that was sealed before a tender closed against
+the result posted afterwards. It is a set of plain functions with no command
+line yet. The caller reads the pages, keeps the files and passes in the clock.
+
+- `check_card` refuses a card made after closing, for a client's job, or with an
+  addendum, a run's log or the forecast setting missing.
+  `check_receipt` checks that an outside service dated the card's fingerprint.
+- `look` turns one reading of the tender's page into a result, or says why there
+  is none. It refuses to run before closing.
+- `score` gives the miss: likely price over posted amount, both before tax,
+  minus one. `supersede` scores a later look and keeps the earlier score.
+- `middle` and `status` count one set at a time. Two sets never share a number.
+
+It can't prove everything it reports:
+
+- A receipt shows that a fingerprint existed by a certain time. It doesn't show
+  that the price was worked out well, or without help from the result.
+- A clean leak check is the caller's word. This module never opens a run's log.
+- When a page doesn't say whether tax is included, the basis is inferred or
+  marked `not_stated`, or `unclear` for a federal award that isn't in whole
+  dollars. The miss under the other reading is given too.
+- The module can't see the sealed file. It notices a change only if the caller
+  passes the file's fingerprints, read afresh.
+- Only one kind of results page has a reader so far. A tender anywhere else gets
+  `no_reader`, not a guess.
