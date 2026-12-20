@@ -240,8 +240,8 @@ class Trenches(unittest.TestCase):
         self.assertEqual((whole, less, fill, D(whole) - D(less)), (hole, pipe, hole, D(dug)))
 
     def test_trench_length_worked_line(self):
-        ends = re.findall(r"- at a structure ([^,]+),(?: with no new pit,)? half (its outside size|the "
-                          r"pit's length) along the run;", flat(OVERLAPS))
+        ends = re.findall(r"- at a structure ([^,]+), half (its outside size|the pit's length) along the run[;.]",
+                          flat(OVERLAPS))
         self.assertEqual(ends, [("this job sets in a pit", "the pit's length"),
                                 ("already there", "its outside size")])
         run, pit, old, a, b, two, c, also, result = find(
@@ -250,6 +250,13 @@ class Trenches(unittest.TestCase):
             + r" − " + NUM + r" ÷ (\d) − " + NUM + r" ÷ (\d) = " + NUM + r" m", OVERLAPS)
         self.assertEqual((a, b, c, two, also), (run, pit, old, "2", "2"))
         self.assertEqual(D(run) - D(pit) / 2 - D(old) / 2, D(result))
+        run, old, pit, a, b, two, result = find(
+            self, r"a run is " + NUM + r" m from its drawn open end to the centre of an old stone fountain, " + NUM +
+            r" m across outside\. This job digs a pit " + NUM + r" m long round the fountain, as deep as the trench\. Trench "
+            r"length = " + NUM + r" − " + NUM + r" ÷ (\d) = " + NUM + r" m", OVERLAPS)
+        self.assertGreater(D(pit), D(old))
+        self.assertEqual((a, b, two), (run, pit, "2"))
+        self.assertEqual(D(run) - D(pit) / 2, D(result))
         self.assertIn("so a drop or riser adds nothing", flat(OVERLAPS))
 
     def test_width_round_several_tubes(self):
@@ -1513,8 +1520,6 @@ class SettledChoices(unittest.TestCase):
         # Walls
         "Only the things in that list count: not a fence, sign, tree, curb or walk, nor a pipe, duct or cable left in the "
         "ground out of use.",
-        "A thing that lies across the bottom of the dig on plan does not count for that pit, or for the straight stretch of "
-        "run it lies across",
         "A wall or support drawn only as an option, or as one choice beside a slope, belongs to step 2, even if a "
         "detail draws it.",
         "\"As required to meet the safety regulations\" does: \"as required\" wins.",
@@ -1541,7 +1546,8 @@ class SettledChoices(unittest.TestCase):
         "the count is the larger of the marked count and the specification's number",
         "A part is **unresolved** when any of its work cannot be measured",
         "If a density is needed and the documents give none, or only a range, the line is unresolved",
-        "the depth test takes the whole depth, and the walls are a safe slope only if every part is.",
+        "the depth test takes the whole depth, and the walls are a safe slope only if every part is, leaving out an upright "
+        "part at the bottom no more than 1.2 m high, which the regulation allows ([s. 166(1)(b)][ns]).",
         "A pile shown carrying on above the concrete is in it for the concrete's own depth there.",
         "The sum says `support required` for step 1's support.",
         "Support by any of the steps above, other than required sheet piling, is `trench_support`",
@@ -1805,6 +1811,105 @@ class NineMoreChoices(unittest.TestCase):
         area = {size: D(str(trench_area(size))) for size in (pipe, meter)}
         filled = sum((area[meter] if D(1) <= step * k < D(2) else area[pipe]) * step for k in range(400))
         self.assertEqual(four(zone - filled), "2.7403")
+
+
+class SevenMoreChoices(unittest.TestCase):
+    """Each deciding sentence stands whole, and its sum is worked again."""
+
+    RULES = (
+        "A view may draw a structure with an inner and an outer line, and print a size that does not say which one it is.",
+        "It is the line that its dimension line or arrow ends on.",
+        "If that does not show it, scale both lines, on any view that has a scale, and take the one that the whole size is "
+        "nearer to.",
+        "If no view has one, take the outer line, and that is a finding for a person.",
+        "The size of the other line then has its own place in the order: worked from a printed wall thickness, or else scaled.",
+        "A cable laid straight in the ground, not in a tube, has neither default.",
+        "Its zone has only the layers that the documents draw or print: one drawn only under the cable stops at its "
+        "underside.",
+        "With none drawn, there is no pipe zone and no bedding, its dig goes to its underside, and the hole is filled round "
+        "it.",
+        "part-width pavement, buried things, shared ground, several tubes or a cable with no tube.",
+        "A surface that has to be put back over the hole and that nothing names (rule 13.5) is such a layer.",
+        "FreeBid choice: both defaults come from a guide for pipe.",
+        "But a part of a side that every choice draws the same way is not a choice: it stands as drawn, and step 2 settles "
+        "only the rest.",
+        "Where the drawn part is upright and at the bottom, the slope and the crossing test start from its top.",
+        "If the rest comes out vertical, the whole side is vertical.",
+        "A thing in the bottom of the dig on plan does not count, because upright walls would meet it too.",
+        "It is in the bottom if it reaches 0.10 m or more inside the bottom outline, whether or not it goes right across.",
+        "For a pit, the thing then does not count at all.",
+        "For a run, it does not count along the stretch where it stays inside the top edge, if it is in the bottom anywhere "
+        "on that stretch.",
+        "A thing that reaches in less than 0.10 m counts as if it were outside.",
+        "But where this job digs a pit there, at least as deep as the trench, and the edge of its bottom is farther out, it "
+        "is the distance from the structure's centre to that edge;",
+        "A material's name belongs to a mark only where the words stand inside its outline, their leader or arrow ends in "
+        "it, or a legend, note or clause ties the name to that mark or that place.",
+        "The same mark then has that name on every sheet, unless a sheet gives it another.",
+        "Words that only stand near an outline name nothing in it.",
+        "A surface with no name is not taken as pavement (rule 5), grass or anything else.",
+        "Where the surface has to be put back and nothing names it (**Symbols**, above), it fits no code yet: it goes in "
+        "`<line key>/open` (13.3), and no surface code has a row for it.",
+        "But if every surface it could be has the same code, use that code.",
+        "That is for a row with nothing else in it.",
+        "Where another dig in the same row needs the part anyway, the row is unresolved: that dig gives the subtotal, and "
+        "the sum names the one whose depth is not given.",
+    )
+
+    def test_each_deciding_sentence_stands_once(self):
+        text = flat(TEXT)
+        for words in self.RULES:
+            with self.subTest(words=words):
+                self.assertEqual(text.count(words), 1)
+
+    def test_a_size_that_names_no_face(self):
+        printed, again, inner, outer, inside, wall, a, b, outside = find(
+            self, r"a box is printed " + NUM + r" × " + NUM + r" m, and its lines scale to " + NUM + r" m and " + NUM +
+            r" m\. So " + NUM + r" m is the inside\. With walls printed " + NUM + r" m thick, the outside is " + NUM +
+            r" \+ 2 × " + NUM + r" = " + NUM + r" m", SIZES)
+        self.assertLess(abs(D(printed) - D(inner)), abs(D(printed) - D(outer)))
+        self.assertLess(D(inner), D(outer))
+        self.assertEqual((again, inside, a, b), (printed, printed, printed, wall))
+        self.assertEqual(D(printed) + 2 * D(wall), D(outside))
+
+    def test_a_pit_drawn_upright_at_the_bottom(self):
+        side, depth, low, slope, part, rest, total = find(
+            self, r"a pit " + NUM + r" m square and " + NUM + r" m deep is drawn upright for the lowest " + NUM +
+            r" m, with a slope of " + NUM + r" or timber bracing above that, and nothing is near it\. It is [^=]+ = " + NUM +
+            r" m3, and above that [^=]+ = " + NUM + r" m3, so " + NUM + r" m3, with no support", WALLS)
+        side, depth, low, slope = map(D, (side, depth, low, slope))
+        height = depth - low
+        # Thin slices, each at its own middle, against the printed sum.
+        n = 2000
+        slices = sum((side + 2 * slope * height * (2 * k + 1) / (2 * n)) ** 2 for k in range(n)) * height / n
+        self.assertEqual(four(side * side * low), part)
+        self.assertLess(abs(slices - D(rest)), D("0.001"))
+        self.assertEqual(D(part) + D(rest), D(total))
+        self.assertGreater(depth, D(PARAMS["support_depth_m"]))
+        self.assertLessEqual(low, D("1.2"))
+        self.assertGreaterEqual(slope, 1)
+
+    def test_a_cable_with_nothing_drawn_round_it(self):
+        across, down, width, length, hole, cable, limit, filled = find(
+            self, r"a cable " + NUM + r" m across, its underside " + NUM + r" m down, lies alone in a trench " + NUM +
+            r" m wide with upright sides, " + NUM + r" m long\. The hole is [^=]+ = " + NUM + r" m3\. The cable is [^=]+ = "
+            + NUM + r" m3, not over " + NUM + r" m3, so all " + NUM + r" m3 is filled back and nothing is hauled", ZONE)
+        self.assertEqual(max(D(PARAMS["min_width_m"]), D(across) + 2 * D(PARAMS["side_clearance_m"])), D(width))
+        self.assertEqual(four(D(width) * D(down) * D(length)), hole)
+        self.assertEqual(four(formula("π × r² × L", r=D(across) / 2, L=D(length))), cable)
+        self.assertEqual(D(limit), LIMIT)
+        self.assertLessEqual(D(cable), LIMIT)
+        self.assertEqual(filled, hole)
+
+    def test_a_thing_in_the_bottom(self):
+        least = find(self, r"It is in the bottom if it reaches " + NUM + r" m or more inside", WALLS)
+        side, depth, far, near, support = find(
+            self, r"a pit " + NUM + r" m square is " + NUM + r" m deep, and a garden shed to stay is beside it\. If the shed reaches "
+            + NUM + r" m inside the bottom, the walls are sloped and there is no support\. If it reaches in " + NUM +
+            r" m, they are vertical, with " + NUM + r" m of support", WALLS)
+        self.assertTrue(D(near) < D(least) <= D(far))
+        self.assertGreater(D(depth), D(PARAMS["support_depth_m"]))
+        self.assertEqual(4 * D(side), D(support))
 
 
 class BarsInHoles(unittest.TestCase):
