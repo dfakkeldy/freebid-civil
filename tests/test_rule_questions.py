@@ -81,13 +81,65 @@ class Sizes(unittest.TestCase):
             "specification, then schedule, then drawing", "the view at the larger scale",
             "first in the drawing list", "the larger figure")]
         self.assertEqual(order, [0, 1, 2, 3])
-        self.assertIn("Nothing in this list moves a figure past a higher kind, not even the "
-                      "documents' own order.", flat(SIZES))
+        rule = flat(SIZES)
+        self.assertIn("Where nothing conflicts, nothing in this list, and no order of precedence, "
+                      "moves a figure past a higher kind.", rule)
+        self.assertIn("the figure used keeps its own kind and its own source.", rule)
+        self.assertNotIn("not even the documents' own order", rule)
+
+    def test_a_conflict_is_asked_even_with_an_order_of_precedence(self):
+        rule = flat(SIZES)
+        self.assertIn("The conflict test below applies only to requirements printed directly "
+                      "(kinds 1 and 3).", rule)
+        self.assertIn("Write both figures, and where each comes from,", rule)
+        self.assertIn("Two figures conflict only when no one size meets both.", rule)
+        self.assertIn("A conflict is a question for the buyer, whether or not the documents print "
+                      "an order of precedence.", rule)
+        self.assertIn("in one line of the run's `open` list, whatever the difference between "
+                      "them.", rule)
+        self.assertIn("Until it is answered, the run measures with a provisional figure.", rule)
+        self.assertIn("even where it is the lower kind.", rule)
+        self.assertIn("Where they print no order, or it does not separate the two, the higher "
+                      "kind is used.", rule)
+
+    def test_reading_together_comes_first(self):
+        rule = flat(SIZES)
+        self.assertIn("What one asks for and another does not mention is asked for, and that is "
+                      "not a difference.", rule)
+        self.assertIn("A general figure gives way like this unless it binds every member:", rule)
+        self.assertIn("a bound and a member's own figure that keeps inside it: the member's own;",
+                      rule)
+        self.assertIn('the stricter, so the larger "at least" or the smaller "at most".', rule)
+
+    def test_a_binding_figure_conflicts_with_a_named_size(self):
+        general, k1, named, k2, used, kept = find(
+            self, r"every wall is " + NUM + r" m thick, with no exception \(kind (\d)\), and a "
+            r"drawing prints " + NUM + r" m for one named wall \(kind (\d)\)\. No one size meets "
+            r"both\. The specification governs, so the run measures that wall at " + NUM +
+            r" m as a provisional figure, still kind (\d), and writes both figures in the `open` "
+            r"list", SIZES)
+        steps = numbered(SIZES, "**The order.**")
+        self.assertEqual(int(k1), place(self, steps, "printed as a general figure") + 1)
+        self.assertEqual(int(k2), place(self, steps, "printed for that member") + 1)
+        self.assertNotEqual(D(general), D(named))
+        self.assertGreater(int(k1), int(k2))
+        self.assertEqual(used, general)
+        self.assertEqual(kept, k1)
+
+    def test_amendments_apply_only_where_the_documents_say(self):
+        rule = flat(SIZES)
+        self.assertIn("its words take the place of the words they change, for the work they name, "
+                      "and of nothing else.", rule)
+        self.assertIn("Where it is not clear that an amendment applies, or to which work, it "
+                      "changes nothing until the buyer says:", rule)
+        self.assertLess(rule.index("First settle which documents apply."),
+                        rule.index("Then use the first of these that gives the size:"))
 
     def test_named_slab_beats_the_general_specification(self):
         general, k1, named, k2, used = find(
-            self, r"slabs are " + NUM + r" m thick \(kind (\d)\), and a drawing prints " + NUM +
-            r" m for one named slab \(kind (\d)\)\. That slab is " + NUM + r" m thick", SIZES)
+            self, r"as a general figure, that slabs are " + NUM + r" m thick \(kind (\d)\), and a "
+            r"drawing prints " + NUM + r" m for one named slab \(kind (\d)\)\. The two do not "
+            r"conflict, and that slab is " + NUM + r" m thick", SIZES)
         steps = numbered(SIZES, "**The order.**")
         kinds = {place(self, steps, "printed as a general figure") + 1: general,
                  place(self, steps, "printed for that member") + 1: named}
@@ -110,6 +162,12 @@ class Sizes(unittest.TestCase):
                        SIZES)
         self.assertIn("They agree at %s percent or less." % percent,
                       flat(section("## 9. Two measurements")))
+        self.assertIn("The 2 percent is for a figure checked against one that is worked from other "
+                      "figures.", flat(SIZES))
+        self.assertIn("are a conflict (above): both are written whatever the difference.",
+                      flat(SIZES))
+        self.assertIn("The figure used stays, as a provisional figure, until a person settles it.",
+                      flat(SIZES))
 
     def test_printed_clearance_and_default_minimum(self):
         od, side, a, b, total, width = find(
@@ -124,7 +182,18 @@ class Sizes(unittest.TestCase):
     def test_ranges(self):
         rule = flat(SIZES)
         self.assertIn("a range: use its smaller end. For a spacing, use the larger end, as a plain spacing.", rule)
-        self.assertIn('"at least" a figure: use that figure;', rule)
+        self.assertIn('"at least" a figure: measure with that figure, or with a larger one that '
+                      "the documents give for the same thing.", rule)
+        self.assertIn('It is still a minimum: where a run states what the documents require, it '
+                      'says "at least" that figure, and never that figure alone.', rule)
+        self.assertIn("as that least grade and not as a named product;", rule)
+        self.assertIn('"at most" a figure: measure with that figure, or with a smaller one that '
+                      "the documents give for the same thing,", rule)
+        self.assertIn("it is still a maximum.", rule)
+        self.assertIn("a compatible minimum and maximum form a range.", rule)
+        self.assertIn("unless an applicable exact figure within it specifies the size.", rule)
+        self.assertIn("A smaller default applies only to a lone maximum.", rule)
+        self.assertNotIn('"at least" a figure: use that figure;', rule)
         self.assertIn("or the default if there is one and it is smaller;", rule)
 
 
