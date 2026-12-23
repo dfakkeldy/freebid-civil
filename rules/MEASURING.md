@@ -264,8 +264,14 @@ things have their own order and keep it: ground levels (rule 2), pipe run
 lengths (rule 5), supplied surfaces (rule 12), and counts, edge distances and
 reinforcing bars (rule 13.5).
 
-**The order.** First drop every sheet or page that a later addendum or revision
-replaces. Then use the first of these that gives the size:
+**The order.** First settle which documents apply. Drop every sheet or page
+that a later addendum or revision replaces. Where the documents say that an
+amendment applies to this job, such as a supplementary section that changes a
+standard one, its words take the place of the words they change, for the work
+they name, and of nothing else. Where it is not clear that an amendment
+applies, or to which work, it changes nothing until the buyer says: that is a
+question for the buyer, in the run's `open` list. Then use the first of these
+that gives the size:
 
 1. printed for that member or that place;
 2. worked only from printed figures, such as a string of dimensions added up,
@@ -302,9 +308,33 @@ lines scale to 1.48 m and 1.79 m. So 1.50 m is the inside. With walls printed
 0.15 m thick, the outside is 1.50 + 2 × 0.15 = 1.80 m. The same holds if 1.50 ×
 1.50 m stands in a label, whichever line its leader ends on.
 
-**Two figures of the same kind.** If the documents print their own order of
-precedence, use it. Where they do not, or it does not separate the two, go down
-this list until one is left:
+**Two figures of the same kind.** Read the documents together first: each adds
+to the others. What one asks for and another does not mention is asked for, and
+that is not a difference. The conflict test below applies only to requirements
+printed directly (kinds 1 and 3). Keep the separate checks for calculated
+dimensions and the rule that printed sizes govern over scaled lines.
+Two figures conflict only when no one size meets both. These are compatible:
+
+- a general figure and a member's own figure: the member's own is used. A
+  general figure gives way like this unless it binds every member: it is a
+  bound ("at least", "at most"), or the documents say in words that it holds
+  for all of them, with no exception;
+- a bound and a member's own figure that keeps inside it: the member's own;
+- two bounds in the same direction: the stricter, so the larger "at least" or
+  the smaller "at most".
+- a compatible minimum and maximum form a range. Use the range rule below
+  unless an applicable exact figure within it specifies the size.
+
+Where no one size meets both, the figures conflict. This holds between kinds
+too: a figure that binds every member conflicts with a named size outside it. A
+conflict is a question for the buyer, whether or not the documents print an
+order of precedence. Write both figures, and where each comes from, in one line
+of the run's `open` list, whatever the difference between them. Until it is
+answered, the run measures with a provisional figure. That is the one the
+documents' own order of precedence gives, as amended for this job, even where
+it is the lower kind. Where they print no order, or it does not separate the
+two, the higher kind is used. Between two of the same kind, go down this list
+until one is left:
 
 1. specification, then schedule, then drawing;
 2. between drawings, the view at the larger scale; a view with no scale, or
@@ -312,18 +342,33 @@ this list until one is left:
 3. the sheet that comes first in the drawing list;
 4. the larger figure.
 
-Nothing in this list moves a figure past a higher kind, not even the documents'
-own order. Worked line (made up): the contract says the specification governs
-over the drawings. The specification says slabs are 0.20 m thick (kind 3), and
-a drawing prints 0.25 m for one named slab (kind 1). That slab is 0.25 m thick.
+An order of precedence chooses a figure. It does not change where the figure
+came from: the figure used keeps its own kind and its own source. Where nothing
+conflicts, nothing in this list, and no order of precedence, moves a figure
+past a higher kind.
+
+Worked line (made up): the contract says the specification governs over the
+drawings. The specification says, as a general figure, that slabs are 0.20 m
+thick (kind 3), and a drawing prints 0.25 m for one named slab (kind 1). The
+two do not conflict, and that slab is 0.25 m thick.
+
+Worked line (made up): the same contract. The specification says every wall is
+0.30 m thick, with no exception (kind 3), and a drawing prints 0.35 m for one
+named wall (kind 1). No one size meets both. The specification governs, so the
+run measures that wall at 0.30 m as a provisional figure, still kind 3, and
+writes both figures in the `open` list.
 
 **A difference is a finding.** Compare the figure used only with printed
 figures that should be the same: kinds 1 and 2 for the same member or place,
 or, where a general figure is used, another general figure. If one differs by
 more than 2 percent (rule 9's test), that is a finding for a person: write both
 in one line of the run's `open` list. For two printed levels, any difference is
-a finding: the 2 percent is only for sizes. The figure used stays. A member's
-own size that differs from the typical one is not a finding.
+a finding: the 2 percent is only for sizes. The figure used stays, as a
+provisional figure, until a person settles it. The 2 percent is for a figure
+checked against one that is worked from other figures. Two figures that the
+documents print for the same thing, and that no one size meets, are a conflict
+(above): both are written whatever the difference. A member's own size that
+differs from the typical one is not a finding.
 
 **A size shown once holds for the whole member.** A member is the length with
 one name or mark, between its drawn ends. A size printed at one place on it
@@ -350,11 +395,18 @@ leave it out. The dig goes out at least that far, and soil drawn over it inside
 the dig, up to the underside of any imported topsoil, is `fill`. If no view of
 it gives a scale, its work is unresolved.
 
-**At least, at most, and ranges.** For any size or spacing:
+**At least, at most, and ranges.** First combine compatible requirements as
+above. A smaller default applies only to a lone maximum. For any size or spacing:
 
-- "at least" a figure: use that figure;
-- "at most" a figure: use that figure, or the default if there is one and it is
-  smaller; rule 13.5 says how to count pieces at a maximum spacing;
+- "at least" a figure: measure with that figure, or with a larger one that the
+  documents give for the same thing. It is still a minimum: where a run states
+  what the documents require, it says "at least" that figure, and never that
+  figure alone. A product named by a least grade or class is recorded the same
+  way, as that least grade and not as a named product;
+- "at most" a figure: measure with that figure, or with a smaller one that the
+  documents give for the same thing, or the default if there is one and it is
+  smaller; it is still a maximum. For counts,
+  rule 13.5 says how to count pieces at a maximum spacing;
 - a range: use its smaller end. For a spacing, use the larger end, as a plain
   spacing. For a wall slope, use rule 4.
 
@@ -430,7 +482,9 @@ digging is (1.40 × 1.00 + (1.40 + 2.50) ÷ 2 × 1.10) × 20 = 70.9000 m3. In a
 lump-sum line it is (0.90 + 4.90) ÷ 2 × 2.00 × 20 = 116.0000 m3.
 
 FreeBid choice: the job's own figures come before ours, and the least work that
-meets the documents is what they ask for. Printed over scaled, larger scale
+meets the documents is what they ask for. Documents are read together where
+they can be, and a real conflict is asked, not settled by us. Printed over
+scaled, larger scale
 over smaller, and later over earlier is the usual order in Canadian building
 contracts ([CCDC 2][ccdc], cited by title only).
 
