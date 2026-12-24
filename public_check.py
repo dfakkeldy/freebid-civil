@@ -58,7 +58,7 @@ def git(*args):
 
 
 def staged_files():
-    files = {}
+    entries = []
     for entry in git("ls-files", "--stage", "-z").split(b"\0"):
         if not entry:
             continue
@@ -66,7 +66,25 @@ def staged_files():
         mode, oid, stage = meta.split()
         if mode != b"100644" or stage != b"0" or not PATH.fullmatch(path):
             raise ValueError("unsupported entry")
-        files[path] = git("cat-file", "blob", oid.decode("ascii"))
+        entries.append((path, oid))
+
+    # Read staged bytes by object ID. One request at a time bounds the pipe
+    # buffers and lets binary blobs contain newlines or header-like text.
+    files = {}
+    with subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as batch:
+        for path, oid in entries:
+            batch.stdin.write(oid + b"\n")
+            batch.stdin.flush()
+            actual, kind, size = batch.stdout.readline().split()
+            if actual != oid or kind != b"blob" or not size.isdigit():
+                raise ValueError("unexpected object")
+            files[path] = batch.stdout.read(int(size))
+            if len(files[path]) != int(size) or batch.stdout.read(1) != b"\n":
+                raise ValueError("incomplete object")
+        batch.stdin.close()
+        if batch.wait():
+            raise ValueError("could not read staged objects")
     return files
 
 
@@ -105,7 +123,7 @@ def check(files):
 if __name__ == "__main__":
     try:
         ok = check(staged_files())
-    except (ValueError, subprocess.CalledProcessError):
+    except (OSError, ValueError, subprocess.CalledProcessError):
         ok = False
     if not ok:
         sys.exit("Public file check failed. Review staged paths and contents before publishing.")
