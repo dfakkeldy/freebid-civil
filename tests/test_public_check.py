@@ -36,6 +36,18 @@ class PublicCheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0 if ok else 1, result.stderr)
         self.assertNotIn(b"Canary", result.stdout + result.stderr)
 
+    def test_batch_keeps_empty_duplicate_and_multiline_blobs_separate(self):
+        paths = ["README.md", "empty.md", "same.md", "words.md"]
+        self.write("empty.md", b"")
+        self.write("same.md", b"# Example\n")
+        self.write("words.md", b"first line\n" * 20000 + b"no trailing newline")
+        self.write("PUBLIC.sha256", b"".join(self.digest(p) for p in paths))
+        self.git("add", ".")
+        self.write("words.md", b"unstaged")
+        self.check(True)
+        self.git("add", "words.md")
+        self.check(False)
+
     def test_unreviewed_edits_even_without_recognizable_patterns(self):
         for change in (b"Canary", b"12.34", b"New note"):
             with self.subTest(change=change):
