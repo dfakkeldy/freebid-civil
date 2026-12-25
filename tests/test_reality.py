@@ -19,9 +19,7 @@ ADDRESS = "pat" + "@example.invalid"
 CASES = {case["id"]: case for case in json.loads(
     Path(__file__).with_name("reality_examples.json").read_text().replace("{address}", ADDRESS))["cases"]}
 
-
-def at(text):
-    return datetime.fromisoformat(text)
+at = datetime.fromisoformat
 
 
 def sealed(tender, closing, made_at, *, number=1, checked_at=None, job="lantern-lane", **more):
@@ -50,8 +48,6 @@ def entry(card, sent_at):
     return dict(card=card, card_sha256=mark, receipt=dict(
         url="https://example.invalid/receipts/101", body=mark, created_at=sent_at, updated_at=sent_at))
 
-
-# One small function for each operation in the examples.
 
 def _compare(given):
     return reality.compare(

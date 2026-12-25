@@ -32,16 +32,12 @@ const options = { mode: 'same-origin', redirect: 'error', cache: 'no-store' };
 
 function showRecord(id, value, editable) {
   const row = document.createElement('section');
-  const title = document.createElement('h2');
-  title.textContent = id;
-  row.append(title);
+  row.append(make('h2', id));
   if (editable) {
     const input = document.createElement('textarea');
     input.setAttribute('aria-label', 'Draft ' + id);
     input.value = value;
-    const save = document.createElement('button');
-    save.type = 'button';
-    save.textContent = 'Save draft';
+    const save = makeButton('Save draft');
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     input.oninput = () => { status.textContent = 'Draft not saved'; };
@@ -63,9 +59,7 @@ function showRecord(id, value, editable) {
     };
     row.append(input, save, status);
   } else {
-    const paragraph = document.createElement('p');
-    paragraph.textContent = value;
-    row.append(paragraph);
+    row.append(make('p', value));
   }
   document.getElementById('records').append(row);
 }
@@ -451,7 +445,6 @@ const isWorking = view => view.section.className === 'working';
 function showAsWorking(view, why) {
   emptyPart(view);
   view.section.className = 'working';
-  view.title.replaceChildren();
   view.title.textContent = view.name;
   keepWords(view, noPlace);
   const status = statusLine();
@@ -506,9 +499,7 @@ function closePart(view) {
   if (view.busy) return;
   unfold(view, false);
   headline(view);
-  const { note } = view;
   emptyPart(view);
-  view.note = note;
 }
 
 function showPart(listed, section) {

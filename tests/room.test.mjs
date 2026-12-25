@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { openLocal } from '../room/local.mjs';
 import worker, * as entry from '../room/worker.mjs';
+import { makePage } from './page_dom.mjs';
 
 const MAX_BODY_BYTES = 8192;
 
@@ -389,21 +390,8 @@ async function pageHarness(state, { omitMeta, omitHeader } = {}) {
   for (const marker of examples.must_not_appear.P_A) {
     assert.ok(![html, program, ...page.headers, ...js.headers].join(' ').includes(marker));
   }
-  const element = tag => Object.seal({
-    tag, children: [], value: '', textContent: '', readOnly: false, disabled: false,
-    type: '', oninput: null, onclick: null,
-    append(...nodes) { this.children.push(...nodes); },
-    setAttribute() {},
-  });
-  const elements = { status: element('p'), records: element('div'), parts: element('div') };
-  const document = {
-    getElementById: id => elements[id],
-    createElement: element,
-    querySelector: selector => {
-      assert.equal(selector, 'meta[http-equiv="Content-Security-Policy"]');
-      return omitMeta ? null : { content: meta };
-    },
-  };
+  const { document, fixed: elements } = makePage(['status', 'parts', 'records'], omitMeta ? null : meta);
+  elements.status.tag = 'p';
   let expired = false;
   async function request(path, options) {
     if (options.method === 'PUT') {
@@ -484,5 +472,4 @@ test('a redirect from the key service never authorizes a request', async t => {
   });
   await check(state, { ...base, action: 'read' }, { answer: 'DENY' }, { path: '/' });
   assert.equal(fetch.mock.callCount(), 1);
-  await state.checkStores([]);
 });

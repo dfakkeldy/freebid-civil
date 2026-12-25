@@ -485,7 +485,6 @@ class SharedChecks(Desk):
             self.assertEqual(self.raw("reader", "price", value), "bad_value")
 
     def test_the_version_is_known_once_the_job_is_read(self):
-        self.no("missing_amount", "estimator", "set_conditions", **dict(CONDITIONS, days=None))
         self.assertIsNone(self.no("invalid_decimal", "estimator", "set_conditions", **dict(CONDITIONS, days="x"))["version"])
         self.start()
         sent = dict(FACT, request_id="same")

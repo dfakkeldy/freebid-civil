@@ -53,7 +53,6 @@ UNSEEN_BESIDE = re.compile(f"(?:^|/){UNSEEN.pattern}|{UNSEEN.pattern}(?:/|\\Z)")
 
 def _text(value):
     _require(isinstance(value, str), "bad_choice")
-    return value
 
 
 def _key(value):
@@ -66,15 +65,10 @@ def _key(value):
              and UNSEEN.sub("", value).endswith("/open") == value.endswith("/open"), "bad_choice")
 
 
-def _quantity(value):
-    """Decimal text, never below zero."""
-    _require(_number(value) >= 0, "not_positive")
-    return value
-
-
 def _optional_quantity(value):
-    """Decimal text or null."""
-    return value if value is None else _quantity(value)
+    """Nonnegative decimal text or null."""
+    if value is not None:
+        _require(_number(value) >= 0, "not_positive")
 
 
 def _check_run(run):

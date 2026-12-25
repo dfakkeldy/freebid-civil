@@ -12,38 +12,17 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from copy import deepcopy
 from pathlib import Path
 
 from freebid.measure import MeasureError
 from freebid.score import main, score
+from tests.score_helpers import make_item, make_run as build_run
 
-DATA = json.loads(Path(__file__).with_name("score_examples.json").read_text(encoding="utf-8"))
 BLANKS = ("", "   ", "\t", "\n", "\u00a0", "\u200b")
 
 
-def make_item(item, *, words="Work item", unit="m", quantity="10",
-              kind="measured", sheet="C-1", sum_text="10"):
-    return {
-        "item": item,
-        "words": words,
-        "unit": unit,
-        "quantity": quantity,
-        "kind": kind,
-        "sheet": sheet,
-        "sum": sum_text,
-    }
-
-
 def make_run(run_name, items, *, job="job-blank-words", open_notes=()):
-    return {
-        "job": job,
-        "run": run_name,
-        "item_list": "printed",
-        "items": list(items),
-        "coverage": [],
-        "open": list(open_notes),
-    }
+    return build_run(job, run_name, items, open_notes=open_notes)
 
 
 def pair_runs(first_items, second_items, *, open_notes=()):
@@ -72,7 +51,7 @@ class BlankWordsRefused(unittest.TestCase):
                     runs[run_index]["items"][0]["words"] = blank
                     self.assert_bad_choice(runs)
 
-    def test_open_item_blank_words_refused_in_either_run(self):
+    def check_blank_open_words(self, **options):
         for run_index in (0, 1):
             for blank in BLANKS:
                 with self.subTest(run_index=run_index, blank=blank):
@@ -86,23 +65,13 @@ class BlankWordsRefused(unittest.TestCase):
                         open_notes=["item_5/open"],
                     )
                     runs[run_index]["items"][1]["words"] = blank
-                    self.assert_bad_choice(runs)
+                    self.assert_bad_choice(runs, **options)
+
+    def test_open_item_blank_words_refused_in_either_run(self):
+        self.check_blank_open_words()
 
     def test_omitted_open_item_blank_words_refused_in_either_run(self):
-        for run_index in (0, 1):
-            for blank in BLANKS:
-                with self.subTest(run_index=run_index, blank=blank):
-                    runs = pair_runs(
-                        [make_item("1.1", words="Curb"),
-                         make_item("item_5/open", words="Timber gate", unit="each",
-                                   quantity="1", sheet="S-1", sum_text="1 gate")],
-                        [make_item("1.1", words="Curb"),
-                         make_item("item_5/open", words="Custom gate", unit="each",
-                                   quantity="1", sheet="S-1", sum_text="1 gate")],
-                        open_notes=["item_5/open"],
-                    )
-                    runs[run_index]["items"][1]["words"] = blank
-                    self.assert_bad_choice(runs, omit={"item_5/open": "Read both runs"})
+        self.check_blank_open_words(omit={"item_5/open": "Read both runs"})
 
     def test_unmeasured_item_blank_words_refused_in_either_run(self):
         unmeasured_forms = (
@@ -231,25 +200,6 @@ class HonestCasesNearBlankWords(unittest.TestCase):
                 with self.assertRaises(MeasureError) as caught:
                     score(runs)
                 self.assertEqual(caught.exception.code, "bad_choice")
-
-
-class SavedScoreExamplesUnchanged(unittest.TestCase):
-    """All saved cases in tests/score_examples.json behave as before."""
-
-    def test_all_saved_examples(self):
-        total = 0
-        for group in ("cases", "open_presence_cases"):
-            for case in DATA[group]:
-                total += 1
-                with self.subTest(group=group, case=case["id"]):
-                    call = deepcopy(case["call"])
-                    if "expect_error" in case:
-                        with self.assertRaises(MeasureError) as caught:
-                            score(**call)
-                        self.assertEqual(caught.exception.code, case["expect_error"])
-                    else:
-                        self.assertEqual(score(**call), case["expect"])
-        self.assertEqual(total, 50)
 
 
 if __name__ == "__main__":

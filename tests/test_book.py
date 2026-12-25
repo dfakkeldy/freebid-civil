@@ -86,13 +86,13 @@ class IndependentExamples(unittest.TestCase):
         self.examples("picks", pick)
 
     def test_costs(self):
-        book = make_book()
-        self.examples("costs", lambda case: book.cost(**(DEFAULTS | case["input"])))
+        book = make_book(data=self.data)
+        self.examples("costs", lambda case: book.cost(**(self.data["query_defaults"] | case["input"])))
 
     def test_faulty_books(self):
         def refuse(case):
             with self.assertRaises(BookError) as error:
-                make_book(case["rows"])
+                make_book(case["rows"], data=self.data)
             return error.exception.details
 
         self.examples("faulty_books", refuse)
@@ -106,18 +106,6 @@ class CombinedExamples(IndependentExamples):
         self.assertEqual(digest(COMBINED_FIXTURE),
                          "aeb167b51a4cd7391424fe26f8fdf7d87bb7a4ff107af41bde0897f35cc70b63")
         self.assertEqual(make_book(data=COMBINED).summary(), COMBINED["rows_expect"])
-
-    def test_costs(self):
-        book = make_book(data=COMBINED)
-        self.examples("costs", lambda case: book.cost(**(COMBINED["query_defaults"] | case["input"])))
-
-    def test_faulty_books(self):
-        def refuse(case):
-            with self.assertRaises(BookError) as error:
-                make_book(case["rows"], data=COMBINED)
-            return error.exception.details
-
-        self.examples("faulty_books", refuse)
 
 
 class Boundaries(unittest.TestCase):

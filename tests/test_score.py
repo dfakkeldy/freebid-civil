@@ -27,8 +27,8 @@ class ExpectedAnswers(unittest.TestCase):
         self.assertEqual(hashlib.sha256(FIXTURE).hexdigest(),
                          "586f723588a35305cac00d2d0adbb225261dfc90518a30bbaa65d20a8408082e")
 
-    def test_every_case(self):
-        for case in DATA["cases"]:
+    def check_cases(self, cases, count):
+        for case in cases:
             with self.subTest(case=case["id"]):
                 call = deepcopy(case["call"])
                 if "expect_error" in case:
@@ -37,19 +37,13 @@ class ExpectedAnswers(unittest.TestCase):
                     self.assertEqual(caught.exception.code, case["expect_error"])
                 else:
                     self.assertEqual(score(**call), case["expect"])
-        self.assertEqual(len(DATA["cases"]), 40)
+        self.assertEqual(len(cases), count)
+
+    def test_every_case(self):
+        self.check_cases(DATA["cases"], 40)
 
     def test_open_presence_cases(self):
-        for case in DATA["open_presence_cases"]:
-            with self.subTest(case=case["id"]):
-                call = deepcopy(case["call"])
-                if "expect_error" in case:
-                    with self.assertRaises(MeasureError) as caught:
-                        score(**call)
-                    self.assertEqual(caught.exception.code, case["expect_error"])
-                else:
-                    self.assertEqual(score(**call), case["expect"])
-        self.assertEqual(len(DATA["open_presence_cases"]), 10)
+        self.check_cases(DATA["open_presence_cases"], 10)
 
     def test_inputs_are_not_changed(self):
         call = deepcopy(CASES["sc22"]["call"])
@@ -60,42 +54,30 @@ class ExpectedAnswers(unittest.TestCase):
 class Rulings(unittest.TestCase):
     def test_duplicate_is_checked_before_omit(self):
         runs = runs_of("sc31")
-        with self.assertRaises(MeasureError) as caught:
-            score(runs, omit={"1.1": "Checked separately"})
-        self.assertEqual(caught.exception.code, "duplicate_item")
+        self.assert_code(runs, "duplicate_item", omit={"1.1": "Checked separately"})
 
     def test_missing_field_beats_job_differs(self):
         runs = runs_of("sc30")
         del runs[1]["items"][0]["kind"]
-        with self.assertRaises(MeasureError) as caught:
-            score(runs)
-        self.assertEqual(caught.exception.code, "missing_field")
+        self.assert_code(runs, "missing_field")
 
     def test_bad_quantity_text_is_refused(self):
         for text in ("1e3", " 50", "+50", "-", 50):
             with self.subTest(text=text):
                 runs = runs_of("sc03")
                 runs[0]["items"][0]["quantity"] = text
-                with self.assertRaises(MeasureError) as caught:
-                    score(runs)
-                self.assertEqual(caught.exception.code, "bad_number")
+                self.assert_code(runs, "bad_number")
 
     def test_bad_tolerance_is_refused_even_with_no_rows(self):
-        with self.assertRaises(MeasureError) as caught:
-            score(runs_of("sc16"), omit={"1.1": "Checked separately"}, tolerance="two")
-        self.assertEqual(caught.exception.code, "bad_number")
+        self.assert_code(runs_of("sc16"), "bad_number", omit={"1.1": "Checked separately"}, tolerance="two")
 
     def test_bad_kind_is_refused(self):
         runs = runs_of("sc03")
         runs[0]["items"][0]["kind"] = "guessed"
-        with self.assertRaises(MeasureError) as caught:
-            score(runs)
-        self.assertEqual(caught.exception.code, "bad_choice")
+        self.assert_code(runs, "bad_choice")
 
     def test_reference_entry_without_unit(self):
-        with self.assertRaises(MeasureError) as caught:
-            score(runs_of("sc03"), reference={"1.1": {"quantity": "100"}})
-        self.assertEqual(caught.exception.code, "missing_field")
+        self.assert_code(runs_of("sc03"), "missing_field", reference={"1.1": {"quantity": "100"}})
 
     def test_tie_against_printed_shows_the_failing_end(self):
         # Both ends show 0.0200 against printed 100: 2.04/102.04 is within 2%, 2.001/100 is not.

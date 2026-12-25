@@ -1,53 +1,7 @@
 """Expected answers for the three FreeBid scorer follow-ups, written before the code.
 
-open_questions:
-1. --reference on an /open key:
-   - Open question: Report an unused /open reference key in the existing
-     `reference_unused` list, or in a new field such as `reference_ignored_open`?
-   - Suggestion (tested below): Reuse `reference_unused` (sorted alphabetically
-     alongside absent and omitted reference keys). Open parts are compared by
-     presence only, so a reference entry for `<line>/open` is never used,
-     whether its row status is `open_present` or `missing`.
-   - Existing tests note: `sc50` in `tests/score_examples.json` currently expects
-     `reference_unused: []` when `item_5/open` is in `reference`, and will need
-     updating when this lands.
-
-2. --omit records a reason:
-   - Backward compatibility: `README.md` does not document `freebid.score` or
-     promise backward compatibility for `--omit`. Refuse the old list/tuple
-     form (`["2.1"]`, `[]`) rather than keeping it.
-   - Open question A (input format and refusal codes): Use `{key: reason}`
-     (a JSON object / Python dict, with `omit=None` as the Python default for
-     no omits). Refuse non-dict inputs including old lists/tuples with
-     `MeasureError("missing_field")` (CLI exit 2, `{"error": "missing_field"}`,
-     matching `--reference []`). Refuse entries with a missing, blank,
-     invisible-only, or non-string reason with `MeasureError("missing_reason")`
-     (CLI exit 2, `{"error": "missing_reason"}`, paralleling `missing_source`).
-     Keep `MeasureError("bad_choice")` for a blank key.
-   - Open question B (report shape): Add top-level `"omitted": {key: reason}`
-     (sorted by key; `{}` when nothing is omitted) listing every key supplied in
-     `omit` with its reason as given, while keeping `"omitted_absent"` for
-     omitted keys that appeared in no run. Alternative: a list of
-     `{"item": key, "reason": reason}` dicts.
-   - Open question C (omitting an /open key on re-score): Dropping an `/open`
-     key with a reason lets a re-score pass after a person reads both runs,
-     with the reason recorded in `"omitted"`. If an `/open` key's presence
-     should stay checked even when omitted, that would need a separate rule.
-   - Existing tests note: Existing cases in `tests/score_examples.json` and
-     `tests/test_score.py` pass list `omit` values and expect reports without
-     `"omitted"`, and will need updating when this lands.
-
-3. open_present rows carry each run's words (and sum, if present):
-   - Open question A (field name and shape): On an `open_present` row, add
-     `"runs": {run_name: {"words": ..., "sum": ...}}` keyed by each run's
-     unique `run` name in input order, omitting `"sum"` for a run whose `sum`
-     has no visible characters (`_filled`). Alternative: a list
-     `[{"run": ..., "words": ..., "sum": ...}]`, or always including `"sum"`.
-   - Open question B (missing /open rows): Keep `"runs"` on `open_present` rows
-     only (not on `missing` `/open` rows and never on non-`/open` rows).
-   - Existing tests note: `open_presence_cases` in `tests/score_examples.json`
-     currently expect `open_present` rows without `"runs"` and will need
-     updating when this lands.
+See “Score measuring runs” in README.md for omit reasons and open parts.
+Case sc50 in score_examples.json shows an unused reference to an open part.
 """
 
 import json
@@ -59,32 +13,9 @@ from pathlib import Path
 
 from freebid.measure import MeasureError
 from freebid.score import score
+from tests.score_helpers import make_item, make_run
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def make_item(item, *, words="Work item", unit="m", quantity="10",
-              kind="measured", sheet="C-1", sum_text="10"):
-    return {
-        "item": item,
-        "words": words,
-        "unit": unit,
-        "quantity": quantity,
-        "kind": kind,
-        "sheet": sheet,
-        "sum": sum_text,
-    }
-
-
-def make_run(job, run_name, items, *, open_notes=()):
-    return {
-        "job": job,
-        "run": run_name,
-        "item_list": "printed",
-        "items": list(items),
-        "coverage": [],
-        "open": list(open_notes),
-    }
 
 
 def cli_score(folder, runs, *extra_args):

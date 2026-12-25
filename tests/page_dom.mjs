@@ -86,7 +86,7 @@ export function makePage(ids, policy) {
       getElementById: id => fixed[id] ?? null,
       querySelector: selector => {
         if (selector !== 'meta[http-equiv="Content-Security-Policy"]') throw new Error('Unexpected selector');
-        return { content: policy };
+        return policy === null ? null : { content: policy };
       },
     },
   };

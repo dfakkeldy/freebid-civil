@@ -67,8 +67,7 @@ async function checkBody(wire, body, { request, state, symbols }) {
     else if (ofRow) assert.equal(data.comments.filter(c => c.row_id === ofRow[1]).length, value, key);
     else switch (key) {
       case 'records': case 'drafts': assert.deepEqual(data[key], value); break;
-      case 'error': assert.ok(data.error.toLowerCase().includes(value), data.error); break;
-      case 'message': assert.ok(data.error.toLowerCase().includes(value), data.error); break;
+      case 'error': case 'message': assert.ok(data.error.toLowerCase().includes(value), data.error); break;
       case 'saved':
         // The old drafts address keeps its old answer, which says so in words.
         if (value || request.action !== 'save_draft') assert.equal(data.saved, value);
@@ -185,7 +184,7 @@ function checkWrites(before, after, writes, trusted, symbols) {
         const inOrder = (a, b) => a.position - b.position;
         const staged = after[store].staged_rows.filter(row => row.part === part).sort(inOrder);
         const rows = gained('part_rows').sort(inOrder);
-        assert.deepEqual(rows, staged.map(row => ({ ...row, version: fields.version })).map(
+        assert.deepEqual(rows, staged.map(
           ({ id, label, text, position }) => ({ part, version: fields.version, position, id, label, text })));
         if (trusted.rows) assert.deepEqual(rows.map(({ id, label, text }) => ({ id, label, text })), trusted.rows);
         // Rows given with the publish replace this part's staged rows. Staged
@@ -193,10 +192,7 @@ function checkWrites(before, after, writes, trusted, symbols) {
         rest.delete('staged_rows');
         const others = trusted.rows ? row => row.part !== part : () => true;
         assert.deepEqual(after[store].staged_rows.filter(others), before[store].staged_rows.filter(others), 'staged_rows');
-        rest.delete('parts');
-        assert.deepEqual(after[store].parts, before[store].parts.map(p =>
-          p.id === part ? { ...p, state: fields.state } : p));
-        break;
+        // Fall through to check the part's state after publication.
       }
       case 'parts update_state':
         rest.delete('parts');

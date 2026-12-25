@@ -459,10 +459,9 @@ function oldRoom(path) {
   const records = [['REC_A', 'draft', 'Edited ‮ "words"\n', 'P_A1'], ['REC_SAME', 'draft', '', null],
     ['REC_FIXED', 'published', 'Fixed', null], ['part:like', 'draft', '🧱'.repeat(50), 'P_A2']];
   for (const record of records) insert.run(...record);
-  const read = () => sqlite.prepare('SELECT * FROM records ORDER BY rowid').all().map(Object.values);
   const layout = sqlite.prepare('SELECT * FROM sqlite_schema').all();
   sqlite.close();
-  return { records, read, layout };
+  return { records, layout };
 }
 
 test('a room in use moves to the new schema with every draft kept', async t => {
