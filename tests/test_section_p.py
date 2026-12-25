@@ -490,8 +490,15 @@ class OverrideReviewTests(unittest.TestCase):
                 job = self.job()
                 del job["lines"][0]["override"]["bound_to"][term]
                 self.withdrawn(job, "crew-a", self.CREW)
-        job = self.job()
-        job["lines"][0]["override"]["bound_to"]["unit"] = 5
+        for term, value in (("unit", 5), ("unit", ["m"]), ("markup_rate", "10%"), ("markup_rate", 0.1),
+                            ("markup_rate", ["0.10"])):
+            with self.subTest(term=term, value=value):
+                job = self.job()
+                job["lines"][0]["override"]["bound_to"][term] = value
+                self.withdrawn(job, "crew-a", self.CREW)
+        # A number that isn't text matches nothing, even one that a float holds exactly.
+        job = dict(self.job(), markup_rate="0.25")
+        job["lines"][0]["override"]["bound_to"]["markup_rate"] = 0.25
         self.withdrawn(job, "crew-a", self.CREW)
 
     def test_markup_never_touches_an_imported_price(self):

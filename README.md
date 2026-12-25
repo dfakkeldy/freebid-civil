@@ -189,8 +189,9 @@ In `freebid.pricing` a blank column in `our_quantity` holds with
 `missing_quantity`, a blank markup column holds a line that needs markup with
 `missing_markup`, and a lump sum measured in its own unit holds with
 `missing_pay_basis` like any other line. As in the other two, an item whose unit
-is a lump sum has a quantity of 1 however it is paid. Any other quantity is
-refused with `lump_sum_quantity_must_be_one`. The
+is `lump sum` has a quantity of 1. On a `measured` item any other quantity is
+refused with `lump_sum_quantity_must_be_one`, and on a `lump_sum` or `fixed_sum`
+item with `sum_quantity_must_be_one`, whatever its unit. The
 [round 2 examples](tests/alignment_round2_examples.json) work these by hand.
 
 ## Select a rate

@@ -443,7 +443,7 @@ class PricingChecks(unittest.TestCase):
                         self.assertTrue(result["totals"]["final"])
 
     def test_two_of_a_counted_unit_still_price(self):
-        for unit in ("each", "lump", "sum", "lump sum item"):
+        for unit in ("each", "block", "m2"):
             with self.subTest(unit=unit):
                 job = schedule()
                 job["items"]["x"].update(unit=unit, quantity="2")

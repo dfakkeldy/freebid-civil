@@ -289,7 +289,7 @@ class Round2EstimateRules(Compare):
         # An old bound_to that omits pay_basis and measured_quantity must be stale on a remeasured line.
         unbound = estimate_inputs("estimate.stale_override_pay_basis_changed")
         unbound["lines"][0]["override"]["bound_to"] = dict(
-            pay_quantity="100", loaded_cost="100.00", allocated_indirect="0.00",
+            pay_quantity="100", loaded_cost="100.00", allocated_indirect="0.00", unit="m", markup_rate="0.10",
         )
         result = calculate(unbound)
         self.assertEqual(result["job_status"], "held")

@@ -18,9 +18,10 @@ CASES = {case["id"]: case for case in json.loads(
     Path(__file__).with_name("score_person_examples.json").read_text("utf-8"))["cases"]}
 
 # Characters that Python calls printable and that show nothing. Each end of every range that Unicode
-# lists as ignored by default, and the braille blank.
-UNSEEN = ("\u034f", "\u115f", "\u1160", "\u17b4", "\u17b5", "\u180b", "\u180d", "\u180f", "\u2800", "\u3164",
-          "\ufe00", "\ufe0f", "\uffa0", "\U000e0100", "\U000e01ef")
+# lists as ignored by default, then blanks and joiners that it doesn't list.
+UNSEEN = ("\u034f", "\u115f", "\u1160", "\u17b4", "\u17b5", "\u180b", "\u180d", "\u180f", "\u3164",
+          "\ufe00", "\ufe0f", "\uffa0", "\U000e0100", "\U000e01ef",
+          "\u2800", "\u2d7f", "\U0001107f", "\U00013441", "\U00013442", "\U00016fe4", "\U0001d159")
 
 
 def gate_runs(key, second=True):
@@ -97,6 +98,14 @@ class HandedToAPerson(unittest.TestCase):
                     self.refused("bad_choice", runs=gate_runs(key))
                     self.refused("bad_choice", runs=gate_runs(key, second=False), omit={key: "Read both runs."})
 
+    def test_two_hidden_marks_hide_no_better_than_one(self):
+        """A mark that may follow a heart must not count as shown because it follows another hidden one."""
+        for first in UNSEEN:
+            for second in UNSEEN:
+                with self.subTest(marks=ascii(first + second)):
+                    self.refused("bad_choice", runs=gate_runs("item_5/open" + first + second))
+                    self.refused("bad_choice", runs=gate_runs("item_5/op" + first + second + "en"))
+
     def test_a_hidden_mark_is_refused_on_the_command_line(self):
         with tempfile.TemporaryDirectory() as folder:
             paths = [Path(folder) / f"run{n}.json" for n in range(2)]
@@ -108,7 +117,8 @@ class HandedToAPerson(unittest.TestCase):
 
     def test_letters_accents_and_inner_spaces_stay_in_a_key(self):
         """An accent of its own, a vowel sign and the mark that makes a heart red all show."""
-        for name in ("Caf\u00e9", "Cafe\u0301", "\u0915\u0941", "\u7ba1 5", "item 5", "\u2764\ufe0f gate", "a/b"):
+        for name in ("Caf\u00e9", "Cafe\u0301", "\u0915\u0941", "\u7ba1 5", "item 5", "\u2764\ufe0f gate",
+                     "gate \u2764\ufe0f", "\u845b\U000e0100", "1\ufe0f\u20e3", "a/b"):
             with self.subTest(key=ascii(name)):
                 runs = gate_runs(name)
                 self.assertTrue(score(runs, reference={"1.1": dict(quantity="10", unit="m"),

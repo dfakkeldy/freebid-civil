@@ -135,11 +135,16 @@ def _bound_terms(previous):
         return previous
     previous = {k: v for k, v in previous.items()
                 if k not in ("pay_basis", "measured_quantity", "unit", "markup_rate") or not _blank(v)}
-    for key in ("pay_quantity", "measured_quantity", "markup_rate"):
+    for key in ("pay_quantity", "measured_quantity"):
         if key in previous:
             previous[key] = number(previous[key])
     if isinstance(previous.get("unit"), str):
         previous["unit"] = _spelling(previous["unit"])
+    if "markup_rate" in previous:
+        try:
+            previous["markup_rate"] = number(previous["markup_rate"])
+        except Hold:  # Nobody can tell which markup it was, so it matches none.
+            previous["markup_rate"] = None
     return previous
 
 

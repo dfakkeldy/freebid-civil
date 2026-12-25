@@ -20,7 +20,7 @@ divides its marked-up cost by our own measured quantity. Any other item divides 
 the form's quantity. An item measured in its own unit whose quantity differs from ours
 and that gives no pay basis is held with missing_pay_basis, still showing its cost. A
 blank measurement column holds with missing_quantity. A lump sum is never remeasured, and
-an item whose unit is a lump sum has a quantity of 1 however it is paid.
+a quantity other than 1 is refused for one, even on a measured item.
 Units compare as freebid.buildup spells them, so m2 and m² are one unit. A rate that
 rounds to $0.00 in any column holds with form_rate_rounds_to_zero. The form always
 prints and extends its own quantity.
