@@ -607,11 +607,8 @@ class HowFinely(unittest.TestCase):
 class RunFile(unittest.TestCase):
     RULE = section("### 13.6 What a run writes, and what is compared")
 
-    def runs(self):
-        return example_runs(self)
-
     def test_example_scores_as_written(self):
-        runs = self.runs()
+        runs = example_runs(self)
         result = score(runs)
         self.assertTrue(result["pass"])
         rows = {row["item"]: row for row in result["rows"]}
@@ -626,7 +623,7 @@ class RunFile(unittest.TestCase):
         self.assertIn("The form printed item 6 as `1,000 m`, written `1000`.", text)
 
     def test_every_sum_gives_its_quantity(self):
-        for run in self.runs():
+        for run in example_runs(self):
             for row in run["items"]:
                 with self.subTest(run=run["run"], item=row["item"]):
                     self.assertNotIn("parts", row)
@@ -647,7 +644,7 @@ class RunFile(unittest.TestCase):
     def test_printed_number_is_plain_decimal_text(self):
         self.assertIn("printed `1,000.5` is written `1000.5`", flat(section(
             "### 13.1 Every run measures")))
-        runs = self.runs()
+        runs = example_runs(self)
         runs[0]["items"][-1]["printed_quantity"] = "1,000"
         with self.assertRaises(MeasureError):
             score(runs)
@@ -658,7 +655,7 @@ class RunFile(unittest.TestCase):
         one, other = find(self, r"different texts, even for the same number \(`(\d+)` and "
                                 r"`([\d.]+)`\)", section("### 13.1 Every run measures"))
         self.assertEqual(Decimal(one), Decimal(other))
-        runs = self.runs()
+        runs = example_runs(self)
         runs[0]["items"][3]["printed_quantity"] = one
         runs[1]["items"][3]["printed_quantity"] = other
         row = {row["item"]: row for row in score(runs)["rows"]}["item_6"]
@@ -668,7 +665,7 @@ class RunFile(unittest.TestCase):
     def test_a_run_that_copied_nothing(self):
         self.assertIn("ignoring any run that left `printed_quantity` out", flat(
             section("### 13.1 Every run measures")))
-        runs = self.runs()
+        runs = example_runs(self)
         del runs[1]["items"][3]["printed_quantity"]
         row = {row["item"]: row for row in score(runs)["rows"]}["item_6"]
         self.assertEqual(row["printed"], "1000")
@@ -680,7 +677,7 @@ class RunFile(unittest.TestCase):
         self.assertIn("Where every run marks it unresolved in the same unit, the runs agree that the documents do not give it: "
                       "it goes on the list `for_a_person`, a person settles it once, and it does not fail the job. Where only "
                       "some runs do, it fails.", flat(self.RULE))
-        runs = self.runs()
+        runs = example_runs(self)
         for run in runs:
             run["items"][3].update(kind="unresolved", quantity=None)
         result = score(runs)
@@ -693,7 +690,7 @@ class RunFile(unittest.TestCase):
 
     def test_open_is_still_presence_only(self):
         self.assertIn("for `<line key>/open` only its presence is compared", flat(self.RULE))
-        runs = self.runs()
+        runs = example_runs(self)
         for run, quantity in zip(runs, ("1", "3")):
             run["items"].append({"item": "item_5/open", "words": "odd thing", "unit": "each",
                                  "quantity": quantity, "kind": "drawing", "sheet": "S-2",

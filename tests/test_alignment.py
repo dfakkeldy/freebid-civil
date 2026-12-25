@@ -4,16 +4,15 @@ Tests the pay-basis divisor rule and 10% default markup rule against hand-worked
 answers written before the implementation changes.
 """
 
-import json
 import unittest
 from copy import deepcopy
-from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
 from freebid.codec import decode
 from freebid.estimate import calculate
 from freebid.pricing import PricingState, _Binding, price
+from tests.alignment_helpers import Compare, reviewed
 
 
 RAW = Path(__file__).with_name("alignment_examples.json").read_bytes()
@@ -21,9 +20,6 @@ DATA = decode(RAW)
 PRICING_EXAMPLES = {case["id"]: case for case in DATA["pricing_examples"]}
 ESTIMATE_EXAMPLES = {case["id"]: case for case in DATA["estimate_examples"]}
 DEFAULT_WARNING = dict(reason="default_markup_used", rate="0.10")
-PRICING_AMOUNTS = {"cost", "form_rate", "form", "form_less_cost", "our_cost", "known_cost",
-                   "form_total", "priced_subtotal", "forecast", "worth", "covered", "eligible",
-                   "resting_on_guesses"}
 
 # PricingState produced by pricing.py before this alignment for
 # pricing.default_markup_setting_is_ten (quantity 2, rate 10.04, markup null,
@@ -45,69 +41,12 @@ PRE_CHANGE_SHOWN_STATE = dict(
 )
 
 
-def reviewed(job):
-    draft = price(job)
-    return price(job, draft["state"], accept=True)
-
-
 def pricing_inputs(name):
     return deepcopy(PRICING_EXAMPLES[name]["inputs"])
 
 
 def estimate_inputs(name):
     return deepcopy(ESTIMATE_EXAMPLES[name]["inputs"])
-
-
-class Compare(unittest.TestCase):
-    def check_pricing(self, actual, expected, field=None):
-        if isinstance(expected, dict):
-            self.assertIsInstance(actual, dict, field)
-            for key, value in expected.items():
-                self.assertIn(key, actual, key)
-                self.check_pricing(actual[key], value, key)
-        elif isinstance(expected, list):
-            self.assertIsInstance(actual, list, field)
-            if field == "warnings":
-                self.assertCountEqual(
-                    [json.dumps(row, sort_keys=True) for row in actual],
-                    [json.dumps(row, sort_keys=True) for row in expected],
-                )
-            else:
-                self.assertEqual(len(actual), len(expected), field)
-                for got, want in zip(actual, expected):
-                    self.check_pricing(got, want, field)
-        elif expected is None or isinstance(expected, bool):
-            self.assertIs(actual, expected, field)
-        elif field in PRICING_AMOUNTS:
-            self.assertIsInstance(expected, str)
-            self.assertRegex(actual, r"^-?[0-9]+\.[0-9]{2}\Z")
-            self.assertEqual(Decimal(actual), Decimal(expected), field)
-        else:
-            self.assertEqual(actual, expected, field)
-
-    def check_estimate(self, actual, expected, path=""):
-        if isinstance(expected, dict):
-            self.assertIsInstance(actual, dict, path)
-            for key, value in expected.items():
-                self.assertIn(key, actual, path)
-                self.check_estimate(actual[key], value, f"{path}.{key}")
-        elif isinstance(expected, list):
-            self.assertIsInstance(actual, list, path)
-            if path.endswith((".holds", ".signoffs", ".warnings")):
-                self.assertCountEqual(
-                    [json.dumps(row, sort_keys=True) for row in actual],
-                    [json.dumps(row, sort_keys=True) for row in expected],
-                )
-            else:
-                self.assertEqual(len(actual), len(expected), path)
-                for idx, (got, want) in enumerate(zip(actual, expected)):
-                    self.check_estimate(got, want, f"{path}[{idx}]")
-        elif isinstance(actual, Fraction):
-            self.assertEqual(actual, Fraction(expected), path)
-        elif expected is None or isinstance(expected, bool):
-            self.assertIs(actual, expected, path)
-        else:
-            self.assertEqual(actual, expected, path)
 
 
 class AlignmentFixtureExamples(Compare):
@@ -169,31 +108,23 @@ class PricingAlignmentRules(Compare):
                 job["items"]["p1"]["pay_basis"] = bad
                 self.refuse("unknown_pay_basis", job)
 
-        # Lump sum: remeasured is refused with buildup.py's reason; fixed_quantity is allowed.
+        def lump_sum(basis):
+            lump = pricing_inputs("pricing.equal_quantity_no_pay_basis")
+            lump["items"]["p1"] = dict(
+                words="Build model culvert",
+                pay="lump_sum",
+                quantity="1",
+                unit="lump sum",
+                pay_basis=basis,
+                offers=[dict(id="p1-client", kind="client_job", job=lump["id"],
+                             client=lump["client"], all_in=False, range=["5000.00"] * 3)],
+            )
+            return lump
+
         with self.subTest(lump_sum="remeasured"):
-            lump = pricing_inputs("pricing.equal_quantity_no_pay_basis")
-            lump["items"]["p1"] = dict(
-                words="Build model culvert",
-                pay="lump_sum",
-                quantity="1",
-                unit="lump sum",
-                pay_basis="remeasured",
-                offers=[dict(id="p1-client", kind="client_job", job=lump["id"],
-                             client=lump["client"], all_in=False, range=["5000.00"] * 3)],
-            )
-            self.refuse("lump_sum_cannot_be_remeasured", lump)
+            self.refuse("lump_sum_cannot_be_remeasured", lump_sum("remeasured"))
         with self.subTest(lump_sum="fixed_quantity"):
-            lump = pricing_inputs("pricing.equal_quantity_no_pay_basis")
-            lump["items"]["p1"] = dict(
-                words="Build model culvert",
-                pay="lump_sum",
-                quantity="1",
-                unit="lump sum",
-                pay_basis="fixed_quantity",
-                offers=[dict(id="p1-client", kind="client_job", job=lump["id"],
-                             client=lump["client"], all_in=False, range=["5000.00"] * 3)],
-            )
-            result = reviewed(lump)
+            result = reviewed(lump_sum("fixed_quantity"))
             self.assertIsNone(result["lines"]["p1"]["held"])
             self.assertEqual(result["lines"]["p1"]["form"], ["5600.00"] * 3)
 

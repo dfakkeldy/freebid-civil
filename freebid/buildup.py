@@ -35,7 +35,7 @@ from math import ceil
 
 from .codec import canonical, digest, require
 from .estimate import _allocate, text
-from .pricing import _fields
+from .pricing import _fields, _money
 from .record import _source_index
 from .resources import (Hold, _DEFAULT_MARKUP, _blank, _form, _markup, _one, _pay_basis_form, _portion,
                         _read_columns, _read_pay_basis, _same_unit, _unit, cents, money, nonnegative,
@@ -523,10 +523,6 @@ def _less(left, right):
     return tuple(a - b for a, b in zip(left, right))
 
 
-def _money(values):
-    return None if values is None else [money(value) for value in values]
-
-
 def _exact(values):
     return None if values is None else [str(value) for value in values]
 
@@ -868,7 +864,7 @@ def _check_state(state):
             and pairs(state.lists, word, lambda seen: seen is None or words(seen)), "invalid_state")
 
 
-def _prior(job, given, items, sums, shared, previous, reprice, recheck, accept):
+def _prior(job, given, items, shared, previous, reprice, recheck, accept):
     require(type(accept) is bool, "invalid_accept")
     for chosen, allowed, reason in ((reprice, items, "invalid_reprice"), (recheck, shared, "invalid_recheck")):
         require(isinstance(chosen, (list, tuple)) and all(isinstance(k, str) for k in chosen)
@@ -880,12 +876,10 @@ def _prior(job, given, items, sums, shared, previous, reprice, recheck, accept):
         require(previous is not None and not reprice and not recheck
                 and previous.input_digest == given, "review_changed_inputs")
     if previous is None:
-        return {}, {}, {}
-    # Forget whatever left the job. If the same ID comes back it is new again.
+        return {}, {}
+    # Forget terms and list entries for items that left the job.
     ids = {item["id"] for item in items.values()}
-    names = {("item", key) for key in ids} | {("buyer_fixed", key) for key in sums}
     return ({key: terms for key, terms in previous.terms if key in ids},
-            {key: offer for key, offer in previous.accepted if key in names},
             {name: seen and tuple(key for key in seen if key in ids)
              for name, seen in previous.lists if name in shared})
 
@@ -915,7 +909,7 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
         # The shared helpers call every bad figure a hold. Here it refuses the job.
         raise ValueError(str(exc)) from None
     given = digest(_as_given(job))
-    terms, accepted, lists = _prior(job, given, items, sums, shared, previous, reprice, recheck, accept)
+    terms, lists = _prior(job, given, items, shared, previous, reprice, recheck, accept)
     for key, item in items.items():
         item["stale"] = None
         if previous is None or key in reprice:
@@ -958,8 +952,8 @@ def price(job, previous=None, *, reprice=(), recheck=(), accept=False):
     offers.update({("buyer_fixed", key): (key, row["amount"] is not None and digest(row))
                    for key, row in sums.items()})
     # An item taken out of the job loses its acceptance. Put back, it is accepted again or not at all.
-    for name in [name for name in accepted if name not in offers]:
-        del accepted[name]
+    prior = previous.accepted if previous is not None else ()
+    accepted = {name: offer for name, offer in prior if name in offers}
     # A price made with the default markup must be shown before anyone can accept it. A state
     # that never showed the default, such as one saved before it existed, accepts none of them.
     unseen = not client and not (previous and previous.markup_default)

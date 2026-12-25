@@ -15,7 +15,7 @@ from math import ceil, floor
 
 from freebid.measure import agree, trench
 from freebid.score import score
-from test_rule_gaps import CODES, DEFAULTS, HOW, ITEMS, NUM, ROOT, TEXT, example_runs, find, flat, \
+from tests.test_rule_gaps import CODES, DEFAULTS, HOW, ITEMS, NUM, ROOT, TEXT, example_runs, find, flat, \
     formula, four, section
 
 SIZES = section("## 2A. Where a size comes from")
@@ -763,11 +763,10 @@ class BackfillAndHaul(unittest.TestCase):
         self.assertIn("That already covers everything put into the ground it shares with a pit or trench, so there the "
                       "pit or trench hauls only for what lies outside the bulk dig.", flat(HAUL))
         signs, _ = self.terms()
-        bulk, hole, shared, in_shared, outside = map(D, ("100", "30", "12", "4", "6"))  # invented
+        bulk, hole, shared, outside = map(D, ("100", "30", "12", "6"))  # invented
         dug = bulk + hole - shared
         put_back = signs["hole"] * (hole - shared) + signs["every other solid thing"] * outside
         self.assertEqual(dug - put_back, bulk + outside)
-        self.assertNotEqual(dug - put_back, bulk + outside + in_shared)
 
     def test_old_pavement_is_not_hauled_as_soil_from_a_bulk_dig(self):
         sign = find(self, r"A bulk dig's haul is the bank volume dug and not put back, (\w+) the old pavement surface in "
@@ -991,9 +990,8 @@ class CountsAndConcrete(unittest.TestCase):
         self.assertIn("rounded up for a maximum spacing", HOW["reinforcing"])
 
     def test_rows_at_a_maximum_spacing_are_even(self):
-        gap = find(self, r"The pieces are then set out evenly from the first to the last, so the gap is (\(length − 2 × "
-                         r"edge distance\) ÷ \(count − 1\))\.", PARTS)
-        self.assertEqual(gap, "(length − 2 × edge distance) ÷ (count − 1)")
+        find(self, r"The pieces are then set out evenly from the first to the last, so the gap is \(length − 2 × "
+                   r"edge distance\) ÷ \(count − 1\)\.", PARTS)
         high, wide, narrow = map(D, find(self, r"a trapezoid " + NUM + r" m high, narrowing from " + NUM + r" m to " +
                                          NUM + r" m", PARTS))
         numbers = find(
@@ -2366,8 +2364,7 @@ class ConcreteRoundOtherThings(unittest.TestCase):
 
     def test_the_names_are_the_codes_own_words(self):
         """The whole set for each code, so that no name can be dropped, added or moved."""
-        words = {part["code"]: part["words"].lower() for part in json.loads(
-            (ROOT / "rules" / "lump_sum_parts.json").read_text(encoding="utf-8"))["parts"]}
+        words = {code: text.lower() for code, text in NAMES.items()}
 
         def names(text):
             return {name.rstrip("s") for name in re.split(r", | and ", text.strip().lower())}

@@ -39,35 +39,12 @@ import unittest
 from pathlib import Path
 
 from freebid.score import main, score
+from tests.score_helpers import make_item, make_run
 
 NO_COVERAGE = {
     2: {name: ["unresolved", "unresolved"] for name in ("excavation", "fill", "truck")},
     3: {name: ["unresolved"] * 3 for name in ("excavation", "fill", "truck")},
 }
-
-
-def make_item(item, *, words="Work item", unit="m", quantity="10",
-              kind="measured", sheet="C-1", sum_text="10"):
-    return {
-        "item": item,
-        "words": words,
-        "unit": unit,
-        "quantity": quantity,
-        "kind": kind,
-        "sheet": sheet,
-        "sum": sum_text,
-    }
-
-
-def make_run(job, run_name, items, *, open_notes=()):
-    return {
-        "job": job,
-        "run": run_name,
-        "item_list": "printed",
-        "items": list(items),
-        "coverage": [],
-        "open": list(open_notes),
-    }
 
 
 def curb(quantity="100"):
@@ -92,14 +69,10 @@ def gate(words, sum_text, *, quantity="1"):
 
 
 def assert_today_fields(case, result, expected):
-    """Check every field that exists today, then the new one, so a missing field fails cleanly."""
     for name, value in expected.items():
-        if name == "omitted_open":
-            continue
         with case.subTest(field=name):
+            case.assertIn(name, result)
             case.assertEqual(result[name], value)
-    case.assertIn("omitted_open", result)
-    case.assertEqual(result["omitted_open"], expected["omitted_open"])
     case.assertEqual(result, expected)
 
 

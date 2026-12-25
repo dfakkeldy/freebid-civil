@@ -10,19 +10,15 @@ from pathlib import Path
 
 from freebid.buildup import BuildUpState, price
 from freebid.codec import decode
-from saved_88c397e import ACCEPTED, BLANK_MARKUP
-from saved_984a1dd import IMPORTED, IMPORTED_JOB, SPELLING, SPELLING_JOB
-from test_build_up import DATA as BUILD_UP, Compare, change, fresh
+from tests.saved_88c397e import ACCEPTED, BLANK_MARKUP
+from tests.saved_984a1dd import IMPORTED, IMPORTED_JOB, SPELLING, SPELLING_JOB
+from tests.test_build_up import DATA as BUILD_UP, Compare, accepted, change, fresh
 
 
 RAW = Path(__file__).with_name("pay_basis_examples.json").read_bytes()
 DATA = decode(RAW)
 EXAMPLES = {example["id"]: example for example in DATA["examples"]}
 DEFAULT = dict(reason="default_markup_used", rate="0.10")
-
-
-def accepted(job):
-    return price(job, price(job)["state"], accept=True)
 
 
 def three(value):
@@ -93,11 +89,6 @@ class TheFrozenChoiceIsMade(Compare):
 
 class RulesTheFileLeavesThin(Compare):
     """Small cases of our own. They add no answer to the saved file."""
-
-    def refuse(self, reason, job):
-        with self.assertRaises(ValueError) as refusal:
-            price(job)
-        self.assertEqual(str(refusal.exception), reason)
 
     def test_bad_pay_basis_is_refused(self):
         self.refuse("unknown_pay_basis", change(fresh(), {"/items/9/pay_basis": "measured"}))

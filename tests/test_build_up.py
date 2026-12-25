@@ -743,8 +743,7 @@ class ReviewFaults(Compare):
                     "/items/12/resources/-": dict(bench, waste_rate=waste),
                     "/shared_costs/testing/resources/-": {"id": "seats", "kind": "unit_cost",
                                                           "quantity": quantity, "rate": "100"}})
-                if "quantity" not in job["items"]["12"].get("activity", {}):
-                    job["items"]["12"]["activity"] = {"quantity": "5", "unit": "each", "production_per_hour": "1"}
+                job["items"]["12"]["activity"] = {"quantity": "5", "unit": "each", "production_per_hour": "1"}
                 result = accepted(job)
                 self.not_final(result, "same_cost_twice")
                 self.assertIn(dict(reason="same_cost_twice", item="12", resource="bench",

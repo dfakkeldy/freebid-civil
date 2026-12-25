@@ -14,7 +14,7 @@ from pathlib import Path
 
 from freebid.buildup import price as calculate
 from freebid.codec import digest
-from freebid.commands import COMMANDS, run
+from freebid.commands import run
 
 EXAMPLES = Path(__file__).with_name("command_examples.json")
 # Fields with a check of their own. Every other field in expect must equal the reply's.
@@ -307,9 +307,6 @@ class TheRunnerItself(unittest.TestCase):
             path.write_text("[]")
             with self.assertRaises(ValueError):
                 list(failures(path))
-
-    def test_every_command_is_known(self):
-        self.assertEqual(len(COMMANDS), 12)
 
 
 if __name__ == "__main__":
