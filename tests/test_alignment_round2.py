@@ -29,6 +29,12 @@ DATA = decode(RAW)
 PRICING_EXAMPLES = {case["id"]: case for case in DATA["pricing_examples"]}
 ESTIMATE_EXAMPLES = {case["id"]: case for case in DATA["estimate_examples"]}
 ESTIMATE_REFUSALS = {case["id"]: case for case in DATA["estimate_refusals"]}
+# These approvals are from before a review recorded a unit or a markup. Each gets the ones its own case gives.
+EARLIER = deepcopy(ESTIMATE_EXAMPLES["estimate.reviewed_override_bound_to_pay_basis_and_measured"]["inputs"])
+for _case in ESTIMATE_EXAMPLES.values():
+    for _line in _case["inputs"]["lines"]:
+        if "override" in _line:
+            _line["override"]["bound_to"].update(unit=_line["unit"], markup_rate=_case["inputs"]["markup_rate"])
 PRICING_FIXTURE = decode(Path(__file__).with_name("pricing_examples.json").read_bytes())
 
 PRICING_AMOUNTS = {"cost", "form_rate", "form", "form_less_cost", "our_cost", "known_cost",
@@ -297,6 +303,13 @@ class Round2EstimateRules(Compare):
         ok = calculate(spelling)
         self.assertEqual(ok["job_status"], "priced")
         self.assertEqual(ok["lines"][0]["offered_rate"], "11.50")
+
+        # The same approval as first saved names no unit or markup, so it waits for a new review.
+        old = calculate(EARLIER)
+        self.assertEqual(old["holds"], [dict(line="ov-3", reason="stale_override")])
+        self.assertEqual(old["lines"][0]["withdrawn_offer"],
+                         dict(offered_rate="11.50", extension="1150.00", contribution_at_new_cost="15.00"))
+        self.assertIsNone(old["totals"]["bid_total"])
 
     def test_lump_sum_unit_spelling_and_whitespace_in_estimate(self):
         # Outer spaces hold with invalid text unit even with pay_quantity 2 and no pay_basis.

@@ -415,6 +415,58 @@ class PricingChecks(unittest.TestCase):
         job["items"]["x"]["offers"] = []
         self.assertIsNone(price(job)["totals"]["known_cost"])
 
+    LUMP_SUMS = ("lump sum", "Lump Sum", "LUMP SUM", "Lump Sum.", "lump sum.")
+
+    def test_a_lump_sum_is_one_however_it_is_paid(self):
+        """Two lump sums on one line would double the price. freebid.buildup refuses them for the same reason."""
+        for unit in self.LUMP_SUMS:
+            for quantity in ("2", "0.5", "1.01"):
+                with self.subTest(unit=unit, quantity=quantity):
+                    job = inputs("job-c")
+                    apply_changes(job, {"/items/c1/pay": "measured", "/items/c1/unit": unit,
+                                        "/items/c1/quantity": quantity})
+                    with self.assertRaises(ValueError) as refusal:
+                        price(job)
+                    self.assertEqual(str(refusal.exception), "lump_sum_quantity_must_be_one")
+
+    def test_one_lump_sum_still_prices(self):
+        expected = reviewed(inputs("job-c"))
+        self.assertTrue(expected["totals"]["final"])
+        for unit in self.LUMP_SUMS:
+            for pay in ("measured", "lump_sum"):
+                for quantity in ("1", "1.00"):
+                    with self.subTest(unit=unit, pay=pay, quantity=quantity):
+                        job = inputs("job-c")
+                        apply_changes(job, {"/items/c1/pay": pay, "/items/c1/unit": unit, "/items/c1/quantity": quantity})
+                        result = reviewed(job)
+                        self.assertEqual(result["lines"]["c1"], expected["lines"]["c1"])
+                        self.assertTrue(result["totals"]["final"])
+
+    def test_two_of_a_counted_unit_still_price(self):
+        for unit in ("each", "lump", "sum", "lump sum item"):
+            with self.subTest(unit=unit):
+                job = schedule()
+                job["items"]["x"].update(unit=unit, quantity="2")
+                self.assertEqual(reviewed(job)["lines"]["x"]["form"][1], "6.00")
+
+    def test_two_lump_sums_in_a_bound_record_are_refused(self):
+        for unit in self.LUMP_SUMS:
+            with self.subTest(unit=unit):
+                job = schedule()
+                job["items"]["x"].update(unit=unit)
+                record = draft(job["id"], "scope")
+                record["sources"].append(dict(id="form", revision="a", kind="document", sha256=digest(b"example")))
+                record["items"].append(dict(id="x", number="1", description=job["items"]["x"]["words"], unit=unit,
+                                            quantity="1", source=dict(id="form", revision="a", page="1")))
+                before = reviewed(bind_issued(job, record))
+                self.assertTrue(before["totals"]["final"])
+                job["items"]["x"]["quantity"] = record["items"][0]["quantity"] = "2"
+                bound = bind_issued(job, record)
+                for call in (dict(), dict(previous=before["state"]), dict(previous=before["state"], reprice=["x"])):
+                    with self.assertRaises(ValueError) as refusal:
+                        price(bound, **call)
+                    self.assertEqual(str(refusal.exception), "lump_sum_quantity_must_be_one")
+
     def test_equivalent_amounts_keep_their_basis(self):
         job = schedule()
         job["items"]["y"] = dict(words="Fixed amount", pay="fixed_sum", unit="lot",

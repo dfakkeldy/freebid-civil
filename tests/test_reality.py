@@ -507,6 +507,72 @@ class LookTests(Given):
         self.assertNotIn("Pat Sample", json.dumps(found))
         self.assertEqual(found["bids"][0]["status"], "rejected")
 
+    def put_off(self, now, closing="25 Mar 2031 2:00 pm", **changes):
+        """Read the page once the card's closing, 2:00 pm on 20 March, has passed. The page prints another."""
+        self.page_case.update(now=now, second_source=None)
+        return self.look_at(**dict(dict(closing_printed=closing, award=None), **changes))
+
+    def scored(self, found):
+        card = sealed("LK-5", CLOSING, "2031-03-19T10:00:00-03:00")
+        return reality.score(card, [card], found, leak_checks=[dict(run_id="run-lk-5-1", status="clean")],
+                             tax_included=False)
+
+    def test_a_put_off_closing_puts_off_the_result(self):
+        """At 2:05 pm on the first closing day the page prints 25 March, so nothing on it is a result yet."""
+        for now in ("2031-03-20T14:00:00-03:00", "2031-03-20T14:05:00-03:00", "2031-03-25T13:59:59-03:00",
+                    "2031-03-25T16:59:59+00:00"):
+            with self.subTest(now=now):
+                self.setUp()
+                found = self.put_off(now)
+                self.assertEqual((found["ok"], found["state"], found["overdue"]), (True, "waiting", False))
+                self.assertEqual((found["bids"], found["bidder_count"], found["award"]), (None, None, None))
+                # The caller still learns the new time and has the page as it was read.
+                self.assertEqual((found["closing_printed"], found["closes_at"], found["addenda"]),
+                                 ("25 Mar 2031 2:00 pm", "2031-03-25T14:00:00-03:00", ["1", "2"]))
+                self.assertEqual(found["page_sha256"], digest(found["page_text"].encode()))
+                self.refused(self.scored(found), "no_result_yet")
+
+    def test_a_put_off_result_counts_from_the_new_closing(self):
+        for now in ("2031-03-25T14:00:00-03:00", "2031-03-25T14:00:01-03:00", "2031-04-07T08:30:00-03:00"):
+            with self.subTest(now=now):
+                self.setUp()
+                found = self.put_off(now)
+                self.assertEqual((found["state"], found["bidder_count"]), ("bids_only", 2))
+                self.assertEqual(found["closes_at"], "2031-03-25T14:00:00-03:00")
+                scored = self.scored(found)
+                self.assertEqual((scored["ok"], scored["amount_printed"]), (True, "110000.00"))
+
+    def test_no_kind_of_result_comes_before_the_new_closing(self):
+        award = dict(supplier="Crew North", printed="$110,000.00", currency="CAD")
+        for changes in (dict(award=award), dict(award=[award, dict(award, supplier="Mason Group")]),
+                        dict(award=award, bid_table=None), dict(bid_table=None),
+                        dict(bid_table=[dict(bidder="Crew North", printed="see file", currency="CAD")])):
+            with self.subTest(changes=changes):
+                self.setUp()
+                found = self.put_off("2031-03-21T09:00:00-03:00", **changes)
+                self.assertEqual((found["state"], found["award"], found["bids"]), ("waiting", None, None))
+                self.assertEqual(found["closes_at"], "2031-03-25T14:00:00-03:00")
+        # Two sources can't disagree about a result that isn't one yet. The second is kept as it was given.
+        self.setUp()
+        second = dict(site="ns-open-data", award=dict(supplier="Mason Group", amount="1.00"))
+        self.page_case.update(now="2031-03-21T09:00:00-03:00", second_source=second)
+        found = self.look_at(closing_printed="25 Mar 2031 2:00 pm", award=award)
+        self.assertEqual((found["state"], found["second_source"]), ("waiting", dict(second, agrees=None)))
+
+    def test_what_does_not_wait_for_the_new_closing(self):
+        early = "2031-03-20T14:05:00-03:00"
+        found = self.put_off(early, status_printed="Cancelled")
+        self.assertEqual((found["state"], found["closes_at"]), ("cancelled", "2031-03-25T14:00:00-03:00"))
+        self.refused(self.scored(found), "nothing_to_compare")
+        self.setUp()
+        self.assertEqual(self.put_off(early, layout_broken=True)["state"], "page_changed")
+        for closing in ("20 Mar 2031 2:00 pm", "19 Mar 2031 2:00 pm"):
+            self.setUp()
+            self.assertEqual(self.put_off(early, closing)["state"], "bids_only")
+        # The time the caller already has is still checked before the page is.
+        self.setUp()
+        self.refused(self.put_off("2031-03-20T13:59:59-03:00"), "not_closed_yet")
+
     def test_only_a_waiting_tender_is_overdue(self):
         self.page_case["now"] = "2032-03-20T14:00:00-03:00"
         self.assertFalse(self.look_at()["overdue"])

@@ -645,6 +645,17 @@ test('the command prints what will be shown and publishes only when told', async
   const hidden = await look();
   assert.equal(hidden.parts[0].state, 'working');
   assert.equal(hidden.part_versions.length, 1);
+  // Rows are staged now. Only leaving the file out may publish them. A file with nothing usable in it may not.
+  assert.equal(hidden.staged_rows.length, 2);
+  for (const words of ['null', ' null\n', '[]', 'false', '0', '""', '{}']) {
+    writeFileSync(rows, words);
+    for (const more of [[], ['--publish']]) {
+      const { status, out, err } = run('ready', 'price', rows, ...more);
+      assert.deepEqual([status, out], [1, ''], words);
+      assert.match(err, /at least one row/, words);
+      assert.deepEqual(await look(), hidden, words);
+    }
+  }
   assert.match(run('ready', 'price', '--publish').out, /ready at version 2/);
   assert.deepEqual(JSON.parse(run('comments').out), []);
   for (const args of [[], ['ready'], ['nothing'], ['add', 'price', '--publish'], ['ready', 'price', '--publsh'],
@@ -663,6 +674,11 @@ test('a preview changes nothing and matches what is then published', async t => 
   const preview = await previewPart(db, 'quantities');
   assert.deepEqual(preview.rows.map(row => [row.id, row.change]),
     [['row_a_qty_stage', 'new'], ['row_a_qty1', 'changed'], ['row_a_qty3', 'same']]);
+  assert.deepEqual(await previewPart(db, 'quantities', undefined), preview);
+  // Rows given as null are not rows left out. The staged ones must not stand in for them.
+  for (const act of [previewPart, publishPart]) {
+    await assert.rejects(act(db, 'quantities', null), /at least one row/);
+  }
   assert.deepEqual(await dump(db), before);
   assert.equal((await publishPart(db, 'quantities')).version, preview.version);
 });

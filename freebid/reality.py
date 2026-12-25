@@ -248,7 +248,10 @@ def look(tender, site, closes_at, now, page, second_source=None):
 
     page holds what the reader found under the page's own headings: page_tender_id, status_printed,
     closing_printed, addenda, bid_table, award, tax_words and raw_text. The reader sets layout_broken
-    when a heading isn't where it should be, and fetch_error when the page didn't open."""
+    when a heading isn't where it should be, and fetch_error when the page didn't open.
+
+    closes_at is the closing time known before this reading. If the page prints a later one that hasn't come
+    yet, the look is waiting: it gives the new closing time and takes no amount from the page."""
     if now < moment(closes_at):
         raise Refusal("not_closed_yet", "Closing time has not passed.")
     second = second_source and dict(second_source, agrees=None)
@@ -268,12 +271,16 @@ def look(tender, site, closes_at, now, page, second_source=None):
     cancelled = "cancel" in (status or "").casefold()
     if not shown or page.get("layout_broken") or not cancelled and (closes is None or page.get("addenda") is None):
         return dict(found, state="page_changed")
+    closes = closes and closes.replace(tzinfo=ZoneInfo(SITES[site][1]))
+    read = dict(found, status_printed=status, closing_printed=page.get("closing_printed"),
+                closes_at=closes and closes.isoformat(), addenda=page.get("addenda"), tax_words=page.get("tax_words"))
+    if not cancelled and now < closes:
+        return dict(read, state="waiting")
     try:
         bids = _rows(page.get("bid_table") or [], "bidder", "printed", "currency", "notes", "status", "whole_job")
         awards = _rows(_listed(page.get("award")), "supplier", "printed", "currency", "date", "details")
     except ValueError:  # An amount that can't be read may be the low bid, so take none of them.
         return dict(found, state="page_changed")
-    closes = closes and closes.replace(tzinfo=ZoneInfo(SITES[site][1]))
     award = awards if len(awards) > 1 else awards[0] if awards else None
     if second:
         second["agrees"] = _agree(award, second["award"])
@@ -289,10 +296,9 @@ def look(tender, site, closes_at, now, page, second_source=None):
     else:
         state = "bids_only" if bids else "waiting"
     return dict(
-        found, state=state, status_printed=status, closing_printed=page.get("closing_printed"),
-        closes_at=closes and closes.isoformat(), addenda=page.get("addenda"), award=award,
-        bids=[dict(dict(notes="", whole_job=True), **row) for row in bids] or None, bidder_count=len(bids) or None,
-        tax_words=page.get("tax_words"), overdue=state == "waiting" and now - closes > OVERDUE)
+        read, state=state, award=award, bidder_count=len(bids) or None,
+        bids=[dict(dict(notes="", whole_job=True), **row) for row in bids] or None,
+        overdue=state == "waiting" and now - closes > OVERDUE)
 
 
 # The miss.

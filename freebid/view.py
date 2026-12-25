@@ -549,8 +549,12 @@ class Version:
             return (f"{part['name']}, {percent(part['fraction'])} of the direct cost of items "
                     f"{', '.join(part['of'])}.{reasons}")
         rate, quote = self.rate_of(name, part), self.quotes.get(part["money"].get("quote"))
-        unit = self.part_unit(name, part)
-        cost = wording.price((rate or quote)["range"], unit)
+        unit, given = self.part_unit(name, part), rate or quote
+        cost = wording.price(given["range"], unit)
+        if given["range"] is not None and not _same_unit(unit, given["unit"]):
+            # The quote or the work changed after the part was built. Say the price as it was given.
+            cost = wording.price(given["range"], given["unit"])
+            reasons = f" {wording.other_unit(given['unit'], unit)}{reasons}"
         if quote:
             origin = (f"from {quote['from']} {quote['name']}, quote/{quote['id']}, given on {figure(quote['given_on'])}. "
                       + self._where(quote))

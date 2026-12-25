@@ -44,7 +44,9 @@ async function run([file, action, part, ...rest]) {
       return `${part} is working now. The client sees its name and "still working on it".`;
     }
     if (action === 'comments') return JSON.stringify(await readClientText(database), null, 2);
-    const preview = await previewPart(database, part, rest[0] && JSON.parse(readFileSync(rest[0], 'utf8')));
+    // Only a file left out means the staged rows. Whatever a file holds is checked as rows, null included.
+    const list = rest.length ? JSON.parse(readFileSync(rest[0], 'utf8')) : undefined;
+    const preview = await previewPart(database, part, list);
     console.log(describe(preview));
     if (!publish) return '\nNothing is published. Add --publish to publish exactly this.';
     // Publish the rows just printed, even if someone staged others meanwhile.

@@ -93,7 +93,8 @@ node room/command.mjs room.sqlite comments
 `rows.json` is a list of `{ "id", "label", "text" }`, in the order to show. The
 first `ready` only prints what the client would see. With `--publish` it prints
 that again and publishes it as the next version. Leave the file out to publish
-the rows already staged with `stageRows`.
+the rows already staged with `stageRows`. A file that holds no rows, such as
+`null`, is refused.
 
 Keep a row's ID for as long as it is the same row. A dropped ID can't come back,
 and an ID can't be in two parts or be a record too. Use `identity.mjs` to give

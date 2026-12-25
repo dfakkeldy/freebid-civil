@@ -33,13 +33,17 @@ import json
 import sys
 from decimal import Decimal
 
-from .measure import MeasureError, _filled, _number, _require, agree, coverage, same_items
+from .measure import BLANK_LETTERS, MeasureError, _filled, _number, _require, agree, coverage, same_items
 
 RUN_FIELDS = ("job", "run", "item_list", "items", "coverage", "open")
 ITEM_FIELDS = ("item", "words", "unit", "quantity", "kind", "sheet", "sum")
 ITEM_LISTS = ("printed", "standard")
 KINDS = ("drawing", "measured", "unresolved")
 OPEN = ("unresolved_all", "unmeasured_all", "printed_only", "open_present")
+# These show nothing on their own, but str.isprintable lets them through: a joiner, two vowels that are
+# never drawn, every variation selector, and the blank letters. Unicode ignores all but one by default.
+UNSEEN = BLANK_LETTERS + "\u034f\u17b4\u17b5" + "".join(map(chr, (
+    *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0))))
 
 
 def _text(value):
@@ -48,8 +52,14 @@ def _text(value):
 
 
 def _key(value):
-    """An item's key. A space or an invisible character beside it would hide its omit or its /open suffix."""
+    """An item's key. A space or an invisible character beside it would hide its omit or its /open suffix.
+
+    An accent, or the mark that colours a symbol inside a name, shows, so it stays."""
     _require(_filled(value) and value == value.strip() and value.isprintable(), "bad_choice")
+    _require(all(part == part.strip(UNSEEN) for part in value.split("/")), "bad_choice")
+    # One inside the suffix hides it just as well.
+    shown = "".join(char for char in value if char not in UNSEEN)
+    _require(shown.endswith("/open") == value.endswith("/open"), "bad_choice")
 
 
 def _quantity(value):

@@ -823,6 +823,74 @@ class Answers(Desk):
         self.ok("estimator", "set_conditions", **dict(CONDITIONS, days="9"))
         self.no("row_changed_since_asked", "daily", "save_answer", **ask)
 
+    def asked_about(self, row):
+        return next(entry["question"] for entry in self.price()["to_ask"] if entry["row"] == row)
+
+    def quoted_signs(self):
+        """Two signs at $25 each from a quote, as the whole of item 1."""
+        self.start(("add_quantity", form("1", "Put up signs", "1", "ls", True)), ("add_quote", SIGNS),
+                   ("propose_rate", dict(item="1", why="By count.", source=PLANS, no_shared_cost="There is none.",
+                                         parts=[lump("signs", None, money=dict(quote="signs"))])))
+
+    def saved_questions(self):
+        return [row["content"]["questions"] for row in self.ok("reader", "show")["rows"] if row["row"].startswith("answer/")]
+
+    def test_a_quote_in_another_unit_is_asked_about_as_it_was_given(self):
+        self.quoted_signs()
+        first = self.asked_about("rate/1")
+        self.assertIn("2 each at $25 per each, counted as two, from supplier Sign Barn", first)
+        self.assertNotIn("can't be used", first)
+        self.yes("rate/1")
+
+        self.ok("estimator", "add_quote", **dict(SIGNS, unit="kg", replace=True))
+        held = [dict(row="rate/1", part="signs", reason="quote_not_usable")]
+        self.assertEqual(self.price()["held"], held)
+        question = self.asked_about("rate/1")
+        self.assertIn("2 each at $25 per kg, counted as two, from supplier Sign Barn", question)
+        self.assertIn("The price is per kg, and this part needs a price per each, so it can't be used.", question)
+        self.assertNotIn("$25 per each", question)
+        self.assertNotRegex(question, r"quote_not_usable|unit_mismatch|None")
+
+        # The saved yes keeps the question as it was put. It lets nothing through, and the first answer stays.
+        self.yes("rate/1")
+        self.assertEqual(self.saved_questions(), [[first], [question]])
+        reply = self.price()
+        self.assertEqual((reply["held"], reply["totals"]["form_total"], reply["seal_question"]), (held, None, None))
+        self.assertIn("held_lines", reply["blocks_seal"])
+
+        self.ok("estimator", "add_quote", **dict(SIGNS, replace=True))
+        self.assertEqual(self.held(), set())
+        self.assertEqual(self.saved_questions(), [[first], [question]])
+
+    def test_the_same_unit_in_another_spelling_is_no_mismatch(self):
+        self.quoted_signs()
+        self.ok("estimator", "add_quote", **dict(SIGNS, unit="Each.", replace=True))
+        self.assertEqual(self.held(), set())
+        self.assertIn("2 each at $25 per each,", self.asked_about("rate/1"))
+        self.assertNotIn("can't be used", self.asked_about("rate/1"))
+
+    def test_a_price_left_out_is_not_called_a_price_in_another_unit(self):
+        self.quoted_signs()
+        self.ok("estimator", "add_quote", **dict(SIGNS, unit="kg", status="left_out", range=None, given_on=None,
+                                                 valid_until=None, replace=True))
+        self.assertEqual(self.held(), {("rate/1", "quote_not_usable")})
+        self.assertIn("2 each at a price not given, counted as two", self.asked_about("rate/1"))
+        self.assertNotIn("The price is per", self.asked_about("rate/1"))
+
+    def test_a_rate_keeps_its_own_unit_when_the_work_changes(self):
+        self.start(("add_quantity", form("2", "Lay pipe", "120", "m")),
+                   ("propose_rate", dict(PIPE, no_shared_cost="None.")))
+        before = self.asked_about("rate/2")
+        self.assertIn("$40 per m, 3% waste", before)
+        self.ok("estimator", "add_quantity", **form("2", "Lay pipe", "120", "m2", replace=True))
+        self.assertEqual(self.held(), {("rate/2", "stale_basis")})
+        question = self.asked_about("rate/2")
+        self.assertIn("$40 per m, 3% waste", question)
+        self.assertIn("The price is per m, and this part needs a price per m2, so it can't be used.", question)
+        self.ok("estimator", "add_quantity", **form("2", "Lay pipe", "120", None, replace=True))
+        self.assertIn("The price is per m, and the unit this part needs is not given, so it can't be used.",
+                      self.asked_about("rate/2"))
+
     def test_own_proposal(self):
         self.settings(agents=dict(self.owner["agents"], estimator=dict(model="model-a", level="answer")))
         self.one_item()

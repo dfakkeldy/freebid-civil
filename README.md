@@ -172,13 +172,26 @@ job. The [alignment examples](tests/alignment_examples.json) work these by hand.
 In all three, a rate the form would show as $0.00 in any column holds the line
 with `form_rate_rounds_to_zero`. In `freebid.estimate` a line may still go at $0.00
 when its target is $0.00 and every resource on it is a reviewed zero with its
-reason. There `margin_on_sale` is worked on what we expect to be paid, an
-override's review is bound to the line's `pay_basis` and `measured_quantity` as
-well, and a `markup_rate` above 1 is refused with `not_a_fraction`. In
-`freebid.pricing` a blank column in `our_quantity` holds with `missing_quantity`,
-a blank markup column holds a line that needs markup with `missing_markup`, and a
-lump sum measured in its own unit holds with `missing_pay_basis` like any other
-line. The [round 2 examples](tests/alignment_round2_examples.json) work these by hand.
+reason. There `margin_on_sale` is worked on what we expect to be paid, and a
+`markup_rate` above 1 is refused with `not_a_fraction`.
+
+An override in `freebid.estimate` counts only while the terms in its `bound_to`
+are the line's own: `pay_quantity`, `unit`, `loaded_cost`, any `pay_basis` and
+`measured_quantity` and, on a built-up line, `allocated_indirect` and the
+`markup_rate` used, which is `0.10` when the client gave none. An imported line
+names its `source_revision` instead of those last two. Any difference holds the
+line with `stale_override`, with no total for the bid. `withdrawn_offer` still
+shows what was offered. Reviews saved before `unit` and `markup_rate` were
+recorded don't show what they covered, so they hold too. Review the offer again
+under the present terms. Don't fill in the two fields without a review.
+
+In `freebid.pricing` a blank column in `our_quantity` holds with
+`missing_quantity`, a blank markup column holds a line that needs markup with
+`missing_markup`, and a lump sum measured in its own unit holds with
+`missing_pay_basis` like any other line. As in the other two, an item whose unit
+is a lump sum has a quantity of 1 however it is paid. Any other quantity is
+refused with `lump_sum_quantity_must_be_one`. The
+[round 2 examples](tests/alignment_round2_examples.json) work these by hand.
 
 ## Select a rate
 
@@ -239,7 +252,9 @@ line yet. The caller reads the pages, keeps the files and passes in the clock.
   addendum, a run's log or the forecast setting missing.
   `check_receipt` checks that an outside service dated the card's fingerprint.
 - `look` turns one reading of the tender's page into a result, or says why there
-  is none. It refuses to run before closing.
+  is none. It refuses to run before closing. If the page prints a later closing
+  time that hasn't come yet, the look is `waiting`: it gives the new time and
+  takes no amount from the page.
 - `score` gives the miss: likely price over posted amount, both before tax,
   minus one. `supersede` scores a later look and keeps the earlier score.
 - `middle` and `status` count one set at a time. Two sets never share a number.
