@@ -15,6 +15,24 @@ DATA = json.loads(Path(__file__).with_name("section_p.json").read_text(encoding=
 CASES = {case["id"]: case for case in DATA["worked_examples"]}
 BOUNDARY = DATA["boundary_cases"]
 HOLDS = DATA["hold_cases"]
+# The approvals as the file has them, from before a review recorded a unit or a markup.
+EARLIER = {key: deepcopy(CASES[key]["inputs"]) for key in (
+    "crew.override", "crew.override_with_neighbour", "crew.loss_offered_again", "mixed.override_known_line",
+    "mixed.override_opaque_accepted")}
+
+
+def review_again(job):
+    """Record on each approval the unit and markup that its own case gives. No expected answer changes."""
+    for line in job.get("lines", ()):
+        if "override" in line:
+            line["override"]["bound_to"]["unit"] = line["unit"]
+            if line["price_basis"] == "build_up":
+                line["override"]["bound_to"]["markup_rate"] = job["markup_rate"]
+    return job
+
+
+for _case in (*DATA["worked_examples"], *BOUNDARY["full_lines"]):
+    review_again(_case["inputs"])
 
 
 def single(line):
@@ -376,3 +394,117 @@ class Examples(unittest.TestCase):
     def test_round_the_full_truck_charge_once(self):
         terms = dict(minimum_hours="0.5", rate_per_hour="100.01", overtime_block_minutes="30")
         self.assertEqual(resources.overtime(number("60"), terms)["truck_cost"], terms["rate_per_hour"])
+
+
+class OverrideReviewTests(unittest.TestCase):
+    """An approval of an offered rate stands only while what it was reviewed under stands."""
+
+    def withdrawn(self, job, key, offer):
+        """The line holds with no offer of its own. What was offered is still shown."""
+        result = run(job)
+        row = next(row for row in result["lines"] if row["allocation_id"] == key)
+        self.assertEqual(result["holds"], [dict(line=key, reason="stale_override")])
+        self.assertEqual((row["status"], row["offered_rate"], row["extension"], row["contribution"]),
+                         ("held", None, None, None))
+        self.assertEqual(row["withdrawn_offer"], offer)
+        self.assertIsNone(result["totals"]["bid_total"])
+        self.assertNotIn("override_review", [item["type"] for item in result["signoffs"]])
+        return result
+
+    CREW = dict(offered_rate="13.00", extension="1300.00", contribution_at_new_cost="100.00")
+    OPAQUE = dict(offered_rate="9900.00", extension="9900.00", contribution_at_new_cost=None)
+
+    def job(self, key="crew.override", line=0, **changes):
+        job = deepcopy(CASES[key]["inputs"])
+        job["lines"][line].update(changes)
+        return job
+
+    def test_a_new_markup_withdraws_the_offer(self):
+        result = self.withdrawn(dict(self.job(), markup_rate="0.25"), "crew-a", self.CREW)
+        self.assertEqual(result["lines"][0]["pricing_target"], "1500.00")
+        self.assertEqual(result["totals"]["priced_subtotal"], "0.00")
+        for markup in ("0", "0.09", "0.100001"):
+            with self.subTest(markup=markup):
+                self.withdrawn(dict(self.job(), markup_rate=markup), "crew-a", self.CREW)
+
+    def test_a_new_unit_withdraws_the_offer(self):
+        self.withdrawn(self.job(unit="m3"), "crew-a", self.CREW)
+
+    def test_only_the_reviewed_line_is_withdrawn(self):
+        job = dict(self.job("mixed.override_known_line"), markup_rate="0.25")
+        self.assertEqual(self.withdrawn(job, "crew-a", self.CREW)["totals"]["priced_subtotal"], "10000.00")
+
+    def test_the_same_terms_written_another_way_keep_the_offer(self):
+        expected = CASES["crew.override"]["expected"]["totals"]["bid_total"]
+        for name, job in (("0.1", dict(self.job(), markup_rate="0.1")), ("M.", self.job(unit="M.")),
+                          ("default", dict(self.job(), markup_rate=None))):
+            with self.subTest(written=name):
+                result = run(job)
+                self.assertEqual((result["holds"], result["totals"]["bid_total"]), ([], expected))
+        # The default markup is a policy too. Moving off it needs a new review.
+        self.withdrawn(dict(self.job(), markup_rate="0.12"), "crew-a", self.CREW)
+
+    def test_square_metres_are_one_unit_in_either_spelling(self):
+        job = self.job(unit="m²")
+        job["lines"][0]["override"]["bound_to"]["unit"] = "m2"
+        self.assertEqual(run(job)["holds"], [])
+
+    def test_an_earlier_approval_waits_for_a_new_review(self):
+        """Nothing shows which unit or markup it was given under, so an unchanged job doesn't prove it."""
+        for key, inputs in EARLIER.items():
+            with self.subTest(case=key):
+                line = next(line for line in inputs["lines"] if "override" in line)
+                self.assertNotIn("unit", line["override"]["bound_to"])
+                before = deepcopy(inputs)
+                imported = line["price_basis"] == "imported_all_in"
+                offer = dict(self.OPAQUE if imported else self.CREW)
+                if key == "crew.loss_offered_again":
+                    offer["contribution_at_new_cost"] = "-20.00"
+                    result = run(inputs)
+                    self.assertEqual(result["holds"], [dict(line="crew-a", reason="stale_override", loss_if_kept="20.00")])
+                    self.assertEqual(result["lines"][0]["withdrawn_offer"], offer)
+                    self.assertIsNone(result["totals"]["bid_total"])
+                else:
+                    self.withdrawn(inputs, line["allocation_id"], offer)
+                self.assertEqual(inputs, before)  # The saved approval is left as it was.
+                again = run(review_again(deepcopy(inputs)))
+                self.assertEqual(again["holds"], [])
+                self.assertEqual(again["totals"]["bid_total"], CASES[key]["expected"]["totals"]["bid_total"])
+
+    def test_an_earlier_approval_never_outlives_a_change(self):
+        """The approval names neither term, and $1,300 stood while the target went from $1,320 to $1,500."""
+        for change in (dict(markup_rate="0.25"), dict(unit="m3")):
+            with self.subTest(change=change):
+                job = deepcopy(EARLIER["crew.override"])
+                (job if "markup_rate" in change else job["lines"][0]).update(change)
+                self.withdrawn(job, "crew-a", self.CREW)
+
+    def test_every_term_must_be_on_the_approval(self):
+        for term in ("unit", "markup_rate"):
+            for value in (None, "", "  "):
+                with self.subTest(term=term, value=value):
+                    job = self.job()
+                    job["lines"][0]["override"]["bound_to"][term] = value
+                    self.withdrawn(job, "crew-a", self.CREW)
+            with self.subTest(term=term, value="left out"):
+                job = self.job()
+                del job["lines"][0]["override"]["bound_to"][term]
+                self.withdrawn(job, "crew-a", self.CREW)
+        for term, value in (("unit", 5), ("unit", ["m"]), ("markup_rate", "10%"), ("markup_rate", 0.1),
+                            ("markup_rate", ["0.10"])):
+            with self.subTest(term=term, value=value):
+                job = self.job()
+                job["lines"][0]["override"]["bound_to"][term] = value
+                self.withdrawn(job, "crew-a", self.CREW)
+        # A number that isn't text matches nothing, even one that a float holds exactly.
+        job = dict(self.job(), markup_rate="0.25")
+        job["lines"][0]["override"]["bound_to"]["markup_rate"] = 0.25
+        self.withdrawn(job, "crew-a", self.CREW)
+
+    def test_markup_never_touches_an_imported_price(self):
+        job = dict(self.job("mixed.override_opaque_accepted"), markup_rate="0.25")
+        self.assertNotIn("markup_rate", job["lines"][0]["override"]["bound_to"])
+        result = run(job)
+        self.assertEqual((result["holds"], result["lines"][0]["offered_rate"]), ([], "9900.00"))
+        job["lines"][0]["unit"] = "each"
+        self.withdrawn(job, "import-1", self.OPAQUE)

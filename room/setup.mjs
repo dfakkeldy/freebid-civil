@@ -52,10 +52,10 @@ export async function stageRows(database, part, list) {
   return { part, published_version: version, staged: true };
 }
 
-/** Say what publishing would show, without changing anything. */
+/** Say what publishing would show, without changing anything. Leave the rows out to see the staged ones. */
 export async function previewPart(database, part, list) {
   const state = await stateOf(database, part);
-  const next = list ?? (await rows(database,
+  const next = list !== undefined ? list : (await rows(database,
     'SELECT id, label, text FROM staged_rows WHERE part = ? ORDER BY position', part)).map(row => ({ ...row }));
   checkRows(next);
   const [{ name }] = await rows(database, 'SELECT name FROM part_names WHERE id = ?', part);

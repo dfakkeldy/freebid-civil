@@ -49,6 +49,11 @@ def price(value, unit):
     return "a price not given" if _blank(value) else f"${figure(value)} per {'unit' if _blank(unit) else unit}"
 
 
+def other_unit(given, needed):
+    needs = "the unit this part needs is not given" if _blank(needed) else f"this part needs a price per {needed}"
+    return f"The price is per {given}, and {needs}, so it can't be used."
+
+
 def _is_zero(value):
     return all(not _blank(one) and number(one) == 0 for one in (value if isinstance(value, list) else [value]))
 

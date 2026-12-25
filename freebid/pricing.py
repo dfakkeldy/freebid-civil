@@ -19,7 +19,8 @@ A measured item the buyer pays by the quantity actually laid (pay_basis "remeasu
 divides its marked-up cost by our own measured quantity. Any other item divides by
 the form's quantity. An item measured in its own unit whose quantity differs from ours
 and that gives no pay basis is held with missing_pay_basis, still showing its cost. A
-blank measurement column holds with missing_quantity. A lump sum is never remeasured.
+blank measurement column holds with missing_quantity. A lump sum is never remeasured, and
+a quantity other than 1 is refused for one, even on a measured item.
 Units compare as freebid.buildup spells them, so m2 and m² are one unit. A rate that
 rounds to $0.00 in any column holds with form_rate_rounds_to_zero. The form always
 prints and extends its own quantity.
@@ -287,6 +288,7 @@ def _line(item, job, today, days, policy):
     require(pay in ("measured", "lump_sum", "fixed_sum"), "invalid_payment")
     quantity = positive(item["quantity"])
     require(pay == "measured" or quantity == 1, "sum_quantity_must_be_one")
+    require(quantity == 1 or not _same_unit(item["unit"], "lump sum"), "lump_sum_quantity_must_be_one")
     if pay == "fixed_sum":
         require("amount" in item and "offers" not in item and "our_quantity" not in item
                 and "pay_basis" not in item, "invalid_fixed_sum")

@@ -7,8 +7,14 @@ A line the buyer pays by the quantity actually laid (pay_basis "remeasured") div
 pricing target by its measured_quantity. Any other line divides by pay_quantity. A line
 whose measured_quantity differs from pay_quantity and that gives no pay basis is held with
 missing_pay_basis, still showing its costs. Variance, contribution and margin_on_sale use
-what we expect to be paid. The form always prints and extends pay_quantity. An override's
-review is bound to the line's pay_basis and measured_quantity too.
+what we expect to be paid. The form always prints and extends pay_quantity.
+
+An override's review stands only for what its bound_to names: pay_quantity, unit, loaded_cost,
+any pay_basis and measured_quantity and, on a built-up line, allocated_indirect and the
+markup_rate used (0.10 when the client gave none). An imported line names its source_revision
+instead of those two, as markup never touches it. A review from before unit and markup_rate
+were recorded can't show what it covered, so it is withdrawn with stale_override, and its
+offer is still shown, until someone reviews it again.
 
 A rate that rounds to $0.00 holds with form_rate_rounds_to_zero, unless the line's target
 is $0.00 and every resource on it is a reviewed zero with its reason. A markup_rate above
@@ -20,8 +26,8 @@ import json
 from fractions import Fraction
 
 from .resources import (Hold, _DEFAULT_MARKUP, _blank, _pay_basis_form, _portion, _read_pay_basis,
-                        _same_unit, _zero_reviewed, cents, component, money, nonnegative, number,
-                        positive)
+                        _same_unit, _spelling, _zero_reviewed, cents, component, money, nonnegative,
+                        number, positive)
 
 
 _RATE_FIELDS = ("rate", "rate_per_load", "rate_per_hour")
@@ -124,29 +130,37 @@ def _divisor(line, quantity):
 
 
 def _bound_terms(previous):
-    """Read a saved bound_to as the terms it was reviewed under. Blank pay terms count as none."""
+    """Read a saved bound_to as the terms it was reviewed under. A blank term counts as none."""
     if not isinstance(previous, dict):
         return previous
     previous = {k: v for k, v in previous.items()
-                if k not in ("pay_basis", "measured_quantity") or not _blank(v)}
+                if k not in ("pay_basis", "measured_quantity", "unit", "markup_rate") or not _blank(v)}
     for key in ("pay_quantity", "measured_quantity"):
         if key in previous:
             previous[key] = number(previous[key])
+    if isinstance(previous.get("unit"), str):
+        previous["unit"] = _spelling(previous["unit"])
+    if "markup_rate" in previous:
+        try:
+            previous["markup_rate"] = number(previous["markup_rate"])
+        except Hold:  # Nobody can tell which markup it was, so it matches none.
+            previous["markup_rate"] = None
     return previous
 
 
-def _override(line, row, quantity, divisor, terms, holds, signoffs):
+def _override(line, row, quantity, divisor, terms, markup, holds, signoffs):
     key = row["allocation_id"]
     edit = line["override"]
     text(edit.get("reason"), "override reason")
     offer = _cash(edit.get("offered_rate"))
     _require(offer > 0, "zero_rate_needs_reason_and_review")
-    # The review covers what the buyer pays for, so a change of pay basis or measurement withdraws it.
-    bound = dict(pay_quantity=quantity, loaded_cost=row["loaded_cost"], **terms)
+    # The review covers what the buyer pays for and the price it was weighed against. A change withdraws it,
+    # and so does a term it never recorded.
+    bound = dict(pay_quantity=quantity, unit=_spelling(line["unit"]), loaded_cost=row["loaded_cost"], **terms)
     if line["price_basis"] == "imported_all_in":
         bound["source_revision"] = text(line.get("source_revision"), "import revision")
     else:
-        bound["allocated_indirect"] = row["allocated_indirect"]
+        bound.update(allocated_indirect=row["allocated_indirect"], markup_rate=markup)
     if _bound_terms(edit.get("bound_to")) != bound:
         extension = cents(quantity * Fraction(offer, 100))
         hold = dict(line=key, reason="stale_override")
@@ -188,7 +202,7 @@ def _offer(line, row, share, markup, holds, signoffs):
     row.update(rate_before_rounding=Fraction(target, 100) / divisor, computed_rate=money(rate),
                computed_extension=money(extension))
     if "override" in line:
-        rate = _override(line, row, quantity, divisor, terms, holds, signoffs)
+        rate = _override(line, row, quantity, divisor, terms, markup, holds, signoffs)
         if rate is None:
             row["status"] = "held"
             return

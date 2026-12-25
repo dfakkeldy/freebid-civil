@@ -30,16 +30,25 @@ Prints the result as JSON. Exit 0 if it passes, 1 if not, 2 on a bad input.
 
 import argparse
 import json
+import re
 import sys
 from decimal import Decimal
 
-from .measure import MeasureError, _filled, _number, _require, agree, coverage, same_items
+from .measure import BLANK_LETTERS, MeasureError, _filled, _number, _require, agree, coverage, same_items
 
 RUN_FIELDS = ("job", "run", "item_list", "items", "coverage", "open")
 ITEM_FIELDS = ("item", "words", "unit", "quantity", "kind", "sheet", "sum")
 ITEM_LISTS = ("printed", "standard")
 KINDS = ("drawing", "measured", "unresolved")
 OPEN = ("unresolved_all", "unmeasured_all", "printed_only", "open_present")
+# These show nothing on their own, but str.isprintable lets them through: letters, joiners, fillers and a
+# note head that are never drawn, then the variation selectors, which only choose how the character before
+# them is drawn. The list holds every such character that Unicode ignores by default, and the few it doesn't.
+BLANKS = BLANK_LETTERS + "\u034f\u17b4\u17b5\u2d7f\U0001107f\U00013441\U00013442\U00016fe4\U0001d159"
+SELECTORS = "\u180b-\u180f\ufe00-\ufe0f\U000e0100-\U000e01ef"
+# A selector after a visible character outside ASCII, such as a heart, is part of what shows.
+UNSEEN = re.compile(f"(?:[{BLANKS}]|(?<![^\\x00-\\x7f{BLANKS}{SELECTORS}])[{SELECTORS}])")
+UNSEEN_BESIDE = re.compile(f"(?:^|/){UNSEEN.pattern}|{UNSEEN.pattern}(?:/|\\Z)")
 
 
 def _text(value):
@@ -48,8 +57,13 @@ def _text(value):
 
 
 def _key(value):
-    """An item's key. A space or an invisible character beside it would hide its omit or its /open suffix."""
+    """An item's key. A space or an invisible character beside it would hide its omit or its /open suffix.
+
+    An accent, or the mark that makes a heart red, shows, so it stays."""
     _require(_filled(value) and value == value.strip() and value.isprintable(), "bad_choice")
+    # One inside the suffix hides it just as well as one beside it.
+    _require(not UNSEEN_BESIDE.search(value)
+             and UNSEEN.sub("", value).endswith("/open") == value.endswith("/open"), "bad_choice")
 
 
 def _quantity(value):
