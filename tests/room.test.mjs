@@ -414,7 +414,8 @@ async function pageHarness(state, { omitMeta, omitHeader } = {}) {
 
 test('authenticated page and script only, including errors', async t => {
   const state = setup(t);
-  for (const path of ['/', '/room.js', '/room.css', '/unknown']) {
+  for (const path of ['/', '/room.js', '/room.css', '/projects', '/projects.js', '/projects.css',
+    '/api/projects', '/api/projects/current/ask', '/unknown']) {
     for (const principal of ['NONE', 'P_B']) {
       await check(state, { ...base, action: 'read', principal }, { answer: 'DENY' }, { path });
     }

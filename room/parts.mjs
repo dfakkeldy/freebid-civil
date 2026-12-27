@@ -165,3 +165,37 @@ export async function savePart(database, { actor, origin, action, part, version,
   if (action !== 'comment' && (mark !== undefined) === (action === 'looks_right')) return { refused: twice[action] };
   return { refused: 'This could not be saved. Not saved. Try again.' };
 }
+
+// One snapshot of client-facing material. A published title opts a set of
+// records into the directory. Only "current" owns the room's editable review.
+export async function readProjects(database) {
+  const [records, parts, rows] = await batch(database,
+    ["SELECT id, value FROM shown_records WHERE kind = 'published' AND id GLOB 'project:*' ORDER BY id"],
+    ['SELECT id, name, version FROM shown_parts ORDER BY position'],
+    ['SELECT part, label, text FROM shown_rows ORDER BY part_position, position']);
+  const projects = new Map();
+  for (const { id, value } of records) {
+    const match = /^project:([a-z0-9-]+):([a-zA-Z0-9_-]+)$/.exec(id);
+    if (!match) continue;
+    const [, key, field] = match;
+    if (!projects.has(key)) projects.set(key, { key, title: '', sources: [] });
+    const project = projects.get(key);
+    if (field === 'title') project.title = value.trim();
+    else project.sources.push({ label: field.replaceAll('_', ' '), text: value });
+  }
+  const current = projects.get('current') ?? { key: 'current', title: '', sources: [] };
+  if (parts.length) {
+    current.title ||= 'Current bid';
+    projects.set('current', current);
+  }
+  for (const part of parts) {
+    if (part.version === null) {
+      current.sources.push({ label: part.name, text: 'still working on it' });
+      continue;
+    }
+    for (const row of rows.filter(row => row.part === part.id)) {
+      current.sources.push({ label: part.name + ' · v' + part.version + ' · ' + row.label, text: row.text });
+    }
+  }
+  return [...projects.values()].filter(project => project.title);
+}
