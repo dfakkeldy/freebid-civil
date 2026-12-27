@@ -104,7 +104,7 @@ def check(files):
             (b".py", b".md", b".html", b".yml", b".yaml", b".gitignore")
         ) and name not in (b"tests/section_p.json", b"tests/progress.mjs",
                            b"room/identity.mjs", b"tests/identity.test.mjs",
-                           b"room/access.mjs", b"room/local.mjs", b"room/page.mjs",
+                           b"room/access.mjs", b"room/local.mjs", b"room/page.mjs", b"room/projects.mjs",
                            b"room/schema.sql", b"room/worker.mjs", b"tests/room.test.mjs",
                            b"room/002_parts.sql", b"room/command.mjs", b"room/parts.mjs",
                            b"room/setup.mjs", b"tests/page_dom.mjs", b"tests/parts_harness.mjs",

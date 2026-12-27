@@ -15,7 +15,7 @@ export const page = `<!doctype html>
 </head>
 <body>
   <main>
-    <header>FreeBid Civil</header>
+    <header>FreeBid Civil · <a href="/projects">All projects</a></header>
     <h1>Review room</h1>
     <p id="status" role="status">Loading records…</p>
     <div id="parts"></div>
@@ -566,6 +566,7 @@ export const styles = `
 body { margin:0; background:#e1e9e8; color:#123443; font:16px/1.55 -apple-system,BlinkMacSystemFont,Arial,sans-serif }
 main { max-width:760px; margin:32px auto; padding:36px clamp(20px,6vw,58px) 48px; background:white }
 header { border-top:5px solid #006756; padding-top:15px; color:#006756; letter-spacing:.07em; font:bold 14px Menlo,monospace; text-transform:uppercase }
+header a { color:inherit }
 h1 { margin:34px 0 8px; font:700 clamp(38px,6vw,52px)/1.1 Georgia,serif; letter-spacing:-.035em }
 h2 { margin:0 0 10px; font-size:18px; overflow-wrap:anywhere }
 p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere }

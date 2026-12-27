@@ -167,7 +167,74 @@ test('every answer is the same, byte for byte, with and without the hidden mater
     assert.deepEqual(one, two, JSON.stringify(input));
   }
   assert.ok(inputs.length > 150);
+  for (const path of ['/projects', '/projects.js', '/projects.css', '/api/projects']) {
+    const read = state => call(state, { ...room, action: 'read_page' }, { path });
+    const one = await read(full);
+    assert.equal(one.status, 200);
+    assert.deepEqual(one, await read(bare));
+  }
+  await checkProjectGuide(t);
 });
+
+// Exercise project isolation and withdrawal through the same signed requests.
+async function checkProjectGuide(t) {
+  const stores = structuredClone(examples.seed.stores);
+  Object.assign(stores.STORE_A.records, {
+    'project:other:title': { kind: 'published', value: 'Second job' },
+    'project:other:Close_date': { kind: 'published', value: 'Thursday' },
+    'project:other:Price': { kind: 'draft', value: 'PRIVATE_DRAFT' },
+    'project:orphan:Price': { kind: 'published', value: 'NO_TITLE' },
+  });
+  const state = await setup(t, { stores });
+  const read = { ...base, action: 'read_page' };
+  const ask = (key, changes = {}) => call(state, { ...read, method: 'POST', body: 'When is closing?', ...changes },
+    { path: '/api/projects/' + key + '/ask' });
+  const directory = who => call(state, { ...read, ...who }, { path: '/api/projects' });
+  state.env.BRIDGE_LINKS = { [origins.ORIGIN_A]: { film: 'https://example.test/film', forces: 'javascript:void(0)' } };
+  const { data, text } = await directory();
+  assert.deepEqual(data.links, { film: 'https://example.test/film' });
+  assert.doesNotMatch(text, /HIDDEN|PRIVATE_DRAFT|NO_TITLE|MARK_A|STAGE|BETA/);
+  const other = { key: 'other', title: 'Second job', sources: [{ label: 'Close date', text: 'Thursday' }] };
+  assert.deepEqual(data.projects.find(p => p.key === 'other'), other);
+  const b = { principal: 'P_B1', room: 'ROOM_B' };
+  assert.doesNotMatch((await directory(b)).text, /Thursday|Second job|example.test|ALPHA/);
+  assert.deepEqual(await ask('other', b), await ask('missing', b));
+  assert.equal((await ask('other', b)).status, 404);
+  assert.deepEqual((await ask('other')).data, { project: other, matches: null });
+  for (const changes of [{ origin: 'ORIGIN_B' }, { fetch_site: 'cross-site' }, { body: { key: 'other' } },
+    { body: ' ' }, { body: 'x'.repeat(501) }, { principal: 'NONE' }, { principal: 'P_B1' }]) {
+    assert.ok([400, 403].includes((await ask('other', changes)).status));
+  }
+  let sent;
+  state.env.PROJECT_GUIDE = { async fetch(url, options) {
+    sent = { ...JSON.parse(options.body), redirect: options.redirect };
+    return Response.json([0]);
+  } };
+  assert.equal((await directory()).data.guide, false);
+  assert.equal((await ask('current')).data.matches, null);
+  state.env.PROJECT_GUIDE_ORIGINS = [origins.ORIGIN_A];
+  assert.equal((await directory()).data.guide, true);
+  assert.equal((await directory(b)).data.guide, false);
+  assert.equal((await ask('current', b)).data.matches, null);
+  assert.equal(sent, undefined);
+  assert.deepEqual((await ask('other')).data.matches, [0]);
+  assert.deepEqual(sent, { redirect: 'manual', question: 'When is closing?', title: other.title, sources: other.sources });
+  assert.equal((await ask('current')).status, 200);
+  assert.match(JSON.stringify(sent), /ALPHA_DOC/);
+  assert.doesNotMatch(JSON.stringify(sent), /HIDDEN|Thursday|PRIVATE_DRAFT|NO_TITLE|MARK_A|STAGE|BETA/);
+  state.env.PROJECT_GUIDE.fetch = async () => Response.json(['injected words']);
+  assert.deepEqual((await ask('other')).data, { project: other, matches: null });
+  state.env.PROJECT_GUIDE.fetch = async () => { throw new Error('offline'); };
+  assert.deepEqual((await ask('other')).data, { project: other, matches: null });
+  state.env.PROJECT_GUIDE.fetch = async () => {
+    await setPartWorking(state.stores.STORE_A, 'documents');
+    return Response.json([0]);
+  };
+  const stale = await ask('current');
+  assert.equal(stale.status, 409);
+  assert.doesNotMatch(stale.text, /ALPHA_DOC/);
+  assert.doesNotMatch((await directory()).text, /ALPHA_DOC/);
+}
 
 test('a key used in a part that is hidden now is refused without saying why', async t => {
   const state = await setup(t);

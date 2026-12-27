@@ -1,6 +1,7 @@
 import { authorize } from './access.mjs';
 import { page, policy, script, styles } from './page.mjs';
-import { actions, checkSave, readPart, savePart, searchRoom } from './parts.mjs';
+import { actions, checkSave, readPart, readProjects, savePart, searchRoom } from './parts.mjs';
+import { projectPage, projectScript, projectStyles } from './projects.mjs';
 
 const MAX_BODY_BYTES = 8192;
 // Room for 4,000 characters of any alphabet. Only the comment address has it.
@@ -86,7 +87,62 @@ function records(found) {
   return Object.fromEntries(found.map(row => [row.id, row.value]));
 }
 
-async function read({ database, actor }, url) {
+function guideFor(env, origin) {
+  const allowed = env.PROJECT_GUIDE_ORIGINS;
+  return Array.isArray(allowed) && allowed.includes(origin) ? env.PROJECT_GUIDE : null;
+}
+
+// A guide can select source numbers only. It gets no cookies, credentials,
+// draft text or other projects, and cannot supply new words or links.
+async function askProject(request, url, session, guide, key) {
+  if (url.search) return refused();
+  let question;
+  try {
+    question = JSON.parse(await bodyText(request, url.origin, MAX_BODY_BYTES));
+  } catch {
+    return refused();
+  }
+  if (typeof question !== 'string' || !question.trim() || question.length > 500 ||
+      !question.isWellFormed() || question.includes('\0')) return refused();
+  const find = async () => (await readProjects(session.database)).find(p => p.key === key);
+  const project = await find();
+  if (Date.now() / 1000 >= session.expires) return deny();
+  if (!project) return missing();
+  let matches = null;
+  if (guide && project.sources.length) {
+    try {
+      const response = await guide.fetch('https://guide.internal/select', {
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
+        headers: { 'Content-Type': json },
+        body: JSON.stringify({ question, title: project.title, sources: project.sources }),
+      });
+      const selected = response.ok && await response.json();
+      if (Array.isArray(selected) && selected.length <= 3 && selected.every(i =>
+        Number.isInteger(i) && i >= 0 && i < project.sources.length)) matches = [...new Set(selected)];
+    } catch {
+      // Local matching remains available if the guide is offline.
+    }
+    const latest = await find();
+    if (Date.now() / 1000 >= session.expires) return deny();
+    if (!latest) return missing();
+    if (JSON.stringify(project) !== JSON.stringify(latest)) return reply(409, { error: 'Project changed.' });
+  }
+  return reply(200, { project, matches });
+}
+
+// Only trusted, explicitly configured HTTPS destinations are offered.
+function bridgeLinks(config) {
+  const links = {};
+  for (const key of ['film', 'comparison', 'evidence', 'timing', 'forces', 'steel']) {
+    const address = config?.[key];
+    if (typeof address !== 'string' || !URL.canParse(address)) continue;
+    const url = new URL(address);
+    if (url.protocol === 'https:' && !url.username && !url.password) links[key] = url.href;
+  }
+  return links;
+}
+
+async function read({ database, actor }, url, env) {
   if (url.pathname === '/api/search') {
     const params = url.searchParams;
     if (params.size !== 1 || !params.has('q')) return refused();
@@ -101,6 +157,13 @@ async function read({ database, actor }, url) {
   }
   if (url.search) return refused();
   switch (url.pathname) {
+    case '/projects': return reply(200, projectPage, 'text/html; charset=utf-8');
+    case '/projects.js': return reply(200, projectScript, 'text/javascript; charset=utf-8');
+    case '/projects.css': return reply(200, projectStyles, 'text/css; charset=utf-8');
+    case '/api/projects': return reply(200, {
+      projects: await readProjects(database), guide: !!guideFor(env, url.origin),
+      links: bridgeLinks(env.BRIDGE_LINKS?.[url.origin]),
+    });
     case '/': return reply(200, page, 'text/html; charset=utf-8');
     case '/room.css': return reply(200, styles, 'text/css; charset=utf-8');
     case '/room.js': return reply(200, script, 'text/javascript; charset=utf-8');
@@ -199,7 +262,11 @@ export default {
 
     try {
       if (Date.now() / 1000 >= session.expires) return deny();
-      if (request.method === 'GET') return await read(session, url);
+      if (request.method === 'GET') return await read(session, url, env);
+      const question = /^\/api\/projects\/([a-z0-9-]+)\/ask$/.exec(url.pathname);
+      if (question && request.method === 'POST') {
+        return await askProject(request, url, session, guideFor(env, url.origin), question[1]);
+      }
       const path = partPath(url);
       if (path) return request.method === 'POST' ? await saveInPart(request, url, path, session) : partRefused(400);
       if (request.method === 'PUT') return await save(request, url, session);

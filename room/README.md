@@ -133,3 +133,52 @@ finish. It goes in the same table as always.
 If you ever do go back to the copy, compare its drafts with the room's first.
 
 To go back, deploy the earlier Worker. Leave the added tables where they are.
+
+## Client portal
+
+Point clients at `/projects`. The existing review room at `/` links back.
+The directory is private to the same room and membership. All members of
+a room can read **all** its projects. Keep separate clients in separate stores.
+
+The introduction has a bridge reconstruction exercise, a link to play LS5
+and download a playtest note locally, and a fictional estimate. To offer
+approved bridge material, set the optional trusted JSON binding `BRIDGE_LINKS`.
+Use the exact room origin as the key. Its value maps any of `film`,
+`comparison`, `evidence`, `timing`, `forces` and `steel` to HTTPS URLs.
+Check the destination's access separately. Never put credentials in a link.
+
+The current bid reads the same published rows as the review room. Only that
+bid has the full review workflow. Give it a name and add read-only bids by
+seeding ordinary published records, for example:
+
+```js
+const records = {
+  'project:current:title': { kind: 'published', value: 'Mill Creek crossing' },
+  'project:north:title': { kind: 'published', value: 'North Road drainage' },
+  'project:north:Closing': { kind: 'published', value: 'Thursday at noon Atlantic' },
+  'project:north:Open_question': { kind: 'published', value: 'Can the spoil stay on site?' },
+};
+```
+
+Keys use lowercase ASCII letters, digits and hyphens. Fields use ASCII letters,
+digits, underscores and hyphens. A nonempty published `title` lists the bid.
+Without one, only a room with parts gets a default current bid. The directory
+and Ask omit drafts, comments and unrelated records. The review room and its
+record API still list all those records as before. Removing a title does not
+revoke access. Publish only client-approved material. There is no office sync.
+
+`GET /api/projects` returns the directory and visible sources in one snapshot.
+`POST /api/projects/<key>/ask` accepts a JSON **string** of up to 500 UTF-16
+code units with the usual same-origin checks. Without an agent the browser
+refreshes the directory and matches words locally. The question stays on the device. Examples use local lookup only.
+
+An optional `PROJECT_GUIDE` service binding receives a POST to
+`https://guide.internal/select` with `{ question, title, sources: [{ label, text }] }`
+for the selected bid only. Only rooms explicitly listed
+in the JSON array `PROJECT_GUIDE_ORIGINS` can use it. Match exact HTTPS origins
+without trailing slashes. A missing list enables no rooms.
+Use a stateless, read-only selector with no tools, memory, request logging,
+workspace access or ability to act on client words. Return a JSON array of up
+to three zero-based source indices, empty if unsupported. FreeBid quotes
+those sources verbatim after checking the project again. Invalid replies and
+outages fall back to local lookup. No service or model is provisioned here.
