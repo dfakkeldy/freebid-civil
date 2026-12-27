@@ -1,6 +1,6 @@
 // All routing information lives in the Worker bindings. A request can only
 // address an origin that was explicitly configured for this program.
-function validOrigin(origin) {
+export function validOrigin(origin) {
   if (typeof origin !== 'string') return false;
   const url = new URL(origin);
   return url.protocol === 'https:' && url.origin === origin &&
