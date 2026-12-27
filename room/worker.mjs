@@ -1,4 +1,4 @@
-import { authorize } from './access.mjs';
+import { authorize, validOrigin } from './access.mjs';
 import { page, policy, script, styles } from './page.mjs';
 import { actions, checkSave, readPart, readProjects, savePart, searchRoom } from './parts.mjs';
 import { projectPage, projectScript, projectStyles } from './projects.mjs';
@@ -133,13 +133,31 @@ async function askProject(request, url, session, guide, key) {
 // Only trusted, explicitly configured HTTPS destinations are offered.
 function bridgeLinks(config) {
   const links = {};
-  for (const key of ['film', 'comparison', 'evidence', 'timing', 'forces', 'steel']) {
+  for (const key of ['film', 'model', 'comparison', 'evidence', 'timing', 'forces', 'steel']) {
     const address = config?.[key];
     if (typeof address !== 'string' || !URL.canParse(address)) continue;
     const url = new URL(address);
     if (url.protocol === 'https:' && !url.username && !url.password) links[key] = url.href;
   }
   return links;
+}
+
+// Preview files live on a dedicated host, never on a review room. A
+// malformed binding leaves the text introduction and review routes intact.
+function mediaFor(env, origin) {
+  const host = env.PORTAL_MEDIA?.[origin];
+  if (typeof host !== 'string' || !URL.canParse(host) || !validOrigin(host) ||
+      env.ROOMS.some(room => room.origin === host)) return null;
+  return host;
+}
+
+function introductionPage(media) {
+  const response = reply(200, projectPage, 'text/html; charset=utf-8');
+  if (media) {
+    response.headers.set('Content-Security-Policy', policy +
+      '; media-src ' + media + '; img-src ' + media + '; frame-src ' + media + '/model.html');
+  }
+  return response;
 }
 
 async function read({ database, actor }, url, env) {
@@ -157,12 +175,12 @@ async function read({ database, actor }, url, env) {
   }
   if (url.search) return refused();
   switch (url.pathname) {
-    case '/projects': return reply(200, projectPage, 'text/html; charset=utf-8');
+    case '/projects': return introductionPage(mediaFor(env, url.origin));
     case '/projects.js': return reply(200, projectScript, 'text/javascript; charset=utf-8');
     case '/projects.css': return reply(200, projectStyles, 'text/css; charset=utf-8');
     case '/api/projects': return reply(200, {
       projects: await readProjects(database), guide: !!guideFor(env, url.origin),
-      links: bridgeLinks(env.BRIDGE_LINKS?.[url.origin]),
+      links: bridgeLinks(env.BRIDGE_LINKS?.[url.origin]), media: mediaFor(env, url.origin),
     });
     case '/': return reply(200, page, 'text/html; charset=utf-8');
     case '/room.css': return reply(200, styles, 'text/css; charset=utf-8');

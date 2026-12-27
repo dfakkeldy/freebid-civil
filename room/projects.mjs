@@ -36,9 +36,8 @@ export const projectScript = String.raw`'use strict';
 const preview = null;
 const examples = [
   {
-    key: 'bridge', title: 'Bridge failure', action: 'Explore the bridge',
-    icon: 'M3 32h74v5H3z M9 32Q40 -3 71 32 M24 20v12 M35 15v17 M45 15v17 M56 20v12 M10 37l-1 12h7l-1-12 M65 37l-1 12h7l-1-12',
-    summary: 'Watch a reconstruction and compare the explanation with the evidence.',
+    key: 'bridge', title: 'Bridge failure', action: 'Explore the evidence',
+    summary: 'Amateur reenactment with recreated audio. Cause undetermined.',
     sources: [
       { label: 'Reconstruction', text: 'A film can slow a failure down and show a possible sequence from several angles. The pictures and sound are recreated. They cannot establish the cause.' },
       { label: 'Timing', text: 'Try moving the second truck one second earlier. At an assumed 30 km/h, that puts it about 8.3 metres farther along the deck. Which camera frames could rule that out?' },
@@ -47,8 +46,7 @@ const examples = [
   },
   {
     key: 'ls5', title: 'LS5 Job Simulator', action: 'Try a shift',
-    icon: 'M12 42h26a7 7 0 0 1 0 14H12a7 7 0 0 1 0-14z M14 49h1m9 0h1m9 0h1 M9 42v-7q0-4 4-4h5v-8q0-3 3-3h11q4 0 4 4v18 M36 22L57 5q4-3 6 2l10 26-5 5-10-24-22 18 M71 32q10 5 1 15H58z',
-    summary: 'Try a shift, then tell us where the game differs from the job.',
+    summary: 'Try the grout pour. What would your crew do differently?',
     sources: [
       { label: 'Play', text: 'Try a Quick shift or use Sandbox to repeat one task. On the grout pour, watch where the first spill happens. Try again and compare the litres spilled and the number of loads.' },
       { label: 'Training pilot', text: 'Have an experienced operator and a newcomer play the same task separately. Ask each where they hesitated, what cue was missing and what the crew would actually do.' },
@@ -57,7 +55,6 @@ const examples = [
   },
   {
     key: 'sample', title: 'Sample bid', action: 'Review the bid',
-    icon: 'M21 5h30l12 12v38H21z M51 5v12h12 M30 27h24 M30 36h24 M30 45h24',
     summary: 'Check a price, trace the quantities and find an open question.',
     sources: [
       { label: 'Scope · sketch A', text: 'Replace the gravel surface on a 100 m by 6 m access road. This is a fictional example.' },
@@ -98,26 +95,84 @@ function entry(name, detail, hash, selected) {
   if (selected) a.setAttribute('aria-current', 'page');
   list.append(a);
 }
-function introduction(links) {
-  content.append(make('p', 'Explore the work through three examples.', 'lead'));
-  for (const item of examples) {
-    const row = link('', '#' + item.key);
-    row.className = 'example';
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 80 60');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(svg.namespaceURI, 'path');
-    path.setAttribute('d', item.icon);
-    svg.append(path);
-    const body = make('div');
-    body.append(make('h3', item.title), make('p', summary(item, links)));
-    row.append(svg, body, make('strong', item.action + ' →'));
-    content.append(row);
-  }
+// The media host and paths come only from room configuration. The viewer
+// runs in an isolated frame and receives no project data or messages.
+function player(item, media) {
+  const box = make('div', undefined, 'player');
+  const base = media + (item.key === 'bridge' ? '/bridge' : '/gameplay');
+  const video = make('video');
+  video.playsInline = true;
+  video.preload = 'none';
+  video.poster = base + '.jpg';
+  video.setAttribute('aria-label', item.title);
+  const play = make('button', undefined, 'play');
+  play.type = 'button';
+  play.setAttribute('aria-label', 'Play ' + item.title);
+  play.onclick = async () => {
+    play.hidden = true;
+    video.controls = true;
+    video.focus();
+    try {
+      await video.play();
+    } catch {
+      if (!video.error) {
+        video.controls = false;
+        play.hidden = false;
+        play.focus();
+      }
+    }
+  };
+  video.onplay = () => {
+    for (const other of content.querySelectorAll('video')) if (other !== video) other.pause();
+  };
+  video.onerror = () => {
+    box.replaceChildren(make('p', 'Video unavailable. You can still explore this example.'));
+  };
+  video.src = base + '.mp4';
+  box.append(video, play);
+  return box;
 }
-function summary(item, links) {
-  return item.key === 'bridge' && !links.film ?
-    'See how a reconstruction can test an assumption against the evidence.' : item.summary;
+
+function modelPreview(links, media) {
+  const panel = make('div', undefined, 'model');
+  const stage = make('div', undefined, 'stage');
+  const still = make('img');
+  still.alt = '';
+  still.src = media + '/model.jpg';
+  const frame = make('iframe');
+  frame.title = 'Interactive bridge reconstruction';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = media + '/model.html';
+  const words = make('div');
+  words.append(make('h2', 'Inspect the bridge'),
+    make('p', 'Drag to rotate the model. Compare the truck positions before and after the drop.'));
+  if (links.model) words.append(link('Open full model ↗', links.model, true));
+  stage.append(still, frame);
+  panel.append(stage, words);
+  return panel;
+}
+
+function introduction(links, media) {
+  const features = make('div', undefined, 'features');
+  for (const item of examples.slice(0, 2)) {
+    const block = make('div');
+    if (media) block.append(player(item, media));
+    block.append(make('h2', item.title), make('p', summary(item, links, media)),
+      link(item.action + ' →', '#' + item.key));
+    features.append(block);
+  }
+  content.append(features);
+  if (media) content.append(modelPreview(links, media));
+  const sample = examples[2];
+  const row = link('', '#sample');
+  row.className = 'sample';
+  row.append(make('h2', sample.title), make('span', '$8,700 before tax'), make('strong', sample.action + ' →'));
+  content.append(row);
+}
+function summary(item, links, media) {
+  return item.key === 'bridge' && !links.film && !media ?
+    'Explore how a reconstruction can test an assumption against the evidence.' : item.summary;
 }
 function showSources(parent, rows) {
   for (const row of rows) {
@@ -217,6 +272,7 @@ function questions(project, remote, token, guide = false) {
 
 async function openPage() {
   const token = ++generation;
+  for (const video of content.querySelectorAll('video')) video.pause();
   const hash = location.hash.slice(1);
   const example = examples.find(item => item.key === hash);
   const intro = !hash || hash === 'intro' || example;
@@ -230,7 +286,7 @@ async function openPage() {
   title.textContent = 'Projects';
   statusLine.textContent = 'Loading projects…';
   try {
-    const { projects, links, guide } = preview ?? await request('/api/projects');
+    const { projects, links, guide, media } = preview ?? await request('/api/projects');
     if (token !== generation) return;
     statusLine.textContent = '';
     document.querySelector('#guide').hidden = intro || !guide;
@@ -240,14 +296,14 @@ async function openPage() {
     if (!preview && !projects.some(p => p.key === 'current')) list.append(link('Open review room →', '/'));
     if (intro && !example) {
       title.textContent = 'Introduction';
-      introduction(links);
+      introduction(links, media);
       questions({ title: 'Introduction', sources: examples.map(item =>
-        ({ label: item.title, text: summary(item, links) })) }, false, token);
+        ({ label: item.title, text: summary(item, links, media) })) }, false, token);
     } else if (example) {
       title.textContent = example.title;
       content.append(link('← Introduction', '#intro'));
       if (hash === 'bridge') {
-        const names = { film: 'Watch the reenactment', comparison: 'Compare the frames', evidence: 'Read the evidence',
+        const names = { model: 'Open full model', film: 'Watch the reenactment', comparison: 'Compare the frames', evidence: 'Read the evidence',
           timing: 'Explore timing', forces: 'Explore forces', steel: 'Examine the steel' };
         const media = make('div');
         for (const [key, label] of Object.entries(names)) {
@@ -284,70 +340,90 @@ openPage();`;
 
 export const projectStyles = `
 * { box-sizing:border-box }
-:root { --ink:#0e203b; --teal:#006e60; --line:#b7c6ca; --muted:#415461 }
-body { margin:0; color:var(--muted); background:#e1e9e8; font:clamp(16px,1.56vw,24px)/1.3 -apple-system,BlinkMacSystemFont,Arial,sans-serif }
-main { margin:3.4vw auto; width:min(92%,1408px); background:white; padding:0 2.6vw 2.7vw; border-top:clamp(5px,.55vw,9px) solid var(--teal) }
-header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:1.45vw 0 1.15vw }
-header strong { font:bold clamp(20px,2.55vw,40px)/1.25 Menlo,monospace; color:var(--teal); letter-spacing:.01em; text-transform:uppercase }
-.layout { display:grid; grid-template-columns:28.3% 1fr; margin-top:2.8vw }
-nav { border-right:1px solid var(--line); padding-right:1.1vw }
-article { padding-left:2.4vw; min-width:0 }
-h1,h2,h3,nav strong,.lead { margin:0; color:var(--ink); font:700 1.35em/1.18 Georgia,serif; letter-spacing:-.025em }
-h1 { font-size:clamp(36px,4.05vw,62px); scroll-margin-top:1em }
-h2 { font-size:clamp(28px,3.1vw,48px); margin-bottom:.6em }
-p { margin:.2em 0 0; white-space:pre-wrap }
-h1,h3,p,nav a { overflow-wrap:anywhere; unicode-bidi:plaintext }
+:root { --ink:#101d3b; --teal:#006e65; --line:#b7c6ca; --muted:#344753 }
+body { margin:0; color:var(--muted); background:#dceceb; font:clamp(16px,1.24vw,18px)/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif }
+main { margin:1vw auto; width:min(98%,1440px); background:white; padding:0 clamp(16px,1.7vw,28px) 1.5em; border-top:clamp(5px,.55vw,8px) solid var(--teal) }
+header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:.4em 0; color:#4b5766; font-size:1.32em; font-weight:600 }
+header strong { font:bold clamp(20px,2.55vw,38px)/1.2 Menlo,monospace; color:#055c59; letter-spacing:.01em; text-transform:uppercase }
+.layout { display:grid; grid-template-columns:21% 1fr; margin-top:1.1em }
+nav { border-right:1px solid var(--line); padding-right:.7em }
+article { padding-left:1.4em; min-width:0 }
+h1,h2,h3,nav strong { margin:0; color:var(--ink); font:700 1.34em/1.16 Georgia,serif; letter-spacing:-.025em }
+h1 { font-size:clamp(36px,3.55vw,54px); scroll-margin-top:1em; margin-bottom:.24em }
+h2 { font-size:clamp(25px,2.23vw,34px) }
+p { margin:.26em 0 0; white-space:pre-wrap }
+h1,h2,h3,p,nav a { overflow-wrap:anywhere; unicode-bidi:plaintext }
 a { color:var(--teal); font-weight:650; text-decoration:none }
 a:hover, a:focus-visible { text-decoration:underline }
-nav a { position:relative; display:block; padding:.6em 1.8em .6em .75em; border-bottom:1px solid var(--line); font-weight:400; color:inherit }
-nav strong { display:block; font-size:1.13em; margin-bottom:.16em }
-nav span { font-size:.91em }
-nav a[aria-current] { background:#dff0ed }
-nav a[aria-current]::after { content:'›'; color:var(--teal); position:absolute; right:.4em; top:50%; transform:translateY(-52%); font-size:1.65em }
-.lead { font-size:1.32em; margin:.23em 0 .18em; color:#53636e }
-.example { display:grid; grid-template-columns:15% 1fr 26%; gap:3.4%; align-items:center; padding:.94em 0; color:inherit; font-weight:400 }
-.example + .example,section { border-top:1px solid var(--line) }
-.example strong { color:var(--teal); text-align:right }
-.example svg { width:100%; fill:none; stroke:var(--teal); stroke-width:2.2; stroke-linejoin:round; stroke-linecap:round }
-.example:hover { text-decoration:none; background:#f6fbfa }
-.example:hover strong { text-decoration:underline }
-article a:not(.example) { display:inline-block; padding:.65em 0; margin-right:1em }
+nav h2 { margin:.2em 0 .55em }
+nav a { position:relative; display:block; padding:.78em 1.5em .78em .7em; border-bottom:1px solid var(--line); font-weight:400; color:inherit }
+nav strong { display:block; font-size:1.2em; margin-bottom:.24em }
+nav span { font-size:.95em }
+nav a[aria-current] { background:#d6eeeb }
+nav a[aria-current]::after { content:'›'; color:var(--teal); position:absolute; right:.35em; top:50%; transform:translateY(-52%); font-size:1.65em }
+article a:not(.sample) { display:inline-block; padding:.5em 0; margin-right:1em; text-decoration:underline; text-underline-offset:.16em }
+article a:hover { color:#08493f }
+.features,.model { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1em; padding-bottom:.18em }
+.features > div { display:flex; flex-direction:column; align-items:flex-start }
+.features p { flex:1 }
+.player { width:100%; position:relative; margin-bottom:.52em; background:#14333a; display:grid; place-items:center; aspect-ratio:16/9; color:white }
+.player p { padding:1em }
+video { position:absolute; inset:0; display:block; width:100%; height:100% }
+.player .play { position:absolute; inset:0; display:grid; place-items:center; width:100%; background:transparent; border-radius:0; padding:0 }
+.play::before,.play::after { content:''; grid-area:1/1 }
+.play::before { width:clamp(46px,4vw,62px); aspect-ratio:1; border:3px solid white; border-radius:50%; background:#06212e88; box-shadow:0 2px 12px #0004 }
+.player .play:hover::before { background:var(--teal) }
+.play::after { border:10px solid transparent; border-left:16px solid white; margin-left:15px }
+.model,.sample,section,form { border-top:1px solid var(--line) }
+.model { grid-template-columns:minmax(0,2fr) 1fr; padding:.8em 0 }
+.model h2 { margin:.25em 0 .35em }
+.stage { position:relative; aspect-ratio:2.9; background:#e1e9e8 }
+.stage img,.stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:cover }
+.sample { display:flex; gap:.6em; align-items:center; justify-content:space-between; padding:.6em 0; flex-wrap:wrap }
+.sample h2 { font-size:1.5em }
+.sample span { font-weight:400; color:var(--muted) }
+.sample strong { text-decoration:underline; text-underline-offset:.16em }
 section { padding:.85em 0 }
-form { margin-top:1.2em }
+form { padding-top:.65em }
+form h2 { font-size:1.55em; margin-bottom:.4em }
 input::placeholder { color:var(--muted) }
-form h2 { font-size:1.7em }
 .entry { display:flex; gap:.6em }
 input,button,textarea { color:inherit; font:inherit; border:1px solid #70828c; border-radius:5px; min-height:46px; padding:.38em .8em }
 input,textarea { min-width:0; width:100% }
 textarea { display:block; margin:.4em 0; min-height:5em; resize:vertical }
 button { cursor:pointer; background:var(--teal); border:0; color:white; font-weight:650; padding-inline:1.7em }
 button:disabled { background:#526775; cursor:default }
-button:hover:enabled { background:#064e44 }
+button:not(.play):hover:enabled { background:#064e44 }
 #answer:not(:empty),#status:not(:empty),.hint,article > div label { display:block; margin-top:1em }
 #answer > p { margin-bottom:.5em; font-weight:bold }
 .hint { font-size:.9em }
 [hidden] { display:none !important }
 :focus-visible { outline:3px solid #b64f10; outline-offset:3px }
 h1:focus { outline:none }
-@media(max-width:900px) {
-  .example { grid-template-columns:16% 1fr; gap:.3em 1em }
-  .example svg { grid-row:span 2 }
-  .example strong { grid-column:2; text-align:left }
+@media(max-width:1000px) {
+  .layout { grid-template-columns:24% 1fr }
+  .model { grid-template-columns:minmax(0,1.5fr) 1fr }
+  .stage { aspect-ratio:1.8 }
 }
-@media(max-width:700px) {
-  main { margin:0; width:100%; min-height:100vh; padding:0 18px 36px }
-  header { padding:16px 0; flex-wrap:wrap; gap:6px }
-  header strong { font-size:19px }
-  .layout { display:block; margin-top:18px }
-  nav { border:0; padding:0; margin-bottom:24px }
-  nav h2 { margin-bottom:10px }
-  nav a { padding:.75em 1.7em .75em .6em }
-  nav strong { font-size:1.1em }
+@media(max-width:760px) {
+  main { margin:0; width:100%; min-height:100vh; padding:0 16px 30px }
+  header { padding:14px 0; flex-wrap:wrap; gap:6px; font-size:16px }
+  header strong { font-size:18px }
+  .layout { display:block; margin-top:14px }
+  nav { border:0; padding:0; margin:0 0 17px }
+  nav h2 { margin-bottom:8px; font-size:22px }
+  nav a { padding:.5em 1.7em .5em .6em }
+  nav strong { font-size:1.08em; margin:0 }
+  nav span { font-size:.85em }
   article { padding:0 }
-  .lead { font-size:1.15em; margin-top:.5em }
-  .example h3 { font-size:1.22em }
-  form h2 { font-size:1.45em }
+  form h2 { font-size:1.35em }
   button { padding-inline:1em }
   input { padding-inline:.55em }
+}
+@media(max-width:600px) {
+  .features,.model { grid-template-columns:1fr; gap:.55em }
+  .stage { aspect-ratio:1.8 }
+  .sample h2 { font-size:1.32em }
+  .sample { gap:.35em }
 }
 `;

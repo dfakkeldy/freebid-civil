@@ -414,11 +414,32 @@ async function pageHarness(state, { omitMeta, omitHeader } = {}) {
 
 test('authenticated page and script only, including errors', async t => {
   const state = setup(t);
+  const host = 'https://media.example.test';
+  state.env.PORTAL_MEDIA = { [origins.ORIGIN_A]: host };
+  const get = async (path, room = 'ROOM_A', principal = 'P_A') =>
+    worker.fetch(await makeRequest({ action: 'read', room, principal }, { path }), state.env);
+  const policy = async (...args) => (await get(...args)).headers.get('Content-Security-Policy');
+  const original = await policy('/');
+  const portal = await get('/projects');
+  assert.equal(portal.status, 200);
+  // Suppress external referrers but retain Origin on the guide's same-origin POST.
+  checkPolicy(portal);
+  assert.equal(portal.headers.get('Content-Security-Policy'), original +
+    '; media-src ' + host + '; img-src ' + host + '; frame-src ' + host + '/model.html');
+  assert.equal((await (await get('/api/projects')).json()).media, host);
+  assert.equal(await policy('/projects', 'ROOM_B', 'P_B'), original);
+  assert.equal((await (await get('/api/projects', 'ROOM_B', 'P_B')).json()).media, null);
   for (const path of ['/', '/room.js', '/room.css', '/projects', '/projects.js', '/projects.css',
     '/api/projects', '/api/projects/current/ask', '/unknown']) {
     for (const principal of ['NONE', 'P_B']) {
       await check(state, { ...base, action: 'read', principal }, { answer: 'DENY' }, { path });
     }
+  }
+  for (const invalid of [origins.ORIGIN_A, origins.ORIGIN_B, 'http://media.example.test',
+    'https://*.example.test', host + '/path', host + ';', host + '?x', {}, null]) {
+    state.env.PORTAL_MEDIA[origins.ORIGIN_A] = invalid;
+    assert.equal(await policy('/projects'), original);
+    assert.equal((await (await get('/api/projects')).json()).media, null);
   }
 });
 

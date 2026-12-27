@@ -143,9 +143,28 @@ a room can read **all** its projects. Keep separate clients in separate stores.
 The introduction has a bridge reconstruction exercise, a link to play LS5
 and download a playtest note locally, and a fictional estimate. To offer
 approved bridge material, set the optional trusted JSON binding `BRIDGE_LINKS`.
-Use the exact room origin as the key. Its value maps any of `film`,
+Use the exact room origin as the key. Its value maps any of `film`, `model`,
 `comparison`, `evidence`, `timing`, `forces` and `steel` to HTTPS URLs.
 Check the destination's access separately. Never put credentials in a link.
+
+For inline previews, the optional JSON binding `PORTAL_MEDIA` maps a room
+origin to a dedicated HTTPS media origin. Both must be exact origins without
+a trailing slash. A review room cannot serve as a media origin. Omit the
+entry to keep the introduction text-only. The host supplies these files:
+
+- `/bridge.mp4` and `/bridge.jpg` for the subtitled reenactment and its poster
+- `/gameplay.mp4` and `/gameplay.jpg` for the LS5 clip and its poster
+- `/model.html` and `/model.jpg` for the rotatable bridge model with before
+  and after views and a still while it loads. The separate `model` link in
+  `BRIDGE_LINKS` opens the complete study.
+
+Use only material cleared for that audience. The media host must enforce
+its own access rules. Its URLs are visible to room members and the host
+sees browser requests when the introduction opens. Keep it separate from
+room cookies, omit tracking, support video seeking and allow framing the
+viewer by the intended room. The viewer must work in a sandbox with only
+scripts enabled, without access to cookies, local storage or the parent.
+The page sends no referrer or bid data to it. No media files are bundled.
 
 The current bid reads the same published rows as the review room. Only that
 bid has the full review workflow. Give it a name and add read-only bids by
